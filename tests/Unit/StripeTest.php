@@ -144,4 +144,47 @@ final class StripeTest extends TestCase
         $this->assertFalse(stripeAbonnementVivant(['stripe_subscription_id' => null, 'stripe_statut' => null]));
         $this->assertFalse(stripeAbonnementVivant(null));
     }
+
+    /** Audit MET-1 / MET-6 : seuls l'essai et l'abonnement à jour ouvrent une formule. */
+    public function testSeulsLEssaiEtLAbonnementAJourOuvrentUneFormule(): void
+    {
+        $this->assertTrue(stripeStatutOuvreFormule('trialing'));
+        $this->assertTrue(stripeStatutOuvreFormule('active'));
+        foreach (['canceled', 'past_due', 'unpaid', 'incomplete', 'incomplete_expired', 'paused', ''] as $statut) {
+            $this->assertFalse(stripeStatutOuvreFormule($statut), $statut);
+        }
+    }
+
+    /**
+     * Audit MET-1 : rejouer la page de retour d'une ancienne session Checkout
+     * rouvrait une formule Premium sans abonnement payé. Le statut de
+     * l'abonnement doit être lu et contrôlé AVANT souscrireFormule().
+     */
+    public function testLeStatutDeLAbonnementEstControleAvantDOuvrirLaFormule(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../../includes/stripe.php');
+        $debut  = strpos($source, 'function stripeAppliquerCheckout(');
+        $this->assertNotFalse($debut);
+        $corps = substr($source, $debut, strpos($source, "\nfunction ", $debut + 10) - $debut);
+
+        $lecture    = strpos($corps, "stripeRequete('GET', 'subscriptions/'");
+        $controle   = strpos($corps, 'stripeStatutOuvreFormule(');
+        $ouverture  = strpos($corps, 'souscrireFormule(');
+        $this->assertNotFalse($lecture, 'le statut de l’abonnement n’est plus lu');
+        $this->assertNotFalse($controle, 'le statut de l’abonnement n’est plus contrôlé');
+        $this->assertLessThan($ouverture, $lecture);
+        $this->assertLessThan($ouverture, $controle);
+        // La lecture ne doit pas être enveloppée dans un try qui l'ignorerait.
+        $this->assertStringNotContainsString('catch (StripeErreur', substr($corps, 0, $ouverture));
+    }
+
+    /** Audit MET-6 : pas de changement de formule sur un abonnement impayé. */
+    public function testLeChangementDeFormuleExigeUnAbonnementAJour(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../../partenaire/abonnement.php');
+        $garde  = strpos($source, '!stripeStatutOuvreFormule(');
+        $change = strpos($source, 'stripeChangerFormule(');
+        $this->assertNotFalse($garde);
+        $this->assertLessThan($change, $garde);
+    }
 }

@@ -483,6 +483,18 @@ function stripeAbonnementVivant(?array $client): bool
         && in_array((string) ($client['stripe_statut'] ?? ''), ['trialing', 'active', 'past_due', 'unpaid', 'incomplete'], true);
 }
 
+/**
+ * Un abonnement dans cet état peut-il ouvrir (ou rouvrir) une formule ?
+ *
+ * Seuls l'essai et l'abonnement payé à jour. Un abonnement impayé, incomplet
+ * ou résilié garde la formule fermée : c'est au portail Stripe de le
+ * régulariser, pas à une page de retour de paiement.
+ */
+function stripeStatutOuvreFormule(string $statut): bool
+{
+    return in_array($statut, ['trialing', 'active'], true);
+}
+
 // ─── Traitement des événements ─────────────────────────────────────────────
 
 /**
@@ -544,6 +556,24 @@ function stripeAppliquerCheckout(PDO $pdo, array $session): array
         return ['ok' => true, 'message' => 'Un abonnement est déjà en cours : le second paiement a été annulé et remboursé.'];
     }
 
+    // L'abonnement de CETTE session doit être en cours au moment où l'on
+    // ouvre la formule. Une session Checkout reste lisible des semaines après
+    // son paiement : sans ce contrôle, rejouer la page de retour d'une
+    // ancienne session (abonnement résilié depuis, ou doublon déjà annulé)
+    // rouvrait une formule payante sans aucun abonnement payé derrière, et
+    // aucun webhook ne venait plus jamais la refermer (audit MET-1).
+    // Une erreur de lecture remonte : le webhook sera rejoué par Stripe, la
+    // page de retour annonce une activation différée — rien n'est ouvert.
+    $abonnement = stripeRequete('GET', 'subscriptions/' . rawurlencode($abonId));
+    $statut     = (string) ($abonnement['status'] ?? '');
+    if (!stripeStatutOuvreFormule($statut)) {
+        logErreur('Stripe : session de paiement rejouée sur un abonnement inactif', null, [
+            'etablissement' => $etabId, 'abonnement' => $abonId, 'statut' => $statut,
+        ]);
+
+        return ['ok' => false, 'message' => 'Cet abonnement n’est plus actif : choisissez à nouveau votre formule.'];
+    }
+
     $stmt = $pdo->prepare('SELECT id, prenom, nom, email FROM users WHERE id = ?');
     $stmt->execute([(int) $etab['user_id']]);
     $user = $stmt->fetch() ?: ['id' => 0, 'prenom' => '', 'nom' => '', 'email' => null];
@@ -563,14 +593,6 @@ function stripeAppliquerCheckout(PDO $pdo, array $session): array
         }
 
         return ['ok' => false, 'message' => $res['message']];
-    }
-
-    $statut = 'trialing';
-    try {
-        $abonnement = stripeRequete('GET', 'subscriptions/' . rawurlencode($abonId));
-        $statut     = (string) ($abonnement['status'] ?? 'trialing');
-    } catch (StripeErreur $e) {
-        logErreur('Stripe : lecture de l’abonnement impossible', $e, ['abonnement' => $abonId]);
     }
 
     $pdo->prepare(

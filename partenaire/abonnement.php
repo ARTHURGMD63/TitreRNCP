@@ -103,6 +103,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['offre']) && $enLigne)
     } else {
         $tarif = (float) (formulesSouscriptibles($pdo, (string) $etab['type'], $client)[$offre]['tarif'] ?? 0);
         try {
+            if (stripeAbonnementVivant($client) && !stripeStatutOuvreFormule((string) ($client['stripe_statut'] ?? ''))) {
+                // Abonnement impayé, en retard ou incomplet : changer de formule
+                // rouvrirait les droits avant tout encaissement (audit MET-6).
+                // La régularisation passe par l'espace client Stripe.
+                flashPro('Votre dernier paiement n’a pas abouti : régularisez-le depuis « Gérer mon paiement » avant de changer de formule.', 'erreur');
+                header('Location: ' . baseUrl('/partenaire/abonnement.php'));
+                exit;
+            }
             if (stripeAbonnementVivant($client)) {
                 // Abonnement déjà payé par Stripe : on change sa formule, au prorata.
                 stripeChangerFormule((string) $client['stripe_subscription_id'], $offre, $tarif);
