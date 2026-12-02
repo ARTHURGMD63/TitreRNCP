@@ -56,9 +56,14 @@ if (!$valide) {
 
 // Double authentification des administrateurs (includes/totp.php). Le code est
 // vérifié AVANT d'effacer les tentatives : sinon un mot de passe volé
-// permettrait d'essayer des codes sans limite. Un compte sans secret enregistré
-// se connecte comme avant.
-if (($u['type'] ?? '') === 'admin' && totpActif($pdo, (int) $u['id'])) {
+// permettrait d'essayer des codes sans limite. Elle est obligatoire : un
+// administrateur sans secret enregistré n'obtient pas de jeton (audit MET-2).
+// Annoncé seulement après un mot de passe correct : rien n'est révélé à qui
+// ne le connaît pas.
+if (totpManquant($pdo, $u)) {
+    apiErreur(TOTP_MESSAGE_OBLIGATOIRE, 403, 'totp_non_active');
+}
+if (($u['type'] ?? '') === 'admin') {
     $codeTotp = trim((string) ($corps['code_totp'] ?? ''));
     if ($codeTotp === '') {
         apiErreur('Code de vérification requis', 401, 'totp_requis');

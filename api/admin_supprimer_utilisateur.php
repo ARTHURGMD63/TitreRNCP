@@ -17,7 +17,7 @@ header('Content-Type: application/json');
 // Voir protegerEcritureApi() dans includes/security.php.
 protegerEcritureApi();
 
-if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'admin') {
+if (!sessionAdminValide()) {
     echo json_encode(['success' => false, 'message' => 'Non autorisé']);
     exit;
 }
