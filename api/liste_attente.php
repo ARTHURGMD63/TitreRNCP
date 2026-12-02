@@ -39,13 +39,15 @@ try {
     // Code aléatoire (ETU-12). INSERT IGNORE se tait aussi sur un code déjà
     // pris : si l'adresse n'est pas en base, c'est le code qui a coïncidé,
     // on en tire un autre (une chance sur 10^15).
-    $id = 0;
+    $id      = 0;
+    $nouveau = false;
     for ($essai = 0; $essai < 3 && $id === 0; $essai++) {
         $stmt = $pdo->prepare('INSERT IGNORE INTO liste_attente (email, parrain_id, code) VALUES (?, ?, ?)');
         $stmt->execute([$email, $parrainId, codeParrainageAleatoire()]);
 
         if ($stmt->rowCount() > 0) {
-            $id = (int) $pdo->lastInsertId();
+            $id      = (int) $pdo->lastInsertId();
+            $nouveau = true;
         } else {
             $existant = $pdo->prepare('SELECT id FROM liste_attente WHERE email = ?');
             $existant->execute([$email]);
@@ -53,8 +55,22 @@ try {
         }
     }
 
+    $count = (int) $pdo->query('SELECT COUNT(*) FROM liste_attente')->fetchColumn();
+
+    // Adresse déjà inscrite : ni code de parrainage ni rang. Les renvoyer
+    // donnait à quiconque connaît l'e-mail d'un tiers son code aléatoire
+    // (audit MET-7).
+    if (!$nouveau) {
+        echo json_encode([
+            'success'      => true,
+            'count'        => $count,
+            'deja_inscrit' => true,
+            'message'      => 'Cette adresse est déjà sur la liste d’attente.',
+        ]);
+        exit;
+    }
+
     $statut = statutListeAttente($pdo, $id);
-    $count  = (int) $pdo->query('SELECT COUNT(*) FROM liste_attente')->fetchColumn();
 
     echo json_encode(['success' => true, 'count' => $count] + ($statut ?? []));
 } catch (PDOException $e) {
