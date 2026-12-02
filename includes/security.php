@@ -599,14 +599,20 @@ function hachageDemonstration(string $hachage): bool {
 }
 
 /**
- * Le mot de passe est-il refusé d'office (compte de démonstration en production) ?
+ * Le mot de passe est-il refusé d'office (compte de démonstration hors poste
+ * de développement) ?
  *
- * COMPTES_DEMO=1 (ou 'comptes_demo' => true dans config.local.php) rouvre ces
- * comptes en production, le temps d'une démonstration. Leur mot de passe est
- * public (db_setup.sql) : retirer la variable les referme, sans redéployer.
+ * Fermés partout sauf sur un poste de développement (estEnDeveloppement()) :
+ * jusqu'ici seule la production les refusait, si bien qu'un serveur dont
+ * APP_ENV manquait ou valait « staging » ouvrait les comptes au mot de passe
+ * public « password » (audit INF-3).
+ *
+ * COMPTES_DEMO=1 (ou 'comptes_demo' => true dans config.local.php) les rouvre
+ * le temps d'une démonstration. Leur mot de passe est public (db_setup.sql) :
+ * retirer la variable les referme, sans redéployer.
  */
 function hachageInterdit(string $hachage): bool {
-    return estEnProduction() && hachageDemonstration($hachage) && !comptesDemoOuverts();
+    return hachageDemonstration($hachage) && !estEnDeveloppement() && !comptesDemoOuverts();
 }
 
 /** Les comptes de démonstration sont-ils ouverts malgré la production ? */
