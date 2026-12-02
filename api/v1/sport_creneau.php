@@ -132,7 +132,10 @@ try {
 
         // Un compte ne tient pas plus de SPORT_RESERVATIONS_MAX terrains à
         // venir : sans plafond, une boucle de requêtes bloquait tous les
-        // terrains de tous les clubs. Compté sous le verrou du créneau.
+        // terrains de tous les clubs. Le verrou du créneau ne sérialise pas
+        // deux réservations de créneaux différents : on verrouille aussi le
+        // compte, comme api/inscrire.php (audit IDOR-4).
+        $pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$uid]);
         $stmt = $pdo->prepare(
             "SELECT COUNT(*) FROM creneaux WHERE organisateur_id = ? AND statut = 'reserve' AND debut > ?"
         );
