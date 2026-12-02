@@ -55,7 +55,11 @@ function cultureSqlFin(string $alias = 'c'): string
  */
 function cultureLienSur(string $lien): bool
 {
-    return preg_match('#^https?://#i', $lien) === 1 && filter_var($lien, FILTER_VALIDATE_URL) !== false;
+    // Pas FILTER_VALIDATE_URL : il refuse les adresses accentuées
+    // (https://www.théâtre-x.fr/saison), légitimes. Un hôte non vide sans
+    // espace, ni caractère de contrôle, ni identifiants « user@ ».
+    return preg_match('#^https?://[^\s/?\#@\\\\]+(?:[/?\#]\S*)?$#iu', $lien) === 1
+        && preg_match('/[\x00-\x1F\x7F]/', $lien) === 0;
 }
 
 /**

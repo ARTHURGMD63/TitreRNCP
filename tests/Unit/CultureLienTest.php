@@ -21,6 +21,9 @@ final class CultureLienTest extends TestCase
         $this->assertFalse(cultureLienSur('intent://scan/#Intent;end'));
         $this->assertFalse(cultureLienSur('javascript:alert(1)'));
         $this->assertFalse(cultureLienSur('https://'));
+        $this->assertTrue(cultureLienSur('https://www.théâtre-x.fr/saison'), 'adresse accentuée légitime');
+        $this->assertFalse(cultureLienSur('https://user@evil.fr'));
+        $this->assertFalse(cultureLienSur("https://exemple.fr/\x07"));
         $this->assertFalse(cultureLienSur('outsee://compte'));
     }
 }
