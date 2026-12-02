@@ -155,8 +155,17 @@ function telephoneCodeVerifier(PDO $pdo, string $telephone, string $code): bool
     $stmt->execute([$telephone]);
     $empreinte = $stmt->fetchColumn();
 
-    return $code !== '' && is_string($empreinte)
+    $juste = $code !== '' && is_string($empreinte)
         && hash_equals($empreinte, telephoneCodeEmpreinte($telephone, $code));
+    if ($juste) {
+        // Un code juste ne consomme pas d'essai : une inscription qui échoue
+        // plus loin (adresse déjà prise) ne doit pas user le code à force de
+        // réessayer. Seules les saisies fausses comptent.
+        $pdo->prepare('UPDATE verifications_telephone SET essais = essais - 1 WHERE telephone = ? AND essais > 0')
+            ->execute([$telephone]);
+    }
+
+    return $juste;
 }
 
 /** Le code a servi : il ne doit plus pouvoir resservir. */
