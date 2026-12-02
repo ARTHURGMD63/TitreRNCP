@@ -59,6 +59,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         apiErreur("Ce compte n'est pas un BDE.", 404, 'introuvable');
     }
 
+    $note = '';
     switch ($action) {
         case 'valider':
             $pdo->prepare("UPDATE etablissements SET verification='validee', verifie_par=?, verifie_le=NOW(), verification_note=NULL WHERE id=?")
@@ -83,7 +84,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             apiErreur('Action inconnue', 422, 'action_inconnue');
     }
     require_once __DIR__ . '/../../includes/journal_admin.php';
-    journalAdmin($pdo, (int) $admin['id'], 'bde_' . $action, 'etablissement', $id, $action === 'refuser' ? ['note' => mb_substr($note, 0, 255)] : []);
+    journalAdmin($pdo, (int) $admin['id'], 'bde_' . $action, 'etablissement', $id, $note !== '' ? ['note' => mb_substr($note, 0, 255)] : []);
 
     // Le BDE n'a aucune raison d'ouvrir l'application pour savoir où il en est :
     // la décision lui arrive sur le téléphone.
