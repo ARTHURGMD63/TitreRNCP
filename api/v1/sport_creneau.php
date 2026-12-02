@@ -169,6 +169,13 @@ try {
             if (count($valides) !== count($amis)) {
                 refuser($pdo, 'Tu ne peux ajouter que des personnes que tu suis.', 422, 'ami_invalide');
             }
+            // Ni deux amis bloqués l'un par l'autre dans la même partie
+            // (audit IDOR-3), sans dire lesquels.
+            foreach ($amis as $ami) {
+                if (blocageAvecUnMembre($pdo, $ami, $amis)) {
+                    refuser($pdo, 'Ces personnes ne peuvent pas être ajoutées ensemble : retires-en une.', 422, 'ami_invalide');
+                }
+            }
         }
 
         // « Ouverte » est l'intention de l'organisateur, pas un état de
