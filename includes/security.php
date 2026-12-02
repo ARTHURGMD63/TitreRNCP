@@ -473,10 +473,28 @@ function ipClient(): string {
  * celui qui les essaie connaît déjà le mot de passe, et six chiffres se
  * devinent bien plus vite qu'un mot de passe.
  */
+/**
+ * Conservation minimale des tentatives, en secondes : la plus longue fenêtre
+ * de limiteur utilisée (24 h, réinitialisation par code).
+ */
+const LIMITEUR_RETENTION_S = 86400;
+
+/**
+ * Purge les tentatives trop anciennes pour compter encore.
+ *
+ * Jamais en deçà de la plus longue fenêtre (audit ENT-2) : la purge est
+ * commune à tous les compteurs, et chaque appel effaçait tout ce qui
+ * dépassait SA fenêtre. Un simple appel anonyme à 15 minutes (rapport de
+ * plantage, connexion) effaçait donc les traces des limites à une heure :
+ * « trois SMS par numéro et par heure » devenait douze.
+ */
+function limiteurPurger(PDO $pdo, int $fenetre): void {
+    $pdo->prepare('DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ? SECOND)')
+        ->execute([max($fenetre, LIMITEUR_RETENTION_S)]);
+}
+
 function isRateLimited(PDO $pdo, string $ip, int $maxAttempts = 5, int $windowSeconds = 900, ?string $email = null, ?int $maxParCompte = null): bool {
-    // Nettoie les anciennes entrées (index sur attempted_at, migration v33).
-    $pdo->prepare("DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ? SECOND)")
-        ->execute([$windowSeconds]);
+    limiteurPurger($pdo, $windowSeconds);
 
     $compter = static function (string $where, array $params) use ($pdo, $windowSeconds): int {
         $stmt = $pdo->prepare(
@@ -513,8 +531,7 @@ function isRateLimited(PDO $pdo, string $ip, int $maxAttempts = 5, int $windowSe
  * purgées avec le reste.
  */
 function limiteAtteinte(PDO $pdo, string $motif, string $ip, int $maxParIp, int $fenetre = 900, ?string $compte = null, ?int $maxParCompte = null): bool {
-    $pdo->prepare("DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ? SECOND)")
-        ->execute([$fenetre]);
+    limiteurPurger($pdo, $fenetre);
 
     $prefixe = '#' . $motif . ':';
     $stmt = $pdo->prepare(

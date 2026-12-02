@@ -31,6 +31,15 @@ const CODE_REINIT_ESSAIS_MAX = 5;
 const CODE_REINIT_DELAI_RENVOI_S = 60;
 
 /**
+ * Plafond cumulé d'essais faux par compte, toutes adresses IP confondues, et
+ * sa fenêtre (audit AUTH-5). Vingt essais par jour donnent une chance sur
+ * cinquante mille de deviner un code à six chiffres ; au-delà, la voie de
+ * secours est le lien du site, à 256 bits.
+ */
+const REINIT_ECHECS_PAR_COMPTE = 20;
+const REINIT_FENETRE_COMPTE_S  = 86400;
+
+/**
  * Un code à six chiffres, zéros initiaux compris.
  *
  * random_int() et non rand() : c'est le générateur cryptographique du

@@ -101,14 +101,20 @@ if (!$prenom || !$nom || !$email || !$pass) {
 }
 
 if ($telephone !== null) {
-    if (telephonePris($pdo, $telephone)) {
-        apiErreur('Ce numéro est déjà utilisé par un autre compte.', 409, 'telephone_pris');
-    }
+    // Le code d'abord, le doublon ensuite (audit AUTH-1) : « numéro déjà
+    // utilisé » n'est plus dit qu'au titulaire du numéro, qui a reçu le SMS.
+    // Chaque échec compte dans le limiteur d'inscription : sans cela, ce
+    // point servait d'oracle illimité « ce numéro a-t-il un compte ? ».
     if (telephoneVerificationRequise()) {
         if (!telephoneCodeVerifier($pdo, $telephone, $codeTel)) {
+            enregistrerTentative($pdo, 'inscription', $ip);
             apiErreur('Code SMS incorrect ou expiré. Vérifie-le, ou redemande un code.', 422, 'code_telephone');
         }
         $telVerifie = true;
+    }
+    if (telephonePris($pdo, $telephone)) {
+        enregistrerTentative($pdo, 'inscription', $ip);
+        apiErreur('Ce numéro est déjà utilisé par un autre compte.', 409, 'telephone_pris');
     }
 }
 
