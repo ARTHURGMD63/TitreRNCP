@@ -150,11 +150,12 @@ export function messageEchecScan(erreur: { message: string; code?: string } | nu
 
 /**
  * « Né·e le 12/03/2005 · 21 ans » : ce que l'accueil compare à la pièce
- * d'identité. Null si le compte n'a pas de date de naissance.
+ * d'identité. « 21 ans » seul quand le serveur ne donne pas la date (pass
+ * validé à la main, sans le QR). Null si l'on ne sait rien.
  */
 export function ligneNaissance(p: { date_naissance?: string | null; age?: number | null }): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(p.date_naissance ?? '');
-  if (!m) return null;
+  if (!m) return typeof p.age === 'number' ? `${p.age} ans` : null;
   const age = typeof p.age === 'number' ? ` · ${p.age} ans` : '';
   return `Né·e le ${m[3]}/${m[2]}/${m[1]}${age}`;
 }

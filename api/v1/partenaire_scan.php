@@ -119,7 +119,11 @@ $personne   = [
     'ecole'          => $inscription['ecole'] !== null ? (string) $inscription['ecole'] : null,
     'promo'          => $inscription['promo'] !== null ? (string) $inscription['promo'] : null,
     'photo_url'      => apiPhotoUrl($inscription['photo'] ?? null),
-    'date_naissance' => $naissance,
+    // La date exacte ne part qu'au scan du QR, personne présente devant
+    // l'accueil. Validée à la main par son identifiant, une inscription ne
+    // donne que l'âge : sinon une boucle sur la liste des inscrits livrait
+    // la date de naissance de chacun (audit IDOR-8).
+    'date_naissance' => $inscriptionId ? null : $naissance,
     'age'            => ageALaDate($naissance, (string) $evenement['date_heure']),
     'numero_billet'  => numeroBillet((int) $inscription['id'], (string) ($inscription['qr_code'] ?? '')),
     'inscription_id' => (int) $inscription['id'],
