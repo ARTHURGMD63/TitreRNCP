@@ -164,7 +164,7 @@ function origineFiable(): bool {
 
 /** Vérifie le token CSRF. Redirige vers la page précédente si invalide. */
 function csrfVerify(): void {
-    $token = $_POST['csrf_token'] ?? '';
+    $token = champTexte($_POST['csrf_token'] ?? '');
     if (!hash_equals(csrfToken(), $token) || !origineFiable()) {
         // Régénère un token frais pour que la prochaine soumission fonctionne
         unset($_SESSION['csrf_token']);

@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['enregistrer'])) {
         $statut = array_key_exists($_POST['statut'] ?? '', crmStatuts()) ? $_POST['statut'] : 'prospect';
         $offre  = array_key_exists($_POST['offre'] ?? '', crmOffres()) ? $_POST['offre'] : 'aucune';
-        $nom    = trim($_POST['nom'] ?? '');
+        $nom    = trim(champTexte($_POST['nom'] ?? ''));
 
         if ($nom === '') $erreurs[] = 'Le nom est obligatoire.';
 
@@ -47,18 +47,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             )->execute([
                 $nom,
                 array_key_exists($_POST['categorie'] ?? '', crmCategoriesClient()) ? $_POST['categorie'] : 'bar',
-                trim($_POST['ville'] ?? '') ?: 'Clermont-Ferrand',
-                trim($_POST['adresse'] ?? '') ?: null,
-                trim($_POST['contact_nom'] ?? '')   ?: null,
-                trim($_POST['contact_role'] ?? '')  ?: null,
-                trim($_POST['contact_email'] ?? '') ?: null,
-                trim($_POST['contact_tel'] ?? '')   ?: null,
+                trim(champTexte($_POST['ville'] ?? '')) ?: 'Clermont-Ferrand',
+                trim(champTexte($_POST['adresse'] ?? '')) ?: null,
+                trim(champTexte($_POST['contact_nom'] ?? ''))   ?: null,
+                trim(champTexte($_POST['contact_role'] ?? ''))  ?: null,
+                trim(champTexte($_POST['contact_email'] ?? '')) ?: null,
+                trim(champTexte($_POST['contact_tel'] ?? ''))   ?: null,
                 $statut, $offre,
                 max(0, (float) ($_POST['mrr'] ?? 0)),
-                trim($_POST['essai_jusqu_au'] ?? '') ?: null,
-                trim($_POST['motif_perte'] ?? '') ?: null,
+                trim(champTexte($_POST['essai_jusqu_au'] ?? '')) ?: null,
+                trim(champTexte($_POST['motif_perte'] ?? '')) ?: null,
                 (int) ($_POST['responsable_id'] ?? 0) ?: null,
-                trim($_POST['notes'] ?? '') ?: null,
+                trim(champTexte($_POST['notes'] ?? '')) ?: null,
                 $statut, $statut, $id,
             ]);
             header('Location: ' . baseUrl('/admin/client.php?id=' . $id . '&ok=1'));
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (isset($_POST['ajouter_interaction'])) {
-        $contenu = trim($_POST['contenu'] ?? '');
+        $contenu = trim(champTexte($_POST['contenu'] ?? ''));
         if ($contenu === '') {
             $erreurs[] = 'Le compte rendu ne peut pas être vide.';
         } else {
@@ -78,8 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id, $moi['id'],
                 array_key_exists($_POST['type'] ?? '', crmTypesInteraction()) ? $_POST['type'] : 'note',
                 $contenu,
-                trim($_POST['prochaine_action'] ?? '') ?: null,
-                trim($_POST['prochaine_action_le'] ?? '') ?: null,
+                trim(champTexte($_POST['prochaine_action'] ?? '')) ?: null,
+                trim(champTexte($_POST['prochaine_action_le'] ?? '')) ?: null,
             ]);
             header('Location: ' . baseUrl('/admin/client.php?id=' . $id . '&ok=1'));
             exit;

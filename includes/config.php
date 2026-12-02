@@ -166,3 +166,14 @@ function numeroPage(mixed $brut, int $max = 500): int
     }
     return max(1, min($max, (int) $brut));
 }
+
+/**
+ * Valeur texte d'un champ de requête, ou '' si le client a envoyé autre chose.
+ *
+ * `email[]=x` fait de $_POST['email'] un tableau : trim() levait alors une
+ * TypeError, d'où une erreur 500 et une trace à chaque essai (audit ENT-5).
+ */
+function champTexte(mixed $valeur): string
+{
+    return is_scalar($valeur) ? (string) $valeur : '';
+}

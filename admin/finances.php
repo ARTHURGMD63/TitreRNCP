@@ -29,9 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $categorie = array_key_exists($_POST['categorie'] ?? '', $categories)
             ? $_POST['categorie']
             : array_key_first($categories);
-        $libelle = trim($_POST['libelle'] ?? '');
+        $libelle = trim(champTexte($_POST['libelle'] ?? ''));
         $montant = (float) str_replace(',', '.', $_POST['montant_ht'] ?? '0');
-        $date    = trim($_POST['date_mouvement'] ?? '') ?: date('Y-m-d');
+        $date    = trim(champTexte($_POST['date_mouvement'] ?? '')) ?: date('Y-m-d');
 
         if ($libelle === '')  $erreurs[] = 'Le libellé est obligatoire.';
         if ($montant <= 0)    $erreurs[] = 'Le montant doit être supérieur à zéro.';
@@ -49,8 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (float) str_replace(',', '.', $_POST['tva_taux'] ?? '20'),
                 date('Y-m-d', strtotime($date)),
                 ($_POST['statut'] ?? 'regle') === 'prevu' ? 'prevu' : 'regle',
-                trim($_POST['moyen'] ?? '') ?: null,
-                trim($_POST['note'] ?? '') ?: null,
+                trim(champTexte($_POST['moyen'] ?? '')) ?: null,
+                trim(champTexte($_POST['note'] ?? '')) ?: null,
                 $moi['id'],
             ]);
             header('Location: ' . baseUrl('/admin/finances.php?ok=1'));

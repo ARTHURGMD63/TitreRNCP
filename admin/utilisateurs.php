@@ -14,8 +14,8 @@ require_once __DIR__ . '/../includes/admin_layout.php';
 require_once __DIR__ . '/../includes/uploads.php';
 requireAdmin();
 
-$q       = trim($_GET['q'] ?? '');
-$fEcole  = trim($_GET['ecole'] ?? '');
+$q       = trim(champTexte($_GET['q'] ?? ''));
+$fEcole  = trim(champTexte($_GET['ecole'] ?? ''));
 $fEtat   = $_GET['etat'] ?? '';          // actifs | dormants
 $page    = numeroPage($_GET['p'] ?? 1, 100000);
 $parPage = 40;

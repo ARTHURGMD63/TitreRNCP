@@ -11,7 +11,7 @@ $devLink = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfVerify();
-    $email = trim($_POST['email'] ?? '');
+    $email = trim(champTexte($_POST['email'] ?? ''));
     $ip    = ipClient();
 
     // Sans cette garde, connaître l'adresse d'une victime suffisait à la
@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
             <div class="champ">
               <label for="email">E-mail</label>
-              <input type="email" id="email" name="email" autocomplete="email" required autofocus value="<?= htmlspecialchars((string) ($_POST['email'] ?? '')) ?>">
+              <input type="email" id="email" name="email" autocomplete="email" required autofocus value="<?= htmlspecialchars(champTexte($_POST['email'] ?? '')) ?>">
             </div>
             <button type="submit" class="bouton bouton--plein bouton--grand bouton--bloc">Recevoir le lien</button>
           </form>

@@ -5,7 +5,7 @@ require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../includes/site.php';
 require_once __DIR__ . '/../includes/db.php';
 
-$token = trim($_GET['token'] ?? $_POST['token'] ?? '');
+$token = trim(champTexte($_GET['token'] ?? $_POST['token'] ?? ''));
 $success = false;
 $error   = '';
 
@@ -14,8 +14,8 @@ $email = $token ? validateResetToken($pdo, $token) : null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfVerify();
-    $pass1 = $_POST['password'] ?? '';
-    $pass2 = $_POST['password_confirm'] ?? '';
+    $pass1 = champTexte($_POST['password'] ?? '');
+    $pass2 = champTexte($_POST['password_confirm'] ?? '');
 
     // Le plancher suit le compte, pas le formulaire : un fondateur qui passe
     // par « mot de passe oublié » reste tenu à la règle des comptes fondateurs.
