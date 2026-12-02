@@ -78,11 +78,15 @@ final class LimiteursEtCodesTest extends TestCase
         // Plus de compteur par compte alimenté par n'importe quel essai.
         $this->assertDoesNotMatchRegularExpression("/limiteAtteinte\\(\\\$pdo, 'reinit', \\\$ip, \\d+, \\d+, \\\$email/", $s);
         $this->assertStringContainsString('if ($surUnVraiCode)', $s);
-        // Plafond cumulé sur 24 h.
+        // Plafond cumulé par compte.
         $this->assertStringContainsString('REINIT_FENETRE_COMPTE_S, $email, REINIT_ECHECS_PAR_COMPTE', $s);
         require_once __DIR__ . '/../../includes/compte.php';
-        $this->assertSame(86400, REINIT_FENETRE_COMPTE_S);
-        $this->assertLessThanOrEqual(20, REINIT_ECHECS_PAR_COMPTE);
+        // Fenêtre courte : un tiers qui remplit le compteur ne bloque la
+        // victime que quelques heures. Au plus ~2 % de chances par an de
+        // deviner un code à six chiffres.
+        $this->assertLessThanOrEqual(3 * 3600, REINIT_FENETRE_COMPTE_S);
+        $parAn = REINIT_ECHECS_PAR_COMPTE * (365 * 86400 / REINIT_FENETRE_COMPTE_S);
+        $this->assertLessThanOrEqual(0.03, $parAn / 1000000);
 
         $oubli = $this->source('api/v1/mot_de_passe_oublie.php');
         $this->assertStringContainsString("enregistrerTentative(\$pdo, 'oubli', \$ip, \$code !== null ? \$email : null)", $oubli);

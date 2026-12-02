@@ -32,7 +32,7 @@ Réponse sous 48h. Merci de ne pas publier la vulnérabilité publiquement avant
 | Longueur du mot de passe | 12 caractères pour un compte `admin`, 8 sinon (`longueurMinimaleMotDePasse()`) |
 | Double authentification admin | Obligatoire (TOTP, `includes/totp.php`) : un administrateur sans 2FA activée ne se connecte ni au site ni à l'application, et ses jetons d'API sont refusés (`totpManquant()`). Un code ne sert qu'une fois, consommé de façon atomique. Activation : `php outils/activer_2fa.php <e-mail>` |
 | Comptes de démonstration | Hachage public « password » refusé partout sauf sur un poste de développement (`hachageInterdit()`), sauf `COMPTES_DEMO=1` explicite |
-| Limiteurs | Table `login_attempts`, purge conservant 24 h d'historique (`limiteurPurger()`). Réinitialisation : 15 essais par IP et 20 échecs par compte et par jour, comptés seulement quand un vrai code existe. Vérifications d'e-mail et de téléphone limitées par compte et par IP |
+| Limiteurs | Table `login_attempts`, purge conservant 24 h d'historique (`limiteurPurger()`). Réinitialisation : 15 essais par IP et 8 échecs par compte sur 3 heures (le lien du site reste ouvert), comptés seulement quand un vrai code existe. Vérifications d'e-mail et de téléphone limitées par compte et par IP |
 | Énumération de comptes | Réponses neutres pour le téléphone déjà pris (code SMS), l'inscription et le changement d'adresse : le doublon n'est dit qu'après un code valide |
 
 ### Injections & XSS

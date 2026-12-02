@@ -32,12 +32,15 @@ const CODE_REINIT_DELAI_RENVOI_S = 60;
 
 /**
  * Plafond cumulé d'essais faux par compte, toutes adresses IP confondues, et
- * sa fenêtre (audit AUTH-5). Vingt essais par jour donnent une chance sur
- * cinquante mille de deviner un code à six chiffres ; au-delà, la voie de
- * secours est le lien du site, à 256 bits.
+ * sa fenêtre (audit AUTH-5). Huit essais par tranche de trois heures font
+ * 64 essais par jour, soit environ 2 % de chances par an de deviner un code
+ * à six chiffres. La fenêtre reste courte parce qu'un tiers peut remplir ce
+ * compteur (il demande un code pour l'adresse de la victime, puis se
+ * trompe) : la victime n'est bloquée que trois heures au plus, et le lien du
+ * site, à 256 bits, reste toujours ouvert.
  */
-const REINIT_ECHECS_PAR_COMPTE = 20;
-const REINIT_FENETRE_COMPTE_S  = 86400;
+const REINIT_ECHECS_PAR_COMPTE = 8;
+const REINIT_FENETRE_COMPTE_S  = 3 * 3600;
 
 /**
  * Un code à six chiffres, zéros initiaux compris.
