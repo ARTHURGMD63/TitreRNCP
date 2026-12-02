@@ -40,8 +40,16 @@ function setSecurityHeaders(): void {
         "font-src 'self'; " .
         "img-src 'self' data: https:; " .
         "connect-src 'self'; " .
-        "frame-ancestors 'none';"
+        "frame-ancestors 'none'; " .
+        // Audit INF-14 : pas de <base> détourné, pas de plugin, et un
+        // formulaire ne part que chez nous ou vers Stripe (le paiement et le
+        // portail répondent par une redirection 303, que Chrome contrôle).
+        "base-uri 'self'; " .
+        "object-src 'none'; " .
+        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com;"
     );
+    // La caméra sert au scan des pass (assets/js/scan-pro.js) ; le reste est fermé.
+    header('Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
 }
 
 // ─── CSRF ─────────────────────────────────────────────────────────────────
