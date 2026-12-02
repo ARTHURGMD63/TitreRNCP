@@ -29,7 +29,7 @@ import { FeuilleInvitation } from '../../composants/Social';
 import { Display, Mono, T } from '../../composants/Texte';
 import { confirmer } from '../../confirmer';
 import { libelleBoutonCulture, libellePlaces, pourcentagePlaces, surPlusieursJours } from '../../culture';
-import { libellePrix } from '../../regles';
+import { libellePrix, lienWebSur } from '../../regles';
 import { dateFr, heure, ts } from '../../format';
 import { useJeton } from '../../session';
 import { fixe, fs, gutter, lh, mono, rayon, sans } from '../../theme';
@@ -178,9 +178,9 @@ function Fiche({ e, onRafraichir }: { e: EvenementCultureDetail; onRafraichir: (
           </View>
         ) : null}
 
-        {e.lien ? (
+        {lienWebSur(e.lien) ? (
           <Pressable
-            onPress={() => WebBrowser.openBrowserAsync(e.lien!)}
+            onPress={() => { if (lienWebSur(e.lien)) void WebBrowser.openBrowserAsync(e.lien); }}
             accessibilityRole="link"
             style={{ marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
           >

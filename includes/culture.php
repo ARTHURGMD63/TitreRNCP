@@ -50,6 +50,15 @@ function cultureSqlFin(string $alias = 'c'): string
 }
 
 /**
+ * Un lien qu'on peut ouvrir depuis l'application : une adresse web http(s)
+ * bien formée, jamais « javascript: », « intent: » ni un schéma d'application.
+ */
+function cultureLienSur(string $lien): bool
+{
+    return preg_match('#^https?://#i', $lien) === 1 && filter_var($lien, FILTER_VALIDATE_URL) !== false;
+}
+
+/**
  * Traduit les paramètres d'URL en critères validés.
  *
  * Une catégorie inconnue ne filtre rien plutôt que de rendre une liste vide
@@ -122,7 +131,7 @@ function cultureValiderSaisie(array $d): array
     }
     // Un lien qu'on ouvre depuis l'application : http(s) seulement, pour
     // qu'aucun « javascript: » ni schéma d'application ne s'y glisse.
-    if ($lien !== '' && !preg_match('#^https?://#i', $lien)) {
+    if ($lien !== '' && !cultureLienSur($lien)) {
         $erreurs[] = 'Le lien doit commencer par https://.';
     }
 
@@ -289,7 +298,9 @@ function cultureFormater(array $c, ?array $amis = null): array
         ],
         'prix'         => $prix,
         'is_gratuit'   => $prix <= 0,
-        'lien'         => $c['lien'] !== null && $c['lien'] !== '' ? (string) $c['lien'] : null,
+        // Revérifié à la sortie : une ligne écrite avant le contrôle ne doit
+        // pas faire ouvrir un autre schéma par l'application (audit MOB-5).
+        'lien'         => $c['lien'] !== null && cultureLienSur((string) $c['lien']) ? (string) $c['lien'] : null,
         'mis_en_avant' => (bool) $c['mis_en_avant'],
         'en_cours'     => (bool) ($c['en_cours_calc'] ?? false),
         'deja_inscrit' => (bool) ($c['deja_inscrit'] ?? false),

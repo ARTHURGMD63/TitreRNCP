@@ -324,3 +324,13 @@ export function debutsCreneaux(jours: string[], de: string, a: string, dureeMin:
   for (let t = debut; t + dureeMin <= fin; t += dureeMin) heures.push(versHeure(t));
   return jours.flatMap((j) => heures.map((h) => `${j} ${h}`));
 }
+
+/**
+ * Un lien externe qu'on accepte d'ouvrir : adresse web http(s) seulement.
+ * Le serveur le vérifie déjà ; l'application ne fait pas confiance à une
+ * ancienne ligne ou à une saisie mal contrôlée (« intent: » lance une autre
+ * application sur Android ; audit MOB-5).
+ */
+export function lienWebSur(lien: string | null | undefined): lien is string {
+  return typeof lien === 'string' && /^https?:\/\/[^\s]+$/i.test(lien.trim());
+}
