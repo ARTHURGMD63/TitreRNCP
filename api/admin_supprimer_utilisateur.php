@@ -62,6 +62,9 @@ try {
     } else {
         compteNettoyerApresPartenaire($pdo, compteSupprimerPartenaire($pdo, $cibleId));
     }
+    // Le type seul : le compte n'existe plus, aucune donnée personnelle ici.
+    require_once __DIR__ . '/../includes/journal_admin.php';
+    journalAdmin($pdo, (int) $_SESSION['user_id'], 'compte_supprimer', 'utilisateur', $cibleId, ['type' => (string) $cible['type']]);
     echo json_encode(['success' => true, 'message' => 'Compte supprimé']);
 } catch (Throwable $e) {
     logErreur('Suppression de compte impossible', $e, ['cible' => $cibleId, 'admin' => $_SESSION['user_id']]);

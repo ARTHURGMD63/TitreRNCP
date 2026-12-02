@@ -35,5 +35,7 @@ if (!$evenementId) {
 $resultat = evenementAnnuler($pdo, $evenementId, null, (int) $_SESSION['user_id'], $motif);
 if ($resultat['ok']) {
     fluxToucher($pdo, CANAL_GLOBAL);
+    require_once __DIR__ . '/../includes/journal_admin.php';
+    journalAdmin($pdo, (int) $_SESSION['user_id'], 'evenement_annuler', 'evenement', $evenementId, ['motif' => mb_substr((string) $motif, 0, 255)]);
 }
 echo json_encode(['success' => $resultat['ok'], 'code' => $resultat['code'], 'message' => $resultat['message']]);

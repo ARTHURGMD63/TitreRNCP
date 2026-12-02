@@ -61,12 +61,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['marquer_regle'])) {
         $pdo->prepare("UPDATE finance_mouvements SET statut = 'regle' WHERE id = ?")
             ->execute([(int) $_POST['marquer_regle']]);
+        require_once __DIR__ . '/../includes/journal_admin.php';
+        journalAdmin($pdo, (int) $moi['id'], 'finance_marquer_regle', 'finance_mouvement', (int) $_POST['marquer_regle']);
         header('Location: ' . baseUrl('/admin/finances.php'));
         exit;
     }
 
     if (isset($_POST['supprimer'])) {
+        // Ce qui disparaît reste lisible au journal : libellé, montant, date.
+        $stmt = $pdo->prepare('SELECT sens, libelle, montant_ht, date_mouvement FROM finance_mouvements WHERE id = ?');
+        $stmt->execute([(int) $_POST['supprimer']]);
+        $mouvement = $stmt->fetch() ?: [];
         $pdo->prepare("DELETE FROM finance_mouvements WHERE id = ?")->execute([(int) $_POST['supprimer']]);
+        require_once __DIR__ . '/../includes/journal_admin.php';
+        journalAdmin($pdo, (int) $moi['id'], 'finance_supprimer', 'finance_mouvement', (int) $_POST['supprimer'], $mouvement);
         header('Location: ' . baseUrl('/admin/finances.php'));
         exit;
     }

@@ -1506,6 +1506,22 @@ CREATE TABLE IF NOT EXISTS journal_erreurs (
     KEY k_journal_ouvertes (resolu_le, derniere_le)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Journal des actions d'administration (migration v46, audit IDOR-5) :
+-- qui a fait quoi, sur quelle cible. Sans cle etrangere sur admin_id, pour
+-- survivre a la suppression du compte administrateur.
+CREATE TABLE IF NOT EXISTS journal_admin (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    admin_id INT NULL,
+    action VARCHAR(60) NOT NULL,
+    cible_type VARCHAR(30) NOT NULL,
+    cible_id BIGINT NULL,
+    details TEXT NULL,
+    ip VARCHAR(45) NULL,
+    cree_le DATETIME NOT NULL,
+    KEY k_journal_admin_date (cree_le),
+    KEY k_journal_admin_cible (cible_type, cible_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS activite_heures (
     heure DATETIME NOT NULL,
     user_id INT NOT NULL,
@@ -1533,4 +1549,4 @@ UPDATE evenements SET fin_effective = COALESCE(date_fin, DATE_ADD(date_heure, IN
 
 INSERT IGNORE INTO schema_migrations (version) VALUES
 ('v4'), ('v5'), ('v6'), ('v7'), ('v8'), ('v9'),
-('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45');
+('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45'), ('v46');

@@ -29,6 +29,8 @@ if ($methode === 'POST') {
     $pdo->prepare(
         "UPDATE user_reports SET statut='traite', traite_par=?, traite_le=NOW() WHERE id=? AND statut='nouveau'"
     )->execute([$uid, $id]);
+    require_once __DIR__ . '/../../includes/journal_admin.php';
+    journalAdmin($pdo, $uid, 'signalement_traiter', 'signalement', $id);
 
     apiReponse(['success' => true, 'message' => 'Signalement traité.']);
 }

@@ -68,6 +68,8 @@ if ($action === 'supprimer') {
     $pdo->prepare("UPDATE invitations SET statut = 'declined' WHERE type = 'culture' AND target_id = ? AND statut = 'pending'")
         ->execute([$id]);
     $pdo->prepare('DELETE FROM culture_evenements WHERE id = ?')->execute([$id]);
+    require_once __DIR__ . '/../../includes/journal_admin.php';
+    journalAdmin($pdo, (int) $admin['id'], 'culture_supprimer', 'culture', $id);
     fluxToucher($pdo, canalCulture($id), CANAL_GLOBAL);
     apiReponse(['success' => true, 'message' => 'Événement supprimé']);
 }
@@ -99,6 +101,9 @@ if ($id > 0) {
         ->execute([...$valeurs, (int) $admin['id']]);
     $id = (int) $pdo->lastInsertId();
 }
+
+require_once __DIR__ . '/../../includes/journal_admin.php';
+journalAdmin($pdo, (int) $admin['id'], 'culture_enregistrer', 'culture', $id, ['titre' => (string) $v['titre']]);
 
 fluxToucher($pdo, canalCulture($id), CANAL_GLOBAL);
 
