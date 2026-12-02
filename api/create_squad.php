@@ -26,7 +26,9 @@ $date_heure = squadDateValide($texte('date_heure'));
 $quota = max(2, min(500, (int)($input['quota'] ?? 10)));
 $lieu = mb_substr($texte('lieu'), 0, 255);
 $desc = mb_substr($texte('description'), 0, 1000);
-$association = !empty($input['cree_par_association']) ? 1 : 0;
+// Souhait du client, accordé seulement à une association vérifiée par un
+// administrateur (audit IDOR-2).
+$association = !empty($input['cree_par_association']) && associationVerifiee($pdo, (int) $_SESSION['user_id']) ? 1 : 0;
 
 if (!$titre || $texte('date_heure') === '') {
     echo json_encode(['success' => false, 'message' => 'Veuillez remplir les champs obligatoires']);

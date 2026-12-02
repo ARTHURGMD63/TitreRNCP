@@ -41,7 +41,7 @@ import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
 import { court, dateFr } from '../../format';
 import { libelleVisibilite, niveauCompatible } from '../../regles';
-import { useJeton } from '../../session';
+import { useJeton, useSession } from '../../session';
 import { couleursCategorie, espace, fs, gutter, hauteurBouton, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
@@ -370,6 +370,10 @@ export default function Sport() {
 function FeuilleCreation({ visible, onClose, onCree }: { visible: boolean; onClose: () => void; onCree: (message: string) => void }) {
   const { c } = useTheme();
   const jeton = useJeton();
+  const { profil } = useSession();
+  // Seule une association vérifiée par un administrateur publie pour tous
+  // (v45) : le serveur ignore la case pour les autres, on ne la montre pas.
+  const estAssociation = profil?.association_verifiee === true;
   const toast = useToast();
   const [titre, setTitre] = useState('');
   const [type, setType] = useState('running');
@@ -416,9 +420,11 @@ function FeuilleCreation({ visible, onClose, onCree }: { visible: boolean; onClo
       </View>
       <Champ etiquette="Lieu de rendez-vous" value={lieu} onChangeText={setLieu} placeholder="Parking Royat" />
       <Champ etiquette="Description" value={description} onChangeText={setDescription} placeholder="Détails sur la sortie..." multiligne />
-      <Case coche={association} onChange={setAssociation} style={{ marginBottom: 12 }}>
-        <T taille={fs[4]}>Créé par une association étudiante</T>
-      </Case>
+      {estAssociation && (
+        <Case coche={association} onChange={setAssociation} style={{ marginBottom: 12 }}>
+          <T taille={fs[4]}>Créé par une association étudiante</T>
+        </Case>
+      )}
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: c.surface2, borderRadius: rayon.md, padding: 14, marginBottom: 16 }}>
         <Icone nom={association ? 'personnes' : 'cadenas'} taille={16} couleur={c.grisFonce} />
         <T taille={fs[3]} couleur={c.grisFonce} style={{ flex: 1 }}>

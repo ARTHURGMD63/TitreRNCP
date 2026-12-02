@@ -260,6 +260,8 @@ export type Profil = {
   compte_prive: boolean;
   /** Mobile au format international (v43) ; null si le compte n'en a pas. Absent d'un ancien serveur. */
   telephone?: string | null;
+  /** Association vérifiée par un administrateur (v45) : seule elle publie un squad visible de tous. */
+  association_verifiee?: boolean;
 };
 
 /** Un établissement qui co-organise un événement (v39), une fois l'invitation acceptée. */

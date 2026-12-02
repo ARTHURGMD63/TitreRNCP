@@ -425,6 +425,9 @@ function apiProfil(array $u): array
     ] + (array_key_exists('telephone', $u)
         // Seulement quand la requête l'a lu : son propre compte (v43).
         ? ['telephone' => $u['telephone'] !== null && $u['telephone'] !== '' ? (string) $u['telephone'] : null]
+        : []) + (array_key_exists('association_verifiee', $u)
+        // Idem : lu par me.php seulement (v45).
+        ? ['association_verifiee' => (bool) $u['association_verifiee']]
         : []);
 }
 
