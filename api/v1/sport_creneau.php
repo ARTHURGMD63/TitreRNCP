@@ -21,6 +21,7 @@
 
 require_once __DIR__ . '/_socle.php';
 require_once __DIR__ . '/../../includes/creneaux.php';
+require_once __DIR__ . '/../../includes/social.php';
 
 $u   = apiEtudiant($pdo);
 $uid = (int) $u['id'];
@@ -190,6 +191,11 @@ try {
         }
         if (count($joueurs) >= $places) {
             refuser($pdo, 'La partie est complète.', 409, 'complet');
+        }
+        // Un blocage avec l'un des joueurs ferme la partie, comme avec
+        // l'organisateur, sans dire lequel (audit IDOR-3).
+        if (blocageAvecUnMembre($pdo, $uid, $joueurs)) {
+            refuser($pdo, 'Cette partie n’est pas ouverte.', 409, 'fermee');
         }
         $pdo->prepare('INSERT INTO creneau_joueurs (creneau_id, user_id, invite_par) VALUES (?, ?, NULL)')
             ->execute([$id, $uid]);

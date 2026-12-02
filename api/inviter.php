@@ -237,8 +237,13 @@ if ($action === 'accept') {
             $stmt = $pdo->prepare('SELECT createur_id FROM squads WHERE id = ?');
             $stmt->execute([$cibleId]);
             $createur = (int) $stmt->fetchColumn();
+            // Ni avec l'un des membres déjà inscrits (audit IDOR-3).
+            $stmt = $pdo->prepare('SELECT user_id FROM squad_membres WHERE squad_id = ?');
+            $stmt->execute([$cibleId]);
+            $membres = $stmt->fetchAll(PDO::FETCH_COLUMN);
             if (!squadVisiblePour($pdo, $cibleId, (int) $invite['from_user_id'])
-                || ($createur !== $moi && isBlockedBetween($pdo, $moi, $createur))) {
+                || ($createur !== $moi && isBlockedBetween($pdo, $moi, $createur))
+                || blocageAvecUnMembre($pdo, $moi, $membres)) {
                 $infos = null;
             }
         }

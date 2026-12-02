@@ -184,6 +184,16 @@ function apiCreneaux(PDO $pdo, array $lignes, int $uid): array
 {
     $joueurs = sportJoueurs($pdo, array_map(static fn (array $c): int => (int) $c['id'], $lignes));
 
+    // Les personnes bloquées (dans un sens ou l'autre) n'apparaissent pas
+    // dans la liste des joueurs ; la place prise reste comptée (audit IDOR-3).
+    require_once __DIR__ . '/social.php';
+    $masques = array_flip(blockedIds($pdo, $uid));
+    if ($masques) {
+        foreach ($joueurs as $creneau => $liste) {
+            $joueurs[$creneau] = array_values(array_filter($liste, static fn (array $j): bool => !isset($masques[$j['id']])));
+        }
+    }
+
     return array_map(
         static fn (array $c): array => apiCreneau($c, $joueurs[(int) $c['id']] ?? [], $uid),
         $lignes
