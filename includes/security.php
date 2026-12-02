@@ -25,8 +25,13 @@ function setSecurityHeaders(): void {
     header('X-XSS-Protection: 1; mode=block');
     // Referrer
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    // HSTS (HTTPS only)
-    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+    // HSTS (HTTPS only). Derrière le proxy de Render, TLS s'arrête au proxy :
+    // HTTPS ne se lit que sur l'en-tête transmis, comme pour le cookie de
+    // session (includes/session.php). Sans lui, aucun HSTS n'était envoyé
+    // (audit INF-5). Reçu en HTTP clair, l'en-tête est ignoré du navigateur :
+    // un X-Forwarded-Proto forgé n'y gagne rien.
+    if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
     // Content Security Policy
