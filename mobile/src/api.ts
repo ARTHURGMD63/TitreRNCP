@@ -165,7 +165,9 @@ async function requete<T>(url: string, { methode = 'GET', corps, formulaire, jet
   try {
     donnees = texte ? JSON.parse(texte) : null;
   } catch {
-    console.warn('Réponse non-JSON de', url, texte.slice(0, 200));
+    // En développement seulement : l'URL porte la recherche et les
+    // identifiants, la réponse peut être une page d'erreur PHP (audit MOB-8).
+    if (typeof __DEV__ !== 'undefined' && __DEV__) console.warn('Réponse non-JSON de', url, texte.slice(0, 200));
     throw new ErreurApi('Réponse inattendue du serveur.', 'reponse_illisible', reponse.status);
   }
 

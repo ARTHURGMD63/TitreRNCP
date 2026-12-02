@@ -74,7 +74,7 @@ async function ecrireJeton(jeton: string | null): Promise<void> {
     if (jeton === null) await SecureStore.deleteItemAsync(CLE_JETON);
     else await SecureStore.setItemAsync(CLE_JETON, jeton);
   } catch (e) {
-    console.warn('Trousseau indisponible', e);
+    if (__DEV__) console.warn('Trousseau indisponible', e);
   }
 }
 

@@ -178,7 +178,7 @@ export async function synchroniserAppareil(jetonSession: string): Promise<void> 
   } catch (e) {
     // Hors ligne, Expo injoignable : ce n'est pas bloquant, on réessaiera à la
     // prochaine ouverture.
-    console.warn('Notifications : appareil non enregistré', e);
+    if (__DEV__) console.warn('Notifications : appareil non enregistré', e);
   }
 }
 
