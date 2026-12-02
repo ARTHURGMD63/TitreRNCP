@@ -103,6 +103,20 @@ export function effacerBilletsPdf(): void {
   } catch {
     // Cache illisible : rien à effacer.
   }
+  // Si le renommage a échoué, le billet garde le nom au hasard d'expo-print,
+  // dans son propre sous-dossier du cache : seule l'impression y écrit.
+  try {
+    const impression = new fs.Directory(fs.Paths.cache, 'Print');
+    if (impression.exists) {
+      for (const f of impression.list()) {
+        if (f instanceof fs.File && /\.pdf$/i.test(f.name)) {
+          try { f.delete(); } catch { /* déjà absent */ }
+        }
+      }
+    }
+  } catch {
+    // Dossier absent ou illisible.
+  }
 }
 
 /** Retire les copies périmées et les plus anciennes au-delà du plafond. */
