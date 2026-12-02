@@ -67,7 +67,9 @@ function traiterFormulaireEvenement(PDO $pdo, array $etab, array $capacites, ?ar
         // Âge minimum (v44), 18 à 99.
         'age_minimum'   => ageMinimumNormalise($_POST['age_minimum'] ?? null),
         'reduction'     => max(0, min(100, (int) ($_POST['reduction'] ?? 0))),
-        'prix_normal'   => max(0, (float) str_replace(',', '.', $p('prix_normal'))),
+        // Borné comme sur le mobile : un prix de 1e9 gonflait les « économies »
+        // affichées aux étudiants et à l'administration (audit MET-8).
+        'prix_normal'   => max(0, min(10000, (float) str_replace(',', '.', $p('prix_normal')))),
         'is_gratuit'    => isset($_POST['is_gratuit']) ? 1 : 0,
         'is_flash'      => isset($_POST['is_flash']) ? 1 : 0,
         'flash_expiry'  => isset($_POST['is_flash']) ? ($p('flash_expiry') ?: null) : null,

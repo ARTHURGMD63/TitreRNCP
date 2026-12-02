@@ -77,7 +77,14 @@ function getUserStats(PDO $pdo, int $uid): array {
     $stmt->execute([$uid]);
     $stats['avis'] = (int)$stmt->fetchColumn();
 
-    $stmt = $pdo->prepare("SELECT COALESCE(SUM(montant),0) FROM economies WHERE user_id=?");
+    // Comme les sorties (ETU-03) : une économie compte pour les badges une
+    // fois l'entrée validée au scan. Comptée dès l'inscription, elle donnait
+    // le badge « saver » à qui s'inscrivait puis annulait (audit MET-8).
+    $stmt = $pdo->prepare(
+        "SELECT COALESCE(SUM(ec.montant), 0) FROM economies ec
+           JOIN inscriptions i ON i.user_id = ec.user_id AND i.evenement_id = ec.evenement_id
+          WHERE ec.user_id = ? AND i.statut = 'checkin'"
+    );
     $stmt->execute([$uid]);
     $stats['economies'] = (float)$stmt->fetchColumn();
 
