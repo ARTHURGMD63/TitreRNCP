@@ -17,7 +17,7 @@ requireAdmin();
 $q       = trim($_GET['q'] ?? '');
 $fEcole  = trim($_GET['ecole'] ?? '');
 $fEtat   = $_GET['etat'] ?? '';          // actifs | dormants
-$page    = max(1, (int) ($_GET['p'] ?? 1));
+$page    = numeroPage($_GET['p'] ?? 1, 100000);
 $parPage = 40;
 
 $ecoles = $pdo->query(

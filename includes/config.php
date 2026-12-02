@@ -151,3 +151,18 @@ function urlPublique(string $chemin = ''): string
 
     return $base . $chemin;
 }
+
+/**
+ * Numéro de page lu dans l'URL, borné à [1, $max].
+ *
+ * Sans borne haute, `?p=99999999999999999999` saturait l'entier : le LIMIT ou
+ * l'OFFSET calculé débordait et la requête tombait en erreur 500, ou
+ * demandait des milliers de lignes d'un coup (audit ENT-4).
+ */
+function numeroPage(mixed $brut, int $max = 500): int
+{
+    if (!is_scalar($brut) || !preg_match('/^\d{1,6}$/', trim((string) $brut))) {
+        return 1;
+    }
+    return max(1, min($max, (int) $brut));
+}

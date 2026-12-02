@@ -16,6 +16,7 @@
  */
 
 require_once __DIR__ . '/places.php';
+require_once __DIR__ . '/config.php';
 
 /** Le catalogue des catégories : la colonne ENUM de la migration v29, dans le même ordre. */
 const CULTURE_CATEGORIES = [
@@ -63,7 +64,7 @@ function cultureCriteres(array $get): array
 
     return [
         'categorie' => isset(CULTURE_CATEGORIES[$categorie]) ? $categorie : '',
-        'page'      => max(1, (int) ($get['pe'] ?? 1)),
+        'page'      => numeroPage($get['pe'] ?? 1, 100),
     ];
 }
 

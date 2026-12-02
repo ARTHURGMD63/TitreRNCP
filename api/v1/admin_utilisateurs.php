@@ -16,7 +16,7 @@ $moi = apiAdmin($pdo);
 $q       = trim((string) ($_GET['q'] ?? ''));
 $fEcole  = trim((string) ($_GET['ecole'] ?? ''));
 $fEtat   = (string) ($_GET['etat'] ?? '');
-$page    = max(1, (int) ($_GET['p'] ?? 1));
+$page    = numeroPage($_GET['p'] ?? 1, 100000);
 $parPage = 40;
 
 $where  = "u.type = 'etudiant'";
