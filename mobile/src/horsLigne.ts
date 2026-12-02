@@ -85,6 +85,26 @@ function dossier() {
   }
 }
 
+/**
+ * Retire du cache les billets PDF générés (« billet-outsee-….pdf ») : ils
+ * portent le QR, secret qui ouvre l'entrée, et le nom du titulaire. Ils
+ * restaient là après la déconnexion, lisibles par le compte suivant d'un
+ * téléphone partagé (audit MOB-3).
+ */
+export function effacerBilletsPdf(): void {
+  const fs = systemeFichiers();
+  if (!fs) return;
+  try {
+    for (const f of new fs.Directory(fs.Paths.cache).list()) {
+      if (f instanceof fs.File && /^billet-outsee-.*\.pdf$/i.test(f.name)) {
+        try { f.delete(); } catch { /* déjà absent */ }
+      }
+    }
+  } catch {
+    // Cache illisible : rien à effacer.
+  }
+}
+
 /** Retire les copies périmées et les plus anciennes au-delà du plafond. */
 function elaguer(lieu: NonNullable<ReturnType<typeof dossier>>) {
   try {
@@ -139,6 +159,7 @@ export function effacerCopies(): void {
   if (lieu) {
     try { lieu.d.delete(); } catch { /* déjà absent */ }
   }
+  effacerBilletsPdf();
   if (affichees.size > 0) {
     affichees.clear();
     publier();

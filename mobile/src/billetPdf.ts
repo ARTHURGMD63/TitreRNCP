@@ -19,6 +19,7 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { htmlBillet, nomFichierBillet, qrSvg, type PassBillet, type TitulaireBillet } from './billetModele';
+import { effacerBilletsPdf } from './horsLigne';
 
 type ModuleQr = { create(texte: string, options: { errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H' }): { modules: { size: number; data: ArrayLike<number> } } };
 // qrcode n'a pas de types ; c'est la bibliothèque qu'utilise déjà react-native-qrcode-svg.
@@ -62,6 +63,11 @@ export async function telechargerBillet(pass: PassBillet, titulaire: TitulaireBi
     await Print.printAsync({ html: htmlBillet({ pass, titulaire, qrSvg: qr, genereLe: new Date() }) });
     return;
   }
+
+  // Les billets générés plus tôt ne restent pas dans le cache (audit MOB-3).
+  // Pas d'effacement juste après le partage : sur Android, l'application
+  // choisie lit le fichier après la fermeture de la feuille de partage.
+  effacerBilletsPdf();
 
   const html = htmlBillet({ pass, titulaire, qrSvg: qr, genereLe: new Date(), polices: await polices() });
   const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842, margins: { top: 0, right: 0, bottom: 0, left: 0 } });
