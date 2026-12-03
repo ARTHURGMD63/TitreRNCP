@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ajouterCheckin, connexionComplete, delaiResultatScan, libelleApresEchecInscription,
+  ajouterCheckin, libelleBoutonCarte, refusInscription, champNumeriqueInvalide, nombreSaisi, connexionComplete, delaiResultatScan, libelleApresEchecInscription,
   libelleInscription, libelleInscrits, libellesAffluence, lireCodePass, lireIdEvenement, messageConnexion, messageEchecScan,
   palierAffluence, retirerInvite,
 } from '../src/regles.ts';
@@ -255,4 +255,45 @@ test('lireCodePass : tout autre QR code est écarté sans appel au serveur', () 
   assert.equal(lireCodePass('outsee:' + 'g'.repeat(64)), null);
   assert.equal(lireCodePass(''), null);
   assert.equal(lireCodePass(null), null);
+});
+
+test('nombreSaisi : virgule française, espaces de milliers, champ vide', () => {
+  assert.equal(nombreSaisi('12,50'), 12.5);
+  assert.equal(nombreSaisi('12.50'), 12.5);
+  assert.equal(nombreSaisi('1 000'), 1000);
+  assert.equal(nombreSaisi('1 000'), 1000);
+  assert.ok(Number.isNaN(nombreSaisi('')));
+  assert.ok(Number.isNaN(nombreSaisi('douze')));
+});
+
+test('champNumeriqueInvalide : mêmes bornes que partenaire_evenement.php', () => {
+  const ok = { quota: 100, age: 18, prix: 12.5, reduction: 20 };
+  assert.equal(champNumeriqueInvalide(ok), null);
+  assert.match(champNumeriqueInvalide({ ...ok, quota: NaN })!, /places/);
+  assert.match(champNumeriqueInvalide({ ...ok, quota: 10001 })!, /places/);
+  assert.match(champNumeriqueInvalide({ ...ok, age: 16 })!, /âge/);
+  assert.match(champNumeriqueInvalide({ ...ok, prix: NaN })!, /prix/);
+  assert.match(champNumeriqueInvalide({ ...ok, reduction: 12.5 })!, /réduction/);
+});
+
+test('refusInscription : refusé localement avant tout SMS, mêmes messages que le serveur', () => {
+  const ok = { type: 'etudiant' as const, prenom: 'Léa', nom: 'Dubois', email: 'lea@uca.fr', motDePasse: 'motdepasse', age: 20, cgu: true, etablissementNom: '' };
+  assert.equal(refusInscription(ok), null);
+  assert.match(refusInscription({ ...ok, prenom: ' ' })!, /tous les champs/);
+  assert.match(refusInscription({ ...ok, email: 'lea@uca' })!, /e-mail/);
+  assert.match(refusInscription({ ...ok, motDePasse: 'court' })!, /8 caractères/);
+  assert.match(refusInscription({ ...ok, age: null })!, /date de naissance/);
+  assert.match(refusInscription({ ...ok, age: 17 })!, /majeures/);
+  assert.match(refusInscription({ ...ok, cgu: false })!, /conditions générales/);
+  assert.match(refusInscription({ ...ok, type: 'partenaire' })!, /établissement/);
+});
+
+test('le bouton d’une carte du fil : âge, puis complet, puis clôture', () => {
+  const base = { inscrit: false, complet: false, closes: false, ageRefuse: null, libelleErreur: null };
+  assert.deepEqual(libelleBoutonCarte(base), { libelle: "S'inscrire", desactive: false });
+  assert.deepEqual(libelleBoutonCarte({ ...base, ageRefuse: 21, complet: true, closes: true }), { libelle: '21 ans et +', desactive: true });
+  assert.deepEqual(libelleBoutonCarte({ ...base, complet: true, closes: true }), { libelle: 'Complet', desactive: true });
+  assert.deepEqual(libelleBoutonCarte({ ...base, closes: true }), { libelle: 'Clos', desactive: true });
+  assert.deepEqual(libelleBoutonCarte({ ...base, inscrit: true, ageRefuse: 21 }), { libelle: 'Inscrit', desactive: true });
+  assert.deepEqual(libelleBoutonCarte({ ...base, libelleErreur: 'Réessaie' }), { libelle: 'Réessaie', desactive: false });
 });

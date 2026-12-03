@@ -7,7 +7,7 @@
  * d'un ami. Un onglet à part entière, accent violet depuis la refonte.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
@@ -42,19 +42,27 @@ export default function EspaceCulture() {
   const [chargeSuite, setChargeSuite] = useState(false);
   const [invitation, setInvitation] = useState<{ type: 'culture'; id: number; nom: string } | null>(null);
 
+  const derniere = useRef(0);
+  // Deux filtres touchés vite : seule la dernière réponse s'affiche (la
+  // pastille active et la liste ne doivent pas se contredire).
   const charger = useCallback(async () => {
+    const numero = ++derniere.current;
     try {
       setErreur(null);
       const r = await api.culture(jeton, { categorie, pe: page });
+      if (numero !== derniere.current) return;
       setCategories(r.filtres.categories);
       // La pagination est cumulative : la réponse remplace la liste.
       setEvenements(r.evenements);
       setReste(r.pagination.a_suivre);
     } catch (e) {
+      if (numero !== derniere.current) return;
       setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
     } finally {
-      setRafraichit(false);
-      setChargeSuite(false);
+      if (numero === derniere.current) {
+        setRafraichit(false);
+        setChargeSuite(false);
+      }
     }
   }, [jeton, categorie, page]);
 

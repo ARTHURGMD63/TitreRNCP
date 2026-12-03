@@ -128,7 +128,7 @@ export function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementC
         </View>
       </Pressable>
 
-      <Pressable onPress={ouvrir} style={{ gap: 3 }}>
+      <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityHint="Ouvre la fiche de l'événement" style={{ gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icone nom="musee" taille={14} couleur={encre} />
           <T numberOfLines={1} taille={fs[3]} poids={600} couleur={encre} style={{ flexShrink: 1 }}>{ev.organisateur}</T>

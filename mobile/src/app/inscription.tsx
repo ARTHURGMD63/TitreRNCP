@@ -16,7 +16,7 @@
  * (api/v1/inscription.php, mêmes règles et mêmes messages que le site).
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +28,7 @@ import { Encart } from '../composants/Elements';
 import { Aide, Case, Champ, ChampDate, Etiquette, isoDate, SelecteurInterets, Selecteur } from '../composants/Formulaire';
 import { Marque } from '../composants/Marque';
 import { T, TitreEcran } from '../composants/Texte';
+import { refusInscription } from '../regles';
 import { useSession } from '../session';
 import { afficherTelephone, normaliserTelephone } from '../telephone';
 import { fs, lh, rayon, sans } from '../theme';
@@ -53,6 +54,12 @@ export default function Inscription() {
   const [etabType, setEtabType] = useState('bar');
   const [cgu, setCgu] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Le bandeau d'erreur est en haut d'un long formulaire, le bouton tout en
+  // bas : sans ce défilement, un refus du serveur passait inaperçu.
+  const defilement = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (erreur) defilement.current?.scrollTo({ y: 0, animated: true });
+  }, [erreur]);
   const [telephone, setTelephone] = useState('');
   // Le numéro auquel le code est parti (format international), null avant
   // l'envoi ; `avecCode` faux quand le serveur n'envoie pas de SMS.
@@ -100,7 +107,13 @@ export default function Inscription() {
   }
 
   async function creer() {
+    if (enCours || envoiCode) return;
     setErreur(null);
+    const refus = refusInscription({ type, prenom, nom, email, motDePasse, age, cgu, etablissementNom: etabNom });
+    if (refus) {
+      setErreur(refus);
+      return;
+    }
     if (etudiant) {
       if (!telNormalise) {
         setErreur('Saisis un numéro de mobile français (06 ou 07).');
@@ -134,6 +147,7 @@ export default function Inscription() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
+        ref={defilement}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: 24 + top, paddingBottom: 46 + bottom, paddingHorizontal: 24, width: '100%', maxWidth: 460, alignSelf: 'center' }}
       >
@@ -221,14 +235,20 @@ export default function Inscription() {
           </>
         )}
 
+        {/* Les liens sont hors de la case : un toucher sur l'un ne coche
+            rien, et chacun a une vraie cible de 44 pt. */}
         <Case coche={cgu} onChange={setCgu} style={{ marginTop: 10, alignItems: 'flex-start' }}>
           <T taille={fs[2]} couleur={c.grisFonce} interligne={lh.normal}>
-            J’accepte les{' '}
-            <Text onPress={() => ouvrir('cgu')} style={{ textDecorationLine: 'underline', color: c.grisFonce }}>conditions générales</Text>
-            {' '}et la{' '}
-            <Text onPress={() => ouvrir('confidentialite')} style={{ textDecorationLine: 'underline', color: c.grisFonce }}>politique de confidentialité</Text>.
+            J’accepte les conditions générales et la politique de confidentialité.
           </T>
         </Case>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
+          {([['cgu', 'Lire les conditions'], ['confidentialite', 'Lire la politique']] as const).map(([slug, libelle]) => (
+            <Pressable key={slug} onPress={() => ouvrir(slug)} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <T taille={fs[2]} poids={600} couleur={c.grisFonce} style={{ textDecorationLine: 'underline' }}>{libelle}</T>
+            </Pressable>
+          ))}
+        </View>
 
         {etapeCode ? (
           <View style={{ marginTop: 14 }}>
@@ -244,13 +264,14 @@ export default function Inscription() {
               maxLength={6}
               marge={8}
             />
-            <Text
+            <Pressable
               onPress={() => { if (!envoiCode && telNormalise) void envoyerCode(telNormalise); }}
               accessibilityRole="button"
-              style={{ fontFamily: sans(600), fontSize: fs[3], color: c.grisFonce, textDecorationLine: 'underline', marginBottom: 4 }}
+              accessibilityState={{ disabled: envoiCode }}
+              style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginBottom: 4 }}
             >
-              Renvoyer le code
-            </Text>
+              <Text style={{ fontFamily: sans(600), fontSize: fs[3], color: c.grisFonce, textDecorationLine: 'underline' }}>Renvoyer le code</Text>
+            </Pressable>
           </View>
         ) : null}
 
@@ -264,7 +285,7 @@ export default function Inscription() {
 
         <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 20 }}>
           <T taille={fs[4]} couleur={c.gris}>Déjà un compte ? </T>
-          <Text onPress={() => router.navigate('/login')} accessibilityRole="link" style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir }}>
+          <Text onPress={() => router.navigate('/login')} accessibilityRole="link" style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir, paddingVertical: 12 }}>
             Se connecter
           </Text>
         </View>

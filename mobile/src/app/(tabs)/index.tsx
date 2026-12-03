@@ -156,6 +156,9 @@ export default function Hub() {
                   onTraitee={() => {
                     setNotifs((s) => s && { a_traiter: Math.max(0, s.a_traiter - 1), items: s.items.filter((x) => x !== n) });
                     void chargerNotifs();
+                    // Une invitation acceptée inscrit à la soirée : sa carte
+                    // du fil doit passer à « Inscrit ».
+                    if (n.type === 'invitation') void charger();
                   }}
                 />
               ))}

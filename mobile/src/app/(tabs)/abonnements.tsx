@@ -6,7 +6,7 @@
  * rangées de l'annuaire avec leur bouton Suivre, et « Voir plus ».
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
@@ -26,7 +26,7 @@ type Vue = 'abonnements' | 'abonnes';
 export default function Abonnements() {
   const { c } = useTheme();
   const jeton = useJeton();
-  const params = useLocalSearchParams<{ type?: string }>();
+  const params = useLocalSearchParams<{ type?: string; n?: string }>();
   const [vue, setVue] = useState<Vue>(params.type === 'abonnes' ? 'abonnes' : 'abonnements');
   const [saisie, setSaisie] = useState('');
   const [q, setQ] = useState('');
@@ -36,22 +36,33 @@ export default function Abonnements() {
   const [rafraichit, setRafraichit] = useState(false);
   const [suite, setSuite] = useState(false);
 
-  // Ouvert depuis l'autre compteur de Moi : l'onglet suit le lien.
-  const [typeVu, setTypeVu] = useState(params.type);
-  if (params.type !== typeVu) {
-    setTypeVu(params.type);
+  // Ouvert depuis un compteur de Moi : l'onglet suit le lien. `n` change à
+  // chaque toucher, même quand le type est le même que la dernière fois
+  // (l'onglet masqué n'est jamais démonté : sans lui, le lien était ignoré).
+  const lien = `${params.type ?? ''}|${params.n ?? ''}`;
+  const [lienVu, setLienVu] = useState(lien);
+  if (lien !== lienVu) {
+    setLienVu(lien);
     if (params.type === 'abonnes' || params.type === 'abonnements') { setVue(params.type); setPage(1); }
   }
 
+  const derniere = useRef(0);
+  // Deux filtres touchés vite : seule la dernière réponse s'affiche (la
+  // pastille active et la liste ne doivent pas se contredire).
   const charger = useCallback(async () => {
+    const numero = ++derniere.current;
     try {
       setErreur(null);
-      setDonnees(await api.abonnements(jeton, { type: vue, q, p: page }));
+      const r = await api.abonnements(jeton, { type: vue, q, p: page });
+      if (numero === derniere.current) setDonnees(r);
     } catch (e) {
+      if (numero !== derniere.current) return;
       setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
     } finally {
-      setRafraichit(false);
-      setSuite(false);
+      if (numero === derniere.current) {
+        setRafraichit(false);
+        setSuite(false);
+      }
     }
   }, [jeton, vue, q, page]);
 
@@ -90,7 +101,7 @@ export default function Abonnements() {
             returnKeyType="search"
             style={{ paddingVertical: 14, paddingLeft: 20, paddingRight: 52, borderWidth: 1, borderColor: c.grisClair, borderRadius: rayon.pill, fontFamily: sans(400), fontSize: fs[4], backgroundColor: c.blanc, color: c.noir }}
           />
-          <Pressable onPress={lancer} accessibilityLabel="Chercher" style={{ position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' }}>
+          <Pressable onPress={lancer} accessibilityRole="button" accessibilityLabel="Chercher" style={{ position: 'absolute', right: 4, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Icone nom="loupe" taille={20} couleur={c.gris} />
           </Pressable>
         </View>
@@ -100,7 +111,7 @@ export default function Abonnements() {
             <Mono taille={fs[2]} poids={400} majuscules={false} espacement={0}>
               {donnees.personnes.length}{donnees.pagination.a_suivre ? '+' : ''} résultat{donnees.personnes.length > 1 ? 's' : ''}
             </Mono>
-            <Text onPress={() => { setSaisie(''); setQ(''); setPage(1); }} style={{ fontFamily: sans(700), fontSize: fs[3], color: c.surRougeClair }}>Réinitialiser</Text>
+            <Text onPress={() => { setSaisie(''); setQ(''); setPage(1); }} accessibilityRole="button" style={{ fontFamily: sans(700), fontSize: fs[3], color: c.surRougeClair, paddingVertical: 12, paddingLeft: 12 }}>Réinitialiser</Text>
           </View>
         ) : null}
 

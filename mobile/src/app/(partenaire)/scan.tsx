@@ -34,8 +34,11 @@ import { Feuille } from '../../composants/Feuille';
 import { Icone } from '../../composants/Icone';
 import { Display, T } from '../../composants/Texte';
 import { ajouterCheckin, delaiResultatScan, heureEntree, ligneNaissance, lireCodePass, lireIdEvenement, marquerPresent, MESSAGE_QR_ETRANGER, messageEchecScan, personneRefuseeAge, retirerInvite } from '../../regles';
+import { DELAI_RECHERCHE, libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useToast } from '../../composants/Toast';
+import { confirmer } from '../../confirmer';
 import { useJeton } from '../../session';
+import { useVisite } from '../../visite';
 import { fixe, fs, lh, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
 
@@ -50,7 +53,13 @@ const STYLES_RESULTAT = {
   deja: { fond: '#FFF1DC', bord: '#E08A00', encre: '#9A5B00', icone: 'horloge', titre: 'DÉJÀ SCANNÉ' },
 } as const;
 
-export default function ScanPass() {
+export default function ScanPassRoute() {
+  const { evenementId } = useLocalSearchParams<{ evenementId?: string }>();
+  const { visible, cle } = useVisite();
+  return visible ? <ScanPass key={`${evenementId ?? 'nouveau'}-${cle}`} /> : null;
+}
+
+function ScanPass() {
   // Les feuilles (liste, validation manuelle) suivent le thème ; l'écran
   // caméra, lui, reste sombre.
   const { c } = useTheme();
@@ -71,6 +80,10 @@ export default function ScanPass() {
   const [inscrits, setInscrits] = useState<InscritScan[]>([]);
   const [listeOuverte, setListeOuverte] = useState(false);
   const enTraitement = useRef(false);
+  // Le dernier code lu et l'instant de la reprise : le pass encore dans le
+  // cadre après « Scanner le suivant » ne doit pas être relu aussitôt (la
+  // carte verte devenait « Déjà scanné » pour la même personne).
+  const dernierCode = useRef<{ code: string; reprise: number }>({ code: '', reprise: 0 });
   // La reprise après un résultat : annulée si l'écran se ferme avant, pour ne
   // pas modifier l'état d'un écran démonté.
   const reprise = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,18 +94,39 @@ export default function ScanPass() {
   const [rechercheManuelle, setRechercheManuelle] = useState('');
   const [invitesManuels, setInvitesManuels] = useState<{ inscription_id: number; prenom: string; nom: string; ecole: string | null; promo: string | null; photo_url: string | null }[] | null>(null);
   const [validationEnCours, setValidationEnCours] = useState<number | null>(null);
+  // La liste des inscrits (pastille) : 50 lignes, puis « Voir plus ».
+  const [plafondListe, setPlafondListe] = useState(PAS_LISTE);
+
+  // Une requête par frappe arrivait dans le désordre : « Mar » répondu après
+  // « Martin » remplaçait le bon résultat. La recherche part après une pause
+  // de frappe, et seule la réponse du dernier appel est gardée.
+  const derniereRecherche = useRef(0);
+  const pauseRecherche = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (pauseRecherche.current) clearTimeout(pauseRecherche.current); }, []);
 
   const chercherInvites = useCallback(async (q: string) => {
     if (idEvenement === null) return;
+    if (pauseRecherche.current) clearTimeout(pauseRecherche.current);
+    const numero = ++derniereRecherche.current;
     try {
-      setInvitesManuels((await api.partenaireInvites(jeton, idEvenement, q || undefined)).invites);
+      const rep = await api.partenaireInvites(jeton, idEvenement, q || undefined);
+      if (numero === derniereRecherche.current) setInvitesManuels(rep.invites);
     } catch {
-      setInvitesManuels([]);
+      if (numero === derniereRecherche.current) setInvitesManuels([]);
     }
   }, [jeton, idEvenement]);
 
+  function chercherApresPause(q: string) {
+    if (pauseRecherche.current) clearTimeout(pauseRecherche.current);
+    pauseRecherche.current = setTimeout(() => { pauseRecherche.current = null; void chercherInvites(q); }, DELAI_RECHERCHE);
+  }
+
   async function validerManuellement(invite: { inscription_id: number; prenom: string; nom: string; ecole: string | null; promo: string | null; photo_url: string | null }) {
-    if (idEvenement === null) return;
+    if (idEvenement === null || validationEnCours !== null) return;
+    // Une entrée validée ne s'annule pas : dans une liste serrée, à la porte,
+    // on vérifie le nom avant d'enregistrer.
+    const ecole = [invite.ecole, invite.promo].filter(Boolean).join(' · ');
+    if (!(await confirmer(`Valider l'entrée de ${invite.prenom} ${invite.nom}${ecole ? ` (${ecole})` : ''} ?`))) return;
     setValidationEnCours(invite.inscription_id);
     try {
       const rep = await api.partenaireScan(jeton, { inscription_id: invite.inscription_id, event_id: idEvenement });
@@ -140,6 +174,7 @@ export default function ScanPass() {
   /** Ferme le résultat et réarme la caméra. */
   function suivant() {
     setResultat(null);
+    dernierCode.current.reprise = Date.now();
     enTraitement.current = false;
   }
 
@@ -150,9 +185,14 @@ export default function ScanPass() {
     // Un QR code qui n'est pas un pass (menu, site, code abîmé) est écarté
     // ici, sans appel : le refus est immédiat, même sans réseau.
     const code = lireCodePass(resultat.data);
+    if (code && code === dernierCode.current.code && Date.now() - dernierCode.current.reprise < 4000) {
+      enTraitement.current = false;
+      return;
+    }
+    if (code) dernierCode.current = { code, reprise: Number.POSITIVE_INFINITY };
     if (!code) {
       setMessageEchec(MESSAGE_QR_ETRANGER);
-      reprise.current = setTimeout(() => { enTraitement.current = false; setMessageEchec(null); }, delaiResultatScan(false));
+      reprise.current = setTimeout(() => { dernierCode.current.reprise = Date.now(); enTraitement.current = false; setMessageEchec(null); }, delaiResultatScan(false));
       return;
     }
     try {
@@ -173,7 +213,7 @@ export default function ScanPass() {
       } else {
         // Pas de personne à montrer : message bref, puis la caméra repart seule.
         setMessageEchec(messageEchecScan(erreur));
-        reprise.current = setTimeout(() => { enTraitement.current = false; setMessageEchec(null); }, delaiResultatScan(false));
+        reprise.current = setTimeout(() => { dernierCode.current.reprise = Date.now(); enTraitement.current = false; setMessageEchec(null); }, delaiResultatScan(false));
       }
     }
   }, [jeton, idEvenement]);
@@ -246,7 +286,7 @@ export default function ScanPass() {
       </Pressable>
 
       <Pressable
-        onPress={() => setListeOuverte(true)}
+        onPress={() => { setPlafondListe(PAS_LISTE); setListeOuverte(true); }}
         accessibilityRole="button"
         onPressIn={() => void chargerListe()}
         accessibilityLabel={`${presents} entrées${inscrits.length ? ` sur ${inscrits.length} inscrits` : ''}, voir la liste des inscrits`}
@@ -324,12 +364,15 @@ export default function ScanPass() {
         {inscrits.length === 0 ? (
           <T taille={fs[4]} couleur={c.gris}>Personne n&apos;est encore inscrit.</T>
         ) : (
-          inscrits.map((p, i) => (
+          // 300 à 500 inscrits rendus d'un coup figeaient la feuille : la
+          // liste s'ouvre sur les 50 premiers (ordre alphabétique), puis
+          // « Voir plus ». La Feuille défile déjà : pas de FlatList dedans.
+          tranche(inscrits, plafondListe).visibles.map((p, i, visibles) => (
             <View
               key={p.inscription_id}
               testID={`scan-inscrit-${p.inscription_id}`}
               accessibilityLabel={`${p.prenom} ${p.nom}, ${p.present ? 'entré' : 'pas encore entré'}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < inscrits.length - 1 ? 1 : 0, borderBottomColor: c.grisClair }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < visibles.length - 1 ? 1 : 0, borderBottomColor: c.grisClair }}
             >
               <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: p.present ? c.succes : 'transparent', borderWidth: p.present ? 0 : 2, borderColor: c.line2 }}>
                 {p.present ? <Icone nom="check" taille={15} couleur="#FFFFFF" /> : null}
@@ -353,6 +396,10 @@ export default function ScanPass() {
             </View>
           ))
         )}
+        {inscrits.length > plafondListe ? (
+          <Bouton libelle={libelleVoirPlus(inscrits.length - plafondListe)} variante="contour" plein
+            onPress={() => setPlafondListe((p) => plafondSuivant(p, inscrits.length))} style={{ marginTop: 12 }} />
+        ) : null}
       </Feuille>
 
       <Feuille visible={manuelOuvert} onClose={() => setManuelOuvert(false)}>
@@ -362,8 +409,10 @@ export default function ScanPass() {
         </T>
         <TextInput
           value={rechercheManuelle}
-          onChangeText={(v) => { setRechercheManuelle(v); void chercherInvites(v); }}
+          onChangeText={(v) => { setRechercheManuelle(v); chercherApresPause(v); }}
           placeholder="Prénom ou nom..."
+          returnKeyType="search"
+          onSubmitEditing={() => void chercherInvites(rechercheManuelle)}
           testID="scan-manuel-recherche"
           placeholderTextColor={c.gris}
           autoFocus

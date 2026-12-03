@@ -16,7 +16,7 @@
  *    (CRM, finances, tableau de bord fondateurs) restent sur le site.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -28,6 +28,7 @@ import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } f
 
 import { FournisseurSession, useSession } from '../session';
 import { FournisseurTheme, useTheme } from '../useTheme';
+import { useMouvementReduit } from '../composants/Animations';
 import { FournisseurToast } from '../composants/Toast';
 import { IntroSplash } from '../composants/IntroSplash';
 import { Ecran, Erreur } from '../composants/Ecran';
@@ -73,8 +74,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 300 });
 
 function Navigation() {
-  const { profil, nouveau } = useSession();
+  const { profil, nouveau, erreurLancement, reessayerLancement } = useSession();
   const { c, sombre } = useTheme();
+  const reduit = useMouvementReduit();
   // Une fois la session tranchée, l'écran natif cède la place à cette
   // arrivée animée (voir IntroSplash) plutôt que de sauter cash sur l'écran
   // réel — déjà monté dessous, prêt à apparaître sous le fondu. Rejouée à
@@ -84,8 +86,9 @@ function Navigation() {
   const [introVisible, setIntroVisible] = useState(true);
 
   useEffect(() => {
-    if (profil !== undefined) SplashScreen.hideAsync().catch(() => {});
-  }, [profil]);
+    if (profil !== undefined || erreurLancement) SplashScreen.hideAsync().catch(() => {});
+  }, [profil, erreurLancement]);
+  const finIntro = useCallback(() => setIntroVisible(false), []);
 
   // Le toucher d'une notification ouvre sa page — une fois connecté
   // seulement : déconnecté, aucune de ces pages n'existe.
@@ -98,12 +101,21 @@ function Navigation() {
   // Session pas encore vérifiée : l'écran de lancement natif couvre encore
   // l'attente.
   if (profil === undefined) {
+    if (erreurLancement) {
+      return (
+        <Ecran avecBarre={false}>
+          <Erreur message={erreurLancement} onReessayer={reessayerLancement} />
+        </Ecran>
+      );
+    }
     return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   }
 
   const etudiant   = profil?.type === 'etudiant';
   const partenaire = profil?.type === 'partenaire';
   const admin      = profil?.type === 'admin';
+  // « Réduire les animations » : les écrans poussés s'affichent sans glisser.
+  const glisse = reduit ? 'none' : 'slide_from_right';
 
   return (
     <>
@@ -126,9 +138,9 @@ function Navigation() {
           <Stack.Screen name="culture/[id]" />
           <Stack.Screen name="etudiant/[id]" />
           <Stack.Screen name="avis/[id]" />
-          <Stack.Screen name="profil/modifier" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="bloques" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="historique" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="profil/modifier" options={{ animation: glisse }} />
+          <Stack.Screen name="bloques" options={{ animation: glisse }} />
+          <Stack.Screen name="historique" options={{ animation: glisse }} />
         </Stack.Protected>
 
         <Stack.Protected guard={partenaire}>
@@ -143,14 +155,14 @@ function Navigation() {
         <Stack.Screen name="legal/[page]" />
 
         <Stack.Protected guard={(etudiant && !nouveau) || partenaire}>
-          <Stack.Screen name="compte" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="compte" options={{ animation: glisse }} />
           <Stack.Screen name="supprimer-compte" />
         </Stack.Protected>
       </Stack>
-      {introVisible ? <IntroSplash onTermine={() => setIntroVisible(false)} /> : null}
+      {introVisible ? <IntroSplash onTermine={finIntro} /> : null}
       {/* Une fois connecté, et une seule fois par téléphone : la proposition
           d'activer les notifications (voir notifications.ts). */}
-      {(etudiant && !nouveau) || partenaire ? <PropositionNotifications pret={!introVisible} /> : null}
+      {(etudiant && !nouveau) || partenaire || admin ? <PropositionNotifications pret={!introVisible} /> : null}
     </>
   );
 }

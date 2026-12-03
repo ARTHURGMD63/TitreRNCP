@@ -38,6 +38,7 @@ import { Display, T, TitreSection } from './Texte';
  */
 function usePourquoi(): string {
   const { profil } = useSession();
+  if (profil?.type === 'admin') return 'Une erreur sur le serveur : on te prévient dès qu’elle apparaît.';
   return profil?.type === 'etudiant'
     ? 'Une demande d’abonnement, une invitation, le rappel de ta soirée : on te prévient au bon moment. Tu choisis ce que tu reçois dans Mon compte.'
     : 'Les décisions qui concernent ton établissement et ton compte : on te prévient dès qu’elles tombent.';

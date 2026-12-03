@@ -140,7 +140,7 @@ export function Feuille({ visible, onClose, children, onFerme }: Props) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Animated.View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: voile }}>
-            <Pressable onPress={onClose} accessibilityLabel="Fermer" style={{ flex: 1 }}>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer" style={{ flex: 1 }}>
               <View style={{ flex: 1, backgroundColor: fixe.voile }} />
             </Pressable>
           </Animated.View>

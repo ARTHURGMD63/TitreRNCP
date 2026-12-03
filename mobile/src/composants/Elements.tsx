@@ -45,6 +45,8 @@ export function Pilule({ libelle, actif, onPress, icone, carre, contour, style, 
   return (
     <PressableAnime
       onPress={onPress}
+      // 40 px de haut : la marge tactile complète les 44 pt.
+      hitSlop={2}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? libelle}
       accessibilityState={{ selected: actif }}

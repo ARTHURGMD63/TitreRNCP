@@ -18,6 +18,7 @@ import { T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
 import { dateFr, majuscules } from '../../format';
+import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
 import { fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -104,6 +105,8 @@ export default function EvenementsAdmin() {
   const [donnees, setDonnees] = useState<ReponseEvenementsAdmin | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
+  // Jusqu'à 200 soirées : 50 rendues d'un coup, puis « Voir plus ».
+  const [plafond, setPlafond] = useState(PAS_LISTE);
 
   const charger = useCallback(async () => {
     try {
@@ -137,11 +140,11 @@ export default function EvenementsAdmin() {
       <Contenu style={{ paddingTop: 0 }}>
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
           <Selecteur
-            style={{ flex: 1 }} marge={0} etiquette="Période" valeur={periode} onChange={(v) => setPeriode(v as typeof periode)}
+            style={{ flex: 1 }} marge={0} etiquette="Période" valeur={periode} onChange={(v) => { setPeriode(v as typeof periode); setPlafond(PAS_LISTE); }}
             options={[{ valeur: 'tous', libelle: 'Toutes' }, { valeur: 'avenir', libelle: 'À venir' }, { valeur: 'passes', libelle: 'Passées' }]}
           />
           <Selecteur
-            style={{ flex: 1 }} marge={0} etiquette="Type" valeur={type} onChange={setType}
+            style={{ flex: 1 }} marge={0} etiquette="Type" valeur={type} onChange={(v) => { setType(v); setPlafond(PAS_LISTE); }}
             options={[{ valeur: '', libelle: 'Tous' }, ...Object.entries(LIBELLES_TYPE).map(([valeur, libelle]) => ({ valeur, libelle }))]}
           />
         </View>
@@ -149,9 +152,15 @@ export default function EvenementsAdmin() {
         {donnees.evenements.length === 0 ? (
           <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', marginTop: 24 }}>Aucune soirée ne correspond.</T>
         ) : (
-          donnees.evenements.map((e) => (
-            <CarteEvenementAdmin key={e.id} e={e} onSupprime={(id) => setDonnees((d) => d && { ...d, evenements: d.evenements.filter((x) => x.id !== id) })} />
-          ))
+          <>
+            {tranche(donnees.evenements, plafond).visibles.map((e) => (
+              <CarteEvenementAdmin key={e.id} e={e} onSupprime={(id) => setDonnees((d) => d && { ...d, evenements: d.evenements.filter((x) => x.id !== id) })} />
+            ))}
+            {donnees.evenements.length > plafond ? (
+              <Bouton libelle={libelleVoirPlus(donnees.evenements.length - plafond)} variante="contour" plein
+                onPress={() => setPlafond((p) => plafondSuivant(p, donnees.evenements.length))} />
+            ) : null}
+          </>
         )}
       </Contenu>
     </Ecran>

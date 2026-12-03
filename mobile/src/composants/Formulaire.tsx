@@ -70,6 +70,10 @@ export function Champ({ etiquette, aide, multiligne, style, marge = 16, ...input
       <Cadre focus={focus}>
         <TextInput
           placeholderTextColor={c.gris}
+          // L'étiquette est un texte voisin : sans ce label, le lecteur
+          // d'écran n'annonce que le placeholder, ou « champ de texte ».
+          accessibilityLabel={etiquette}
+          accessibilityHint={aide}
           {...input}
           multiline={multiligne}
           textAlignVertical={multiligne ? 'top' : 'center'}
@@ -345,6 +349,7 @@ export function ChampDate({ etiquette, valeur, onChange, mode = 'date', min, max
         onPress={ouvrir}
         accessibilityRole="button"
         accessibilityLabel={etiquette}
+        accessibilityValue={{ text: texte }}
         style={{ minHeight: 46, justifyContent: 'center', paddingVertical: 11, paddingHorizontal: 14, borderWidth: 1, borderRadius: rayon.sm, borderColor: c.line2, backgroundColor: c.surface2 }}
       >
         <Text style={{ fontFamily: sans(400), fontSize: fs[4] + 1, color: valeur ? c.noir : c.gris }}>{texte}</Text>

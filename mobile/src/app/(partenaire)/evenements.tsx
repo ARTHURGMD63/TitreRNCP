@@ -28,6 +28,7 @@ import { useToast } from '../../composants/Toast';
 import { UsageMois } from '../../composants/UsageMois';
 import { confirmer } from '../../confirmer';
 import { dateFr } from '../../format';
+import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
 import { espace, fs, hauteurBouton, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -192,6 +193,8 @@ export default function EvenementsPartenaire() {
   const [usage, setUsage] = useState<UsageMoisPartenaire | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
+  // Tous les événements de l'établissement, sans fin : 50 cartes, puis « Voir plus ».
+  const [plafond, setPlafond] = useState(PAS_LISTE);
 
   const charger = useCallback(async () => {
     try {
@@ -238,11 +241,17 @@ export default function EvenementsPartenaire() {
             <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center' }}>Publie ta première soirée : elle apparaîtra dans le fil des étudiants.</T>
           </CarteRefonte>
         ) : (
-          evenements.map((ev, i) => (
-            <Apparition key={ev.id} index={3 + Math.min(i, 3)}>
-              <CarteEvenementPartenaire ev={ev} onSupprime={charger} />
-            </Apparition>
-          ))
+          <>
+            {tranche(evenements, plafond).visibles.map((ev, i) => (
+              <Apparition key={ev.id} index={3 + Math.min(i, 3)}>
+                <CarteEvenementPartenaire ev={ev} onSupprime={charger} />
+              </Apparition>
+            ))}
+            {evenements.length > plafond ? (
+              <Bouton libelle={libelleVoirPlus(evenements.length - plafond)} variante="contour" plein
+                onPress={() => setPlafond((p) => plafondSuivant(p, evenements.length))} />
+            ) : null}
+          </>
         )}
       </Contenu>
     </Ecran>

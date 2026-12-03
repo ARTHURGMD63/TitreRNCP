@@ -47,6 +47,7 @@ export function SectionTelephone() {
   }
 
   async function demander() {
+    if (enCours) return; // « OK » du clavier pendant l'envoi
     setSucces(null);
     const numero = normaliserTelephone(saisie);
     if (!numero) {
@@ -75,6 +76,7 @@ export function SectionTelephone() {
   }
 
   async function confirmer() {
+    if (enCours) return; // « OK » du clavier pendant l'envoi
     if (!enAttente) return;
     if (code.trim().length !== 6) {
       setErreur('Saisis le code à six chiffres reçu par SMS.');

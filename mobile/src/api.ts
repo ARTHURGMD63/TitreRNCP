@@ -204,8 +204,8 @@ function urlAvecParams(base: string, params?: Options['params']) {
 /**
  * Une lecture authentifiée (GET avec jeton) de la liste blanche
  * (horsLigneRegles.ts) passe par la copie hors connexion : mise de côté quand
- * le serveur répond, relue quand il ne répond pas — réseau absent ou délai
- * dépassé. Un refus du serveur (401, 404…) n'est jamais masqué par une
+ * le serveur répond, relue quand il ne répond pas — réseau absent, délai
+ * dépassé ou serveur en panne (5xx). Un refus du serveur (401, 404…) n'est jamais masqué par une
  * vieille copie. Les autres lectures ne sont ni écrites ni relues.
  */
 export async function appelApi<T>(chemin: string, options: Options = {}): Promise<T> {
@@ -220,7 +220,10 @@ export async function appelApi<T>(chemin: string, options: Options = {}): Promis
     }
     return rep;
   } catch (e) {
-    if (lecture && e instanceof ErreurApi && (e.code === 'reseau' || e.code === 'delai')) {
+    // Serveur en panne (5xx, page d'erreur HTML d'un proxy) : même traitement
+    // qu'un réseau absent, la copie vaut mieux qu'un écran vide. Un refus
+    // explicite (4xx) n'est jamais masqué.
+    if (lecture && e instanceof ErreurApi && (e.code === 'reseau' || e.code === 'delai' || e.code === 'reponse_illisible' || e.statut >= 500)) {
       const copie = await relire<T>(cle);
       if (copie) {
         signaler(cle, copie.le);
@@ -286,11 +289,11 @@ export type Evenement = {
   inscriptions_jusqu_au?: string;
   /** Vrai quand l'établissement a fermé les inscriptions avant le début. */
   cloture_anticipee?: boolean;
-  /** Fiche seulement : peut-on encore s'inscrire ? */
+  /** Peut-on encore s'inscrire ? (fiche, et fil depuis l'audit de décembre 2026) */
   inscriptions_ouvertes?: boolean;
   /** Âge minimum fixé par l'établissement (v44) ; absent d'un ancien serveur : 18. */
   age_minimum?: number;
-  /** Fiche seulement : l'étudiant aura-t-il cet âge le jour de l'événement ? */
+  /** L'étudiant aura-t-il cet âge le jour de l'événement ? (fiche et fil) */
   age_autorise?: boolean;
   lieu: string;
   etablissement: { id: number; nom: string; type: string; ville: string; note: number | null; nb_avis: number; suivi: boolean; latitude: number | null; longitude: number | null;
@@ -415,7 +418,7 @@ export type Pass = {
   adresse?: string | null;
 };
 
-export type SquadAgenda = { id: number; titre: string; type: string; niveau: string; date_heure: string; lieu: string; createur_prenom: string };
+export type SquadAgenda = { id: number; titre: string; type: string; niveau: string; date_heure: string; lieu: string; createur_prenom: string; est_createur?: boolean };
 
 export type ReponseWallet = {
   economies: { mois: number; annee: number };
@@ -865,7 +868,7 @@ export type ReponseCodeTelephone = { success: true; verification: boolean; telep
 export type SuiviEvenementPartenaire = {
   evenement: {
     id: number; titre: string; type: string; date_heure: string; date_fin: string | null; lieu: string;
-    statut: 'passe' | 'complet' | 'actif'; is_flash: boolean; flash_expiry: string | null; is_gratuit: boolean; publie_le: string;
+    statut: 'passe' | 'complet' | 'actif' | 'annule'; is_flash: boolean; flash_expiry: string | null; is_gratuit: boolean; publie_le: string;
   };
   chiffres: {
     quota: number; inscrits: number; presents: number; annules: number;

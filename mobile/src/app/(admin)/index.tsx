@@ -81,7 +81,12 @@ function EtatSante({ ok, libelle, onPress }: { ok: boolean; libelle: string; onP
       {onPress ? <Icone nom="chevron-d" taille={16} couleur={c.gris} /> : null}
     </View>
   );
-  return onPress ? <Pressable onPress={onPress} accessibilityRole="link">{contenu}</Pressable> : contenu;
+  // 44 px de haut au moins : la ligne est une cible tactile quand elle mène quelque part.
+  return onPress ? (
+    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={libelle} accessibilityHint="Ouvre le détail" style={{ minHeight: 44, justifyContent: 'center' }}>
+      {contenu}
+    </Pressable>
+  ) : contenu;
 }
 
 const evolution = (v: number | null) => (v === null ? undefined : `${v > 0 ? '+' : ''}${v} % sur 30 jours`);
@@ -258,18 +263,21 @@ export default function SuiviAdmin() {
               <Ligne libelle="Recettes encaissées ce mois" valeur={eur(rv.recettes_mois)} />
               <Ligne libelle="Dépenses réglées ce mois" valeur={eur(rv.depenses_mois)} />
               <Ligne fort libelle="Résultat du mois" valeur={eur(rv.resultat_mois)} />
-              <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 12, marginBottom: 8 }}>Recettes et options, 6 derniers mois</T>
+              <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 12, marginBottom: 8 }}>Recettes encaissées, 6 derniers mois</T>
               <GraphiqueBarres
                 points={rv.serie_6_mois.map((m) => ({
                   cle: m.mois,
-                  valeur: Math.round(m.recettes + m.options),
+                  // Les options payées sont déjà des recettes encaissées
+                  // (finance_mouvements) : les ajouter les comptait deux fois.
+                  valeur: Math.round(m.recettes),
                   libelle: `${MOIS_COURTS[Number(m.mois.slice(5, 7)) - 1]} ${m.mois.slice(0, 4)}`,
                 }))}
                 couleur={bleu.accent}
                 unite=" €"
                 reperes={rv.serie_6_mois.map((m) => MOIS_COURTS[Number(m.mois.slice(5, 7)) - 1])}
               />
-              <Pressable onPress={() => router.navigate('/finances')} accessibilityRole="link" style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Pressable onPress={() => router.navigate('/finances')} accessibilityRole="link" accessibilityLabel="Détail des finances"
+                hitSlop={{ top: 10, bottom: 10 }} style={{ marginTop: 14, minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <T taille={fs[4]} poids={700}>Détail des finances</T>
                 <Icone nom="chevron-d" taille={16} couleur={c.noir} />
               </Pressable>

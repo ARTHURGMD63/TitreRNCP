@@ -6,7 +6,7 @@
  * de récidive (nombre de signalements visant la même personne).
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
@@ -16,7 +16,9 @@ import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecr
 import { Avatar, Badge, Segments } from '../../composants/Elements';
 import { T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
+import { confirmer } from '../../confirmer';
 import { dateFr } from '../../format';
+import { libelleVoirPlus, PAS_LISTE, plafondSuivant, questionSignalementTraite, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
 import { fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -36,6 +38,9 @@ function CarteSignalement({ s, traitable, onTraite }: { s: Signalement; traitabl
   const [enCours, setEnCours] = useState(false);
 
   async function traiter() {
+    // Un signalement traité quitte la liste « À traiter » : on vérifie qui
+    // il vise avant de le classer, comme pour la validation manuelle du scan.
+    if (!(await confirmer(questionSignalementTraite(s.personne.prenom, s.personne.nom)))) return;
     setEnCours(true);
     try {
       await api.adminTraiterSignalement(jeton, s.id);
@@ -52,7 +57,12 @@ function CarteSignalement({ s, traitable, onTraite }: { s: Signalement; traitabl
     <View style={{ backgroundColor: c.blanc, borderWidth: 1, borderColor: c.grisClair, borderRadius: rayon.base, padding: 16, marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
         <Pressable
-          onPress={() => router.push({ pathname: '/etudiant/[id]', params: { id: String(s.personne.id) } })}
+          // Le profil étudiant (etudiant/[id]) est réservé aux étudiants : la
+          // navigation y était ignorée. L'admin retrouve la personne dans
+          // « Étudiants », d'où il peut agir sur le compte.
+          onPress={() => router.navigate({ pathname: '/etudiants', params: { recherche: s.personne.nom } })}
+          accessibilityRole="link"
+          accessibilityLabel={`Voir ${s.personne.prenom} ${s.personne.nom} dans la liste des étudiants`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}
         >
           <Avatar photo={s.personne.photo_url} prenom={s.personne.prenom} taille={40} fond={c.rouge} />
@@ -81,7 +91,7 @@ function CarteSignalement({ s, traitable, onTraite }: { s: Signalement; traitabl
           </T>
         </View>
         {traitable ? (
-          <Bouton libelle="Traité" chargement={enCours} onPress={traiter} />
+          <Bouton libelle="Traité" chargement={enCours} onPress={traiter} accessibilityLabel={`Marquer comme traité le signalement visant ${s.personne.prenom} ${s.personne.nom}`} />
         ) : null}
       </View>
     </View>
@@ -89,23 +99,34 @@ function CarteSignalement({ s, traitable, onTraite }: { s: Signalement; traitabl
 }
 
 export default function Moderation() {
+  const { c } = useTheme();
   const jeton = useJeton();
   const [filtre, setFiltre] = useState<'nouveau' | 'traite'>('nouveau');
-  const [donnees, setDonnees] = useState<{ nb_nouveaux: number; signalements: Signalement[] } | null>(null);
+  // `filtre` des données affichées : pendant le chargement d'un autre
+  // segment, l'ancienne liste ne doit pas montrer de bouton « Traité » à tort.
+  const [donnees, setDonnees] = useState<{ nb_nouveaux: number; signalements: Signalement[]; filtre: 'nouveau' | 'traite' } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
+  const [plafond, setPlafond] = useState(PAS_LISTE);
+  // Deux segments touchés vite : seule la réponse du dernier appel compte
+  // (la plus lente arrivait parfois en dernier et remplaçait la bonne liste).
+  const derniere = useRef(0);
 
-  const charger = useCallback(async (f = filtre) => {
+  const charger = useCallback(async () => {
+    const numero = ++derniere.current;
     try {
       setErreur(null);
-      setDonnees(await api.adminModeration(jeton, f));
+      const rep = await api.adminModeration(jeton, filtre);
+      if (numero !== derniere.current) return;
+      setDonnees({ ...rep, filtre });
     } catch (e) {
-      setErreur(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
+      if (numero === derniere.current) setErreur(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
     } finally {
-      setRafraichit(false);
+      if (numero === derniere.current) setRafraichit(false);
     }
   }, [jeton, filtre]);
 
+  // Un autre segment recharge par le changement de `charger`.
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
   if (!donnees) {
@@ -116,11 +137,13 @@ export default function Moderation() {
     );
   }
 
+  const { visibles, reste } = tranche(donnees.signalements, plafond);
+
   return (
     <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(); }}>
       <EnTete>
         <TitreEcran lignes={['Modération.']} />
-        <T taille={fs[4]} couleur="#67626D" style={{ marginTop: 6 }}>
+        <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 6 }}>
           {donnees.nb_nouveaux} signalement{donnees.nb_nouveaux > 1 ? 's' : ''} à traiter
         </T>
       </EnTete>
@@ -128,17 +151,23 @@ export default function Moderation() {
         <Segments
           options={[{ code: 'nouveau', libelle: 'À traiter' }, { code: 'traite', libelle: 'Traités' }]}
           valeur={filtre}
-          onChange={(v) => { setFiltre(v); void charger(v); }}
+          onChange={(v) => { setFiltre(v); setPlafond(PAS_LISTE); }}
           style={{ marginBottom: 20 }}
         />
         {donnees.signalements.length === 0 ? (
-          <T taille={fs[4]} couleur="#67626D" style={{ textAlign: 'center', marginTop: 24 }}>
-            {filtre === 'nouveau' ? 'Aucun signalement en attente.' : 'Aucun signalement traité.'}
+          <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', marginTop: 24 }}>
+            {donnees.filtre === 'nouveau' ? 'Aucun signalement en attente.' : 'Aucun signalement traité.'}
           </T>
         ) : (
-          donnees.signalements.map((s) => (
-            <CarteSignalement key={s.id} s={s} traitable={filtre === 'nouveau'} onTraite={() => charger()} />
-          ))
+          <>
+            {visibles.map((s) => (
+              <CarteSignalement key={s.id} s={s} traitable={donnees.filtre === 'nouveau' && filtre === 'nouveau'} onTraite={() => charger()} />
+            ))}
+            {reste > 0 ? (
+              <Bouton libelle={libelleVoirPlus(reste)} variante="contour" plein
+                onPress={() => setPlafond((p) => plafondSuivant(p, donnees.signalements.length))} />
+            ) : null}
+          </>
         )}
       </Contenu>
     </Ecran>

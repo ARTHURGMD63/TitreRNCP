@@ -10,7 +10,7 @@
  */
 
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,6 +38,7 @@ export default function MotDePasseOublie() {
   const [enCours, setEnCours] = useState(false);
 
   async function demanderCode() {
+    if (enCours) return; // « OK » du clavier pendant l'envoi
     setEnCours(true);
     setErreur(null);
     try {
@@ -53,6 +54,7 @@ export default function MotDePasseOublie() {
   }
 
   async function valider() {
+    if (enCours) return; // « OK » du clavier pendant l'envoi
     if (!/^\d{6}$/.test(code.trim())) {
       setErreur('Le code a six chiffres.');
       return;
@@ -127,6 +129,7 @@ export default function MotDePasseOublie() {
               value={motDePasse}
               onChangeText={setMotDePasse}
               placeholder="8 caractères minimum"
+              aide="8 caractères minimum, 12 pour un compte administrateur."
               secureTextEntry
               autoComplete="new-password"
               textContentType="newPassword"
@@ -145,11 +148,15 @@ export default function MotDePasseOublie() {
             <Bouton libelle="Changer mon mot de passe" plein onPress={valider} chargement={enCours} style={{ marginTop: 8 }} />
 
             <T taille={fs[3]} couleur={c.gris} interligne={lh.normal} style={{ marginTop: 20, textAlign: 'center' }}>
-              Pas reçu ? Vérifie tes spams, patiente une minute, puis{' '}
-              <Text onPress={() => { setErreur(null); setEtape('adresse'); }} accessibilityRole="link" style={{ fontFamily: sans(600), textDecorationLine: 'underline', color: c.grisFonce }}>
-                redemande un code
-              </Text>.
+              Pas reçu ? Vérifie tes spams, patiente une minute, puis redemande un code.
             </T>
+            <Pressable
+              onPress={() => { setErreur(null); setEtape('adresse'); }}
+              accessibilityRole="button"
+              style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+            >
+              <Text style={{ fontFamily: sans(600), fontSize: fs[3], textDecorationLine: 'underline', color: c.grisFonce }}>Redemander un code</Text>
+            </Pressable>
           </>
         ) : (
           <>

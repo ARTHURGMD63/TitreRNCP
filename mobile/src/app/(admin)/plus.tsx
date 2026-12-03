@@ -16,6 +16,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { adresseServeur, api } from '../../api';
 import { Bouton } from '../../composants/Bouton';
 import { Contenu, EnTete, Ecran } from '../../composants/Ecran';
+import { ReglagesNotifications } from '../../composants/ReglagesNotifications';
 import { Icone, type NomIcone } from '../../composants/Icone';
 import { Mono, T, TitreEcran } from '../../composants/Texte';
 import { useJeton, useSession } from '../../session';
@@ -78,6 +79,10 @@ export default function PlusAdmin() {
           <LigneLien key={l.chemin} libelle={l.libelle} description={l.description} icone={l.icone}
             onPress={() => WebBrowser.openBrowserAsync(`${adresseServeur()}${l.chemin}`)} />
         ))}
+
+        <View style={{ marginTop: 8 }}>
+          <ReglagesNotifications />
+        </View>
 
         <Bouton libelle="Se déconnecter" variante="contour" plein onPress={deconnexion} style={{ marginTop: 20 }} />
       </Contenu>

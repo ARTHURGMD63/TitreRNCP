@@ -45,6 +45,18 @@ export function libelleInscription(etat: EtatInscription, dejaInscrit: boolean, 
   return libelleErreur ?? "Rejoindre l'événement";
 }
 
+/**
+ * Le bouton court d'une carte du fil : l'âge passe avant la clôture et le
+ * complet, comme sur la fiche (libelleInscription).
+ */
+export function libelleBoutonCarte(o: { inscrit: boolean; complet: boolean; closes: boolean; ageRefuse: number | null; libelleErreur: string | null }): { libelle: string; desactive: boolean } {
+  if (o.inscrit) return { libelle: 'Inscrit', desactive: true };
+  if (o.ageRefuse !== null) return { libelle: `${o.ageRefuse} ans et +`, desactive: true };
+  if (o.complet) return { libelle: 'Complet', desactive: true };
+  if (o.closes) return { libelle: 'Clos', desactive: true };
+  return { libelle: o.libelleErreur ?? "S'inscrire", desactive: false };
+}
+
 // ─── Âge minimum (v44) ─────────────────────────────────────────────────────
 
 /** L'âge minimum d'un événement ; 18 quand le serveur ne le dit pas (ancienne version). */
@@ -333,4 +345,53 @@ export function debutsCreneaux(jours: string[], de: string, a: string, dureeMin:
  */
 export function lienWebSur(lien: string | null | undefined): lien is string {
   return typeof lien === 'string' && /^https?:\/\/[^\s]+$/i.test(lien.trim());
+}
+
+// ─── Champs numériques d'un formulaire ──────────────────────────────────────
+
+/**
+ * Un nombre tapé au clavier : la virgule décimale française est acceptée,
+ * les espaces (« 1 000 ») ignorés. NaN si ce n'est pas un nombre.
+ */
+export function nombreSaisi(texte: string): number {
+  // \s couvre aussi les espaces insécables qu'iOS insère dans « 1 000 ».
+  const net = texte.replace(/\s/g, '').replace(',', '.');
+  return net === '' ? NaN : Number(net);
+}
+
+/**
+ * Le premier champ hors bornes d'un événement, en message lisible ; null si
+ * tout va bien. Mêmes bornes que partenaire_evenement.php.
+ */
+export function champNumeriqueInvalide(n: { quota: number; age: number; prix: number; reduction: number }): string | null {
+  if (!Number.isInteger(n.quota) || n.quota < 1 || n.quota > 10000) return 'Le nombre de places doit être un entier entre 1 et 10 000.';
+  if (!Number.isInteger(n.age) || n.age < 18 || n.age > 99) return "L'âge minimum doit être un entier entre 18 et 99.";
+  if (!Number.isFinite(n.prix) || n.prix < 0 || n.prix > 10000) return 'Le prix doit être un montant positif (ex. 12,50).';
+  if (!Number.isInteger(n.reduction) || n.reduction < 0 || n.reduction > 100) return 'La réduction doit être un pourcentage entre 0 et 100.';
+  return null;
+}
+
+// ─── Inscription : contrôle avant l'envoi du SMS ────────────────────────────
+
+/**
+ * Le premier refus que le serveur opposerait à l'inscription (mêmes messages
+ * qu'api/v1/inscription.php), ou null. Vérifié AVANT d'envoyer le code SMS :
+ * sinon un SMS payant partait, puis l'étudiant découvrait qu'il manquait les
+ * CGU — et après trois essais, le numéro était bloqué une heure.
+ */
+export function refusInscription(champs: {
+  type: 'etudiant' | 'partenaire';
+  prenom: string; nom: string; email: string; motDePasse: string;
+  age: number | null; cgu: boolean; etablissementNom: string;
+}): string | null {
+  if (!champs.prenom.trim() || !champs.nom.trim() || !champs.email.trim() || !champs.motDePasse) {
+    return 'Merci de remplir tous les champs obligatoires.';
+  }
+  if (champs.type === 'partenaire' && !champs.etablissementNom.trim()) return 'Merci d’indiquer le nom de ton établissement.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(champs.email.trim())) return "Cette adresse e-mail n'est pas valide.";
+  if (champs.motDePasse.length < 8) return 'Le mot de passe doit faire au moins 8 caractères.';
+  if (champs.age === null || champs.age > 120) return 'Merci d’indiquer une date de naissance valide.';
+  if (champs.age < 18) return 'Outsee est réservée aux personnes majeures : l’inscription n’est pas possible avant 18 ans.';
+  if (!champs.cgu) return 'Merci d’accepter les conditions générales pour continuer.';
+  return null;
 }

@@ -7,7 +7,7 @@
  * Les deux cas vides du site : école non renseignée, personne de suivi.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
@@ -31,14 +31,22 @@ export default function Classement() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
 
+  const derniere = useRef(0);
+  // Deux filtres touchés vite : seule la dernière réponse s'affiche (la
+  // pastille active et la liste ne doivent pas se contredire).
   const charger = useCallback(async () => {
+    const numero = ++derniere.current;
     try {
       setErreur(null);
-      setDonnees(await api.classement(jeton, portee));
+      const r = await api.classement(jeton, portee);
+      if (numero === derniere.current) setDonnees(r);
     } catch (e) {
+      if (numero !== derniere.current) return;
       setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
     } finally {
-      setRafraichit(false);
+      if (numero === derniere.current) {
+        setRafraichit(false);
+      }
     }
   }, [jeton, portee]);
 
@@ -72,7 +80,7 @@ export default function Classement() {
 
       <Contenu style={{ paddingTop: 12 }}>
         {erreur ? <Erreur message={erreur} onReessayer={charger} /> : donnees === null ? <Chargement /> : donnees.sans_ecole ? (
-          videCarte("Ton école n'est pas renseignée : impossible de te classer avec elle.", 'Compléter mon profil', () => router.navigate('/moi'))
+          videCarte("Ton école n'est pas renseignée : impossible de te classer avec elle.", 'Compléter mon profil', () => router.push('/profil/modifier'))
         ) : donnees.sans_amis ? (
           videCarte('Tu ne suis encore personne : ton classement entre amis est vide.', 'Trouver des étudiants', () => router.navigate('/personnes'))
         ) : (
@@ -84,7 +92,7 @@ export default function Classement() {
                   if (!l) return <View key={i} style={{ flex: 1 }} />;
                   const premier = i === 0;
                   return (
-                    <Pressable key={i} onPress={() => ouvrir(l)} style={{ flex: 1, alignItems: 'center', gap: 8, minWidth: 0 }}>
+                    <Pressable key={i} onPress={() => ouvrir(l)} accessibilityRole="link" accessibilityLabel={`${l.rang}ᵉ, ${l.moi ? 'toi' : l.prenom}, ${nombre(l.xp)} XP`} style={{ flex: 1, alignItems: 'center', gap: 8, minWidth: 0 }}>
                       <View>
                         {/* box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--lime) — hors du flux */}
                         {premier ? <View style={{ position: 'absolute', top: -5, left: -5, right: -5, bottom: -5, borderRadius: 40, borderWidth: 2, borderColor: c.lime }} /> : null}

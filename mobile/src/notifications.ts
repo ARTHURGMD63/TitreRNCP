@@ -30,10 +30,19 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 
-import { api } from './api';
+import { api, ErreurApi } from './api';
 import { routeSure, type EtatPermission } from './pushRegles';
 
 const CLE_JETON_PUSH = 'outsee.jetonPush';
+/**
+ * Une déconnexion faite hors ligne : la session dont le téléphone n'a pas
+ * pu être retiré. Elle n'est révoquée qu'une fois le retrait fait, sinon
+ * plus rien ne prouverait au serveur que la demande vient de ce compte.
+ */
+const CLE_RETRAIT = 'outsee.retraitPush';
+/** Un rattachement par heure au plus pour une même session, au retour au premier plan. */
+const INTERVALLE_SYNCHRO_MS = 60 * 60 * 1000;
+let derniereSynchro: { jeton: string; quand: number } | null = null;
 /** Posée une fois la feuille de proposition montrée, quelle que soit la réponse. */
 const CLE_PROPOSITION = 'outsee.pushPropose';
 
@@ -175,6 +184,7 @@ export async function synchroniserAppareil(jetonSession: string): Promise<void> 
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     await api.pushEnregistrer(jetonSession, data, Platform.OS === 'ios' ? 'ios' : 'android', Device.modelName ?? undefined);
     await SecureStore.setItemAsync(CLE_JETON_PUSH, data);
+    derniereSynchro = { jeton: jetonSession, quand: Date.now() };
   } catch (e) {
     // Hors ligne, Expo injoignable : ce n'est pas bloquant, on réessaiera à la
     // prochaine ouverture.
@@ -182,15 +192,66 @@ export async function synchroniserAppareil(jetonSession: string): Promise<void> 
   }
 }
 
-/** À la déconnexion : ce téléphone ne reçoit plus rien pour ce compte. */
-export async function retirerAppareil(jetonSession: string): Promise<void> {
+/** Le retour au premier plan : rattache à nouveau, sauf si c'est déjà fait depuis moins d'une heure. */
+export async function synchroniserSiAncien(jetonSession: string): Promise<void> {
+  if (derniereSynchro?.jeton === jetonSession && Date.now() - derniereSynchro.quand < INTERVALLE_SYNCHRO_MS) return;
+  await synchroniserAppareil(jetonSession);
+}
+
+/**
+ * Ce téléphone ne reçoit plus rien pour ce compte. Rend faux si le serveur
+ * n'a pas pu être prévenu (hors ligne) : il faudra réessayer.
+ */
+export async function retirerAppareil(jetonSession: string): Promise<boolean> {
   try {
     const jeton = await SecureStore.getItemAsync(CLE_JETON_PUSH);
-    if (jeton) {
-      await api.pushRetirer(jetonSession, jeton);
-      await SecureStore.deleteItemAsync(CLE_JETON_PUSH);
-    }
-  } catch {
-    // Le serveur désactive de lui-même un jeton que plus personne n'utilise.
+    if (!jeton) return true;
+    await api.pushRetirer(jetonSession, jeton);
+    await SecureStore.deleteItemAsync(CLE_JETON_PUSH);
+    return true;
+  } catch (e) {
+    // Session déjà refusée : le serveur ne l'acceptera plus, et le prochain
+    // compte connecté ici reprendra le jeton (push.php, ON DUPLICATE KEY).
+    return e instanceof ErreurApi && e.estDeconnecte;
   }
+}
+
+/**
+ * La déconnexion côté serveur : le téléphone est retiré du compte AVANT la
+ * révocation (après, le jeton qui le prouve ne vaudrait plus rien). Hors
+ * ligne, les deux sont remis à plus tard (rejouerRetrait) : sinon l'ancien
+ * compte continuerait de recevoir ses notifications sur ce téléphone.
+ */
+export async function quitterServeur(jetonSession: string, revoquer: (jeton: string) => Promise<unknown>): Promise<void> {
+  if (await retirerAppareil(jetonSession)) {
+    try {
+      await revoquer(jetonSession);
+    } catch {
+      // Le jeton expirera de lui-même.
+    }
+    return;
+  }
+  try {
+    await SecureStore.setItemAsync(CLE_RETRAIT, jetonSession);
+  } catch {
+    // Sans trousseau, rien à rejouer : le prochain compte reprendra le jeton.
+  }
+}
+
+/** Au lancement et au retour au premier plan : finit une déconnexion faite hors ligne. */
+export async function rejouerRetrait(revoquer: (jeton: string) => Promise<unknown>): Promise<void> {
+  let attente: string | null = null;
+  try {
+    attente = await SecureStore.getItemAsync(CLE_RETRAIT);
+  } catch {
+    return;
+  }
+  if (!attente) return;
+  if (!(await retirerAppareil(attente))) return;
+  try {
+    await revoquer(attente);
+  } catch (e) {
+    if (!(e instanceof ErreurApi && e.estDeconnecte)) return;
+  }
+  await SecureStore.deleteItemAsync(CLE_RETRAIT).catch(() => {});
 }

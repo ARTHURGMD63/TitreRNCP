@@ -71,6 +71,7 @@ export default function SupprimerCompte() {
   const [demandeEnvoyee, setDemandeEnvoyee] = useState(false);
 
   async function supprimer() {
+    if (enCours) return; // « OK » du clavier pendant l'envoi
     if (!motDePasse) {
       setErreur('Saisis ton mot de passe pour confirmer.');
       return;

@@ -215,6 +215,8 @@ export default function Accueil() {
       <Pressable
         onPress={terminerAccueil}
         accessibilityRole="button"
+        accessibilityLabel="Passer l'introduction"
+        hitSlop={10}
         style={{ position: 'absolute', top: top + 16, right: 20, backgroundColor: 'rgba(17,17,22,0.6)', borderRadius: rayon.pill, paddingVertical: 8, paddingHorizontal: 14 }}
       >
         <Text style={{ fontFamily: mono(500), fontSize: fs[1], letterSpacing: lsEm.label * fs[1], textTransform: 'uppercase', color: fixe.craie }}>Passer</Text>

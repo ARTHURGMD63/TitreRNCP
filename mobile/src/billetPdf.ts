@@ -48,9 +48,15 @@ async function polices(): Promise<Polices> {
   } catch {
     // La police du système fera l'affaire.
   }
-  policesEnCache = sortie;
+  // Un premier essai raté (stockage plein, lecture refusée) ne condamne pas
+  // tous les billets suivants à la police du système : on ne garde que ce
+  // qui a été lu.
+  if (Object.keys(sortie).length > 0) policesEnCache = sortie;
   return sortie;
 }
+
+/** Une erreur dont le message, en français, peut s'afficher tel quel. */
+export class ErreurBillet extends Error {}
 
 /**
  * Crée le billet PDF du pass et ouvre la feuille de partage pour
@@ -85,6 +91,6 @@ export async function telechargerBillet(pass: PassBillet, titulaire: TitulaireBi
     // Le nom au hasard reste utilisable.
   }
 
-  if (!(await Sharing.isAvailableAsync())) throw new Error('Le partage de fichiers n’est pas disponible sur ce téléphone.');
+  if (!(await Sharing.isAvailableAsync())) throw new ErreurBillet('Le partage de fichiers n’est pas disponible sur ce téléphone.');
   await Sharing.shareAsync(fichier, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Ton billet Outsee' });
 }

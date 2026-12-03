@@ -33,7 +33,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { actions, api, ErreurApi, type GenrePass, type Pass, type ReponseWallet, type SquadAgenda } from '../../api';
 import { SPORTS } from '../../catalogue';
-import { telechargerBillet } from '../../billetPdf';
+import { ErreurBillet, telechargerBillet } from '../../billetPdf';
 import { Apparition, PressableAnime, useMouvementReduit } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
 import { CarreIcone, EnTeteApp, Pastille, useRubrique } from '../../composants/Design';
@@ -103,7 +103,10 @@ function useBillet(p: Pass, code: string | null) {
         { prenom: profil.prenom, nom: profil.nom, email: profil.email, ecole: profil.ecole, promo: profil.promo },
       );
     } catch (e) {
-      toast(e instanceof Error && e.message ? e.message : 'Billet impossible à créer.', 'error');
+      // Le message brut d'expo-print ou d'expo-sharing est technique, souvent
+      // en anglais : seul un message écrit pour l'utilisateur s'affiche.
+      if (__DEV__) console.warn('Billet PDF', e);
+      toast(e instanceof ErreurBillet ? e.message : 'Billet impossible à créer. Réessaie dans un instant.', 'error');
     } finally {
       setAttente(false);
     }
@@ -189,9 +192,14 @@ function useAnnulation(p: Pass, onAnnule: () => void) {
   const toast = useToast();
   const [attente, setAttente] = useState(false);
   const differer = useDiffere();
-  const annulable = genre !== 'partie';
+  const maintenant = useMinute();
+  // Une soirée commencée ne s'annule plus (annuler_pass.php) : la croix
+  // menait à un refus. Le pass d'un événement supprimé, lui, se retire.
+  const commence = ts(p.date_heure) > 0 && ts(p.date_heure) * 1000 <= maintenant;
+  const annulable = genre !== 'partie' && (genre === 'culture' || p.evenement_supprime || !commence);
 
   async function annuler() {
+    if (attente) return;
     const culture = genre === 'culture';
     if (!(await confirmer(culture ? 'Te désinscrire de cet événement ?' : 'Veux-tu vraiment annuler ce pass ?'))) return;
     setAttente(true);
@@ -352,7 +360,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
   return (
     <Animated.View
       style={[
-        { width: largeur, backgroundColor: supprime ? '#767676' : bleu.accent, borderRadius: rayon.carte, padding: 18, gap: 14, marginBottom: 16, opacity: supprime ? 0.6 : 1, transform: [{ scale: echelle }] },
+        { width: largeur, backgroundColor: supprime ? PASS_SUPPRIME : bleu.accent, borderRadius: rayon.carte, padding: 18, gap: 14, marginBottom: 16, transform: [{ scale: echelle }] },
         supprime ? null : halo(bleu.accent),
       ]}
     >
@@ -381,9 +389,9 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
       </View>
 
       {supprime ? (
-        <View style={{ backgroundColor: 'rgba(17,17,22,0.12)', borderRadius: 20, paddingVertical: 34, paddingHorizontal: 16, minHeight: 188, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Icone nom="interdit" taille={40} couleur="#666666" />
-          <T taille={fs[4]} poids={700} couleur="#555555" style={{ textAlign: 'center' }}>{'Événement\nsupprimé'}</T>
+        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, paddingVertical: 34, paddingHorizontal: 16, minHeight: 188, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Icone nom="interdit" taille={40} couleur="#55555C" />
+          <T taille={fs[4]} poids={700} couleur="#111116" style={{ textAlign: 'center' }}>{'Événement\nsupprimé'}</T>
         </View>
       ) : p.code_qr && !codeQr ? (
         // Un code reçu mais illisible : pas de QR que le scanner refuserait.
@@ -462,14 +470,25 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
   const jeton = useJeton();
   const toast = useToast();
   const differer = useDiffere();
+  // Vrai de la confirmation jusqu'au rechargement : un second appui ne
+  // renvoie pas « Tu ne fais pas partie de ce squad ».
+  const [attente, setAttente] = useState(false);
 
   async function quitter() {
+    if (attente) return;
+    // Le créateur ne quitte pas son squad, il le gère (ou le supprime).
+    if (sq.est_createur) {
+      router.navigate('/squads');
+      return;
+    }
     if (!(await confirmer('Veux-tu vraiment quitter ce groupe de sport ?'))) return;
+    setAttente(true);
     try {
       await actions.quitterSquad(jeton, sq.id);
       toast('Groupe quitté !', 'success');
       differer(onQuitte, 1000);
     } catch (e) {
+      setAttente(false);
       toast(e instanceof ErreurApi ? e.message : 'Erreur réseau', 'error');
     }
   }
@@ -481,9 +500,11 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
           <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: sport.texteDoux }}>Session {sq.type}</Text>
           <T taille={17} poids={700} style={{ letterSpacing: -0.02 * 17 }}>{sq.titre}</T>
         </View>
-        <PressableAnime onPress={quitter} accessibilityRole="button" accessibilityLabel="Quitter ce groupe"
-          style={{ width: 44, height: 44, borderRadius: rayon.bouton, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-          <Icone nom="croix" taille={18} couleur={c.noir} />
+        <PressableAnime onPress={quitter} disabled={attente} accessibilityRole="button"
+          accessibilityLabel={sq.est_createur ? 'Gérer mon événement' : 'Quitter ce groupe'}
+          accessibilityState={{ disabled: attente, busy: attente }}
+          style={{ width: 44, height: 44, borderRadius: rayon.bouton, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: attente ? 0.5 : 1 }}>
+          <Icone nom={sq.est_createur ? 'engrenage' : 'croix'} taille={18} couleur={c.noir} />
         </PressableAnime>
       </View>
       <T taille={fs[4]} poids={600}>{dateFr(sq.date_heure, 'D j M · H\\hi')}</T>
@@ -496,16 +517,25 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
   );
 }
 
-/** « 1 pass actif » et la pastille « Agenda ». */
-function EnTeteListe({ titre, droite, style }: { titre: string; droite: string; style?: object }) {
+/**
+ * « 1 pass actif » et la pastille « Agenda ». La pastille a l'air d'un
+ * bouton (flèche) : elle en est un, vers l'onglet qui remplit la liste.
+ */
+function EnTeteListe({ titre, droite, vers, style }: { titre: string; droite: string; vers: '/' | '/squads'; style?: object }) {
   const { c } = useTheme();
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, style]}>
       <TitreSection>{titre}</TitreSection>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: rayon.bouton, backgroundColor: c.blanc }}>
+      <Pressable
+        onPress={() => router.navigate(vers)}
+        accessibilityRole="link"
+        accessibilityLabel={`Ouvrir ${droite}`}
+        hitSlop={2}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: rayon.bouton, backgroundColor: c.blanc }}
+      >
         <T taille={fs[4]} poids={500}>{droite}</T>
         <Icone nom="fleche-b" taille={16} couleur={c.noir} />
-      </View>
+      </Pressable>
     </View>
   );
 }
@@ -563,6 +593,10 @@ function GroupeJour({ groupe, ouvert, onBascule, couleurType }: {
   );
 }
 
+/** Fond d'un pass dont l'événement est supprimé : 6,9:1 sous le texte blanc
+ * (l'ancien gris voilé à 60 % tombait à 1,2:1 sous « Événement supprimé »). */
+const PASS_SUPPRIME = '#5A5A66';
+
 export default function Wallet() {
   const { c } = useTheme();
   const jeton = useJeton();
@@ -579,16 +613,24 @@ export default function Wallet() {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const maintenant = useMinute();
 
+  const toast = useToast();
+  // Des pass déjà affichés restent à l'écran si un rechargement échoue : le QR
+  // doit rester présentable à l'entrée, même quand le serveur flanche.
+  const dejaCharge = useRef(false);
+
   const charger = useCallback(async () => {
     try {
       setErreur(null);
       setDonnees(await api.wallet(jeton));
+      dejaCharge.current = true;
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
+      const message = e instanceof Error ? e.message : 'Chargement impossible.';
+      if (dejaCharge.current) toast(`Mise à jour impossible : ${message}`, 'error');
+      else setErreur(message);
     } finally {
       setRafraichit(false);
     }
-  }, [jeton]);
+  }, [jeton, toast]);
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
@@ -669,7 +711,7 @@ export default function Wallet() {
 
             {passes.length ? (
               <Apparition index={3} style={{ marginTop: 8 }}>
-                <EnTeteListe titre={`${passes.length} pass actif${passes.length > 1 ? 's' : ''}`} droite="Agenda" />
+                <EnTeteListe titre={`${passes.length} pass actif${passes.length > 1 ? 's' : ''}`} droite="Agenda" vers="/" />
                 <View style={{ gap: 10, marginBottom: 16 }}>
                   {jours.map((g, i) => (
                     <GroupeJour key={g.cle} groupe={g} couleurType={couleurType}
@@ -682,7 +724,7 @@ export default function Wallet() {
 
             {squads.length ? (
               <Apparition index={4}>
-                <EnTeteListe titre={`${squads.length} squad${squads.length > 1 ? 's' : ''} prévu${squads.length > 1 ? 's' : ''}`} droite="Sport" />
+                <EnTeteListe titre={`${squads.length} squad${squads.length > 1 ? 's' : ''} prévu${squads.length > 1 ? 's' : ''}`} droite="Sport" vers="/squads" />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={largeurCarte * 0.88 + 12} decelerationRate="fast"
                   style={{ flexGrow: 0, marginHorizontal: -gutter, marginBottom: 16 }} contentContainerStyle={{ gap: 12, paddingHorizontal: gutter }}>
                   {squads.map((sq) => <CarteSquadAgenda key={sq.id} sq={sq} largeur={largeurCarte * 0.88} onQuitte={() => charger()} />)}

@@ -95,9 +95,19 @@ function CarteSquad({ s, onGerer }: { s: Squad; onGerer: () => void }) {
   const [rejoint, setRejoint] = useState(false);
   const [attente, setAttente] = useState(false);
   const [membres, setMembres] = useState(s.places.membres);
-  const complet = s.places.membres >= s.places.quota;
+  // La liste rechargée a le dernier mot : sans cela, la carte gardait la
+  // coche après un départ fait depuis le Pass (impossible de revenir), et
+  // un compteur « 3/10 » à côté de « Complet ».
+  const [vu, setVu] = useState({ membres: s.places.membres, deja: s.deja_membre });
+  if (vu.membres !== s.places.membres || vu.deja !== s.deja_membre) {
+    setVu({ membres: s.places.membres, deja: s.deja_membre });
+    setMembres(s.places.membres);
+    setRejoint(false);
+  }
+  const complet = membres >= s.places.quota;
 
   async function rejoindre() {
+    if (attente) return;
     setAttente(true);
     try {
       const rep = await actions.rejoindreSquad(jeton, s.id);
@@ -182,24 +192,37 @@ export default function Sport() {
 
   const [creation, setCreation] = useState(false);
   const [gestion, setGestion] = useState<number | null>(null);
+  // Un participant retiré depuis la feuille : la liste se recharge à la fermeture.
+  const gestionModifiee = useRef(false);
   const [panneau, setPanneau] = useState(false);
   const accent = useRubrique('sport');
 
   // Le numéro de la dernière requête : en touchant Padel puis Tennis d'affilée,
   // la réponse Padel arrivée en retard n'écrase plus la liste Tennis.
   const derniere = useRef(0);
+  // Les filtres de la liste affichée : un rechargement raté AVEC les mêmes
+  // filtres garde la liste (un toast le dit) ; avec d'autres, l'ancienne
+  // liste serait fausse, l'erreur la remplace.
+  const filtresCharges = useRef<string | null>(null);
   const charger = useCallback(async () => {
     const numero = ++derniere.current;
+    const filtres = JSON.stringify([sport, distance]);
     try {
       setErreur(null);
       const r = await api.sport(jeton, sport || undefined, distance ?? undefined);
-      if (numero === derniere.current) setDonnees(r);
+      if (numero === derniere.current) {
+        setDonnees(r);
+        filtresCharges.current = filtres;
+      }
     } catch (e) {
-      if (numero === derniere.current) setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
+      if (numero !== derniere.current) return;
+      const message = e instanceof Error ? e.message : 'Chargement impossible.';
+      if (filtresCharges.current === filtres) toast(message, 'error');
+      else setErreur(message);
     } finally {
       if (numero === derniere.current) setRafraichit(false);
     }
-  }, [jeton, sport, distance]);
+  }, [jeton, sport, distance, toast]);
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
@@ -230,7 +253,7 @@ export default function Sport() {
       horsDefilement={
         <>
           <FeuilleCreation visible={creation} onClose={() => setCreation(false)} onCree={(m) => { toast(m, 'success'); setCreation(false); setRubrique('abonnements'); void charger(); }} />
-          <FeuilleGestion squadId={gestion} onClose={() => setGestion(null)} onSupprime={() => { setGestion(null); void charger(); }} />
+          <FeuilleGestion squadId={gestion} onClose={() => { setGestion(null); if (gestionModifiee.current) { gestionModifiee.current = false; void charger(); } }} onModifie={() => { gestionModifiee.current = true; }} onSupprime={() => { setGestion(null); void charger(); }} />
           <FiltresSport
             visible={panneau}
             onClose={() => setPanneau(false)}
@@ -441,29 +464,39 @@ function FeuilleCreation({ visible, onClose, onCree }: { visible: boolean; onClo
 
 // ─── Gérer mon événement ────────────────────────────────────────────────────
 
-function FeuilleGestion({ squadId, onClose, onSupprime }: { squadId: number | null; onClose: () => void; onSupprime: () => void }) {
+function FeuilleGestion({ squadId, onClose, onSupprime, onModifie }: { squadId: number | null; onClose: () => void; onSupprime: () => void; onModifie: () => void }) {
   const { c } = useTheme();
   const jeton = useJeton();
   const toast = useToast();
   const [donnees, setDonnees] = useState<Awaited<ReturnType<typeof api.squadMembres>> | null>(null);
   const [suppression, setSuppression] = useState(false);
 
+  const [echec, setEchec] = useState(false);
+  const [essai, setEssai] = useState(0);
   const [idVu, setIdVu] = useState(squadId);
   if (squadId !== idVu) {
     setIdVu(squadId);
     setDonnees(null);
+    setEchec(false);
   }
 
+  // `actif` : la réponse tardive de l'événement A ne remplit plus la feuille
+  // ouverte entre-temps pour B (un « retirer » visait alors le mauvais membre).
   React.useEffect(() => {
     if (squadId === null) return;
-    api.squadMembres(jeton, squadId).then(setDonnees).catch(() => toast('Erreur de chargement', 'error'));
-  }, [squadId, jeton, toast]);
+    let actif = true;
+    api.squadMembres(jeton, squadId)
+      .then((d) => { if (actif) setDonnees(d); })
+      .catch(() => { if (actif) setEchec(true); });
+    return () => { actif = false; };
+  }, [squadId, jeton, essai]);
 
   async function retirer(membreId: number) {
     if (squadId === null || !(await confirmer('Retirer cette personne de l’événement ?'))) return;
     try {
       await actions.retirerMembre(jeton, squadId, membreId);
       setDonnees((d) => d && { ...d, membres: d.membres.filter((m) => m.id !== membreId) });
+      onModifie();
       toast('Participant retiré', 'success');
     } catch (e) {
       toast(e instanceof ErreurApi ? e.message : 'Erreur', 'error');
@@ -488,7 +521,13 @@ function FeuilleGestion({ squadId, onClose, onSupprime }: { squadId: number | nu
     <Feuille visible={squadId !== null} onClose={onClose}>
       <Display taille={fs[6]} style={{ marginBottom: 20 }}>Gérer mon événement</Display>
       {donnees === null ? (
-        <T taille={fs[4]} style={{ textAlign: 'center', padding: 14 }}>Chargement...</T>
+        echec ? (
+          <View style={{ gap: 10, alignItems: 'center', padding: 14 }}>
+            <T taille={fs[4]} style={{ textAlign: 'center' }}>Impossible de charger les participants.</T>
+            <Bouton libelle="Réessayer" variante="contour" onPress={() => { setEchec(false); setEssai((n) => n + 1); }} />
+            <Bouton libelle="Fermer" variante="texte" onPress={onClose} />
+          </View>
+        ) : <T taille={fs[4]} style={{ textAlign: 'center', padding: 14 }}>Chargement...</T>
       ) : (
         <>
           <Mono accessibilityRole="header" style={{ marginBottom: 12 }}>Participants inscrits</Mono>
@@ -502,7 +541,7 @@ function FeuilleGestion({ squadId, onClose, onSupprime }: { squadId: number | nu
                 {m.id === donnees.my_id ? (
                   <T taille={12} couleur={c.grisFonce} style={{ paddingRight: 8 }}>Créateur</T>
                 ) : (
-                  <Pressable onPress={() => retirer(m.id)} accessibilityRole="button" accessibilityLabel="Retirer ce participant" hitSlop={10}>
+                  <Pressable onPress={() => retirer(m.id)} accessibilityRole="button" accessibilityLabel={`Retirer ${court(m.prenom, m.nom)}`} hitSlop={14}>
                     <Icone nom="croix" taille={16} couleur={c.surRougeClair} />
                   </Pressable>
                 )}

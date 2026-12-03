@@ -11,7 +11,7 @@
  * profil (profil/modifier.tsx), ouvert par « Modifier ».
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
@@ -24,6 +24,7 @@ import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecr
 import { Avatar, Jauge } from '../../composants/Elements';
 import { estIcone, Icone, type NomIcone } from '../../composants/Icone';
 import { Display, Mono, T } from '../../composants/Texte';
+import { useToast } from '../../composants/Toast';
 import { nombre } from '../../format';
 import { formatEuros } from '../../regles';
 import { ecrireALEquipe } from '../../contact';
@@ -80,16 +81,23 @@ export default function Moi() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
 
+  const toast = useToast();
+  const dejaCharge = useRef(false);
+
   const charger = useCallback(async () => {
     try {
       setErreur(null);
       setDonnees(await api.pageMoi(jeton));
+      dejaCharge.current = true;
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
+      const message = e instanceof Error ? e.message : 'Chargement impossible.';
+      // Déjà affiché : la page reste, l'échec est dit par un toast.
+      if (dejaCharge.current) toast(message, 'error');
+      else setErreur(message);
     } finally {
       setRafraichit(false);
     }
-  }, [jeton]);
+  }, [jeton, toast]);
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
@@ -133,7 +141,7 @@ export default function Moi() {
               ].map((x, i) => (
                 <PressableAnime
                   key={x.type}
-                  onPress={() => router.navigate({ pathname: '/abonnements', params: { type: x.type } })}
+                  onPress={() => router.navigate({ pathname: '/abonnements', params: { type: x.type, n: String(Date.now()) } })}
                   accessibilityRole="link"
                   accessibilityLabel={`${x.n} ${x.l}`}
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, minHeight: 46, paddingVertical: 12, paddingHorizontal: 16, borderRadius: rayon.bouton, backgroundColor: 'rgba(255,255,255,0.16)' }}
@@ -150,7 +158,7 @@ export default function Moi() {
         <Apparition index={2}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
             {moi.interets.map((i) => (
-              <PressableAnime key={i} onPress={() => router.navigate({ pathname: '/personnes', params: { interest: i } })} accessibilityRole="link"
+              <PressableAnime key={i} onPress={() => router.navigate({ pathname: '/personnes', params: { interest: i, n: String(Date.now()) } })} accessibilityRole="link"
                 accessibilityLabel={`Voir les étudiants qui aiment ${i}`}
                 style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, backgroundColor: c.blanc, borderRadius: rayon.bouton }}>
                 <T taille={fs[4]} poids={500}>#{i}</T>
@@ -220,21 +228,26 @@ export default function Moi() {
         {/* Apparence */}
         <CarteProfil>
           <TitreSection icone="soleil">Apparence</TitreSection>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => choisir('systeme')} accessibilityRole="button" accessibilityState={{ selected: preference === 'systeme' }}
+          {/* Le choix actif porte une coche : la seule couleur du contour ne
+              suffisait pas à le distinguer (WCAG 1.4.1). */}
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable onPress={() => choisir('systeme')} accessibilityRole="radio" accessibilityState={{ checked: preference === 'systeme' }}
               style={{ flex: 1, minHeight: hauteurBouton.normal, paddingHorizontal: 6, borderRadius: rayon.bouton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: c.surface2, borderWidth: 2, borderColor: preference === 'systeme' ? bleu.accent : c.surface2 }}>
               <Icone nom="engrenage" taille={15} couleur={c.noir} />
               <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir }}>Système</Text>
+              {preference === 'systeme' ? <Icone nom="check" taille={14} couleur={c.noir} trait={2.5} /> : null}
             </Pressable>
-            <Pressable onPress={() => choisir('clair')} accessibilityRole="button" accessibilityState={{ selected: preference === 'clair' }}
+            <Pressable onPress={() => choisir('clair')} accessibilityRole="radio" accessibilityState={{ checked: preference === 'clair' }}
               style={{ flex: 1, minHeight: hauteurBouton.normal, paddingHorizontal: 6, borderRadius: rayon.bouton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#F2F2F5', borderWidth: 2, borderColor: preference === 'clair' ? bleu.accent : '#D4D4DC' }}>
               <Icone nom="soleil-petit" taille={15} couleur="#111116" />
               <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[4], color: '#111116' }}>Clair</Text>
+              {preference === 'clair' ? <Icone nom="check" taille={14} couleur={'#111116'} trait={2.5} /> : null}
             </Pressable>
-            <Pressable onPress={() => choisir('sombre')} accessibilityRole="button" accessibilityState={{ selected: preference === 'sombre' }}
+            <Pressable onPress={() => choisir('sombre')} accessibilityRole="radio" accessibilityState={{ checked: preference === 'sombre' }}
               style={{ flex: 1, minHeight: hauteurBouton.normal, paddingHorizontal: 6, borderRadius: rayon.bouton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#0E0E12', borderWidth: 2, borderColor: preference === 'sombre' ? bleu.accent : '#3A3A44' }}>
               <Icone nom="lune" taille={15} couleur="#F2F2F5" />
               <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[4], color: '#F2F2F5' }}>Sombre</Text>
+              {preference === 'sombre' ? <Icone nom="check" taille={14} couleur={'#F2F2F5'} trait={2.5} /> : null}
             </Pressable>
           </View>
         </CarteProfil>

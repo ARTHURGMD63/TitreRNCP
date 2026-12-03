@@ -5,9 +5,9 @@
  * squads, économies, dernière réservation.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { actions, api, ErreurApi, type EtudiantAdmin, type ReponseEtudiantsAdmin } from '../../api';
 import { Bouton } from '../../composants/Bouton';
@@ -55,7 +55,7 @@ function LigneEtudiant({ e, onSupprime }: { e: EtudiantAdmin; onSupprime: (id: n
       <T taille={fs[2]} couleur={c.gris} style={{ textAlign: 'right', marginRight: 4 }}>
         {e.derniere_activite ? dateFr(e.derniere_activite, 'j M') : 'jamais'}
       </T>
-      <Pressable onPress={supprimer} disabled={suppression} accessibilityRole="button" accessibilityLabel={`Supprimer ${e.prenom} ${e.nom}`} hitSlop={10}>
+      <Pressable onPress={supprimer} disabled={suppression} accessibilityRole="button" accessibilityLabel={`Supprimer ${e.prenom} ${e.nom}`} hitSlop={14}>
         <Icone nom="croix" taille={16} couleur={c.surRougeClair} />
       </Pressable>
     </View>
@@ -66,7 +66,18 @@ export default function EtudiantsAdmin() {
   const { c } = useTheme();
   const jeton = useJeton();
 
-  const [q, setQ] = useState('');
+  // `recherche` : posée par la modération (« voir cette personne »).
+  const { recherche } = useLocalSearchParams<{ recherche?: string }>();
+  const [q, setQ] = useState(recherche ?? '');
+  // Le texte tapé ne relance rien à chaque frappe (c'était une requête par
+  // lettre, dans le désordre) : la recherche appliquée change à la validation.
+  const [qApplique, setQApplique] = useState(recherche ?? '');
+  const [rechercheVue, setRechercheVue] = useState(recherche);
+  if (recherche !== rechercheVue) {
+    setRechercheVue(recherche);
+    if (recherche) { setQ(recherche); setQApplique(recherche); }
+  }
+  const derniere = useRef(0);
   const [ecole, setEcole] = useState('');
   const [etat, setEtat] = useState<'' | 'actifs' | 'dormants'>('');
   const [page, setPage] = useState(1);
@@ -76,20 +87,28 @@ export default function EtudiantsAdmin() {
   const [suite, setSuite] = useState(false);
 
   const charger = useCallback(async (p = 1) => {
+    const numero = ++derniere.current;
     try {
       setErreur(null);
-      const rep = await api.adminEtudiants(jeton, { q, ecole, etat: etat || undefined, p });
+      const rep = await api.adminEtudiants(jeton, { q: qApplique, ecole, etat: etat || undefined, p });
+      if (numero !== derniere.current) return;
       setDonnees((d) => (p === 1 || !d ? rep : { ...rep, etudiants: [...d.etudiants, ...rep.etudiants] }));
       setPage(p);
     } catch (e) {
-      setErreur(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
+      if (numero === derniere.current) setErreur(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
     } finally {
-      setRafraichit(false);
-      setSuite(false);
+      if (numero === derniere.current) {
+        setRafraichit(false);
+        setSuite(false);
+      }
     }
-  }, [jeton, q, ecole, etat]);
+  }, [jeton, qApplique, ecole, etat]);
 
   useFocusEffect(useCallback(() => { void charger(1); }, [charger]));
+
+  // Une recherche nouvelle recharge par le changement de `charger` ; la même,
+  // relancée, recharge directement.
+  const filtrer = () => (q !== qApplique ? setQApplique(q) : void charger(1));
 
   if (!donnees) {
     return (
@@ -108,7 +127,7 @@ export default function EtudiantsAdmin() {
         </T>
       </EnTete>
       <Contenu style={{ paddingTop: 0 }}>
-        <Champ value={q} onChangeText={setQ} onSubmitEditing={() => charger(1)} placeholder="Nom, e-mail, centre d'intérêt…" returnKeyType="search" marge={10} />
+        <Champ value={q} onChangeText={setQ} onSubmitEditing={filtrer} placeholder="Nom, e-mail, centre d'intérêt…" returnKeyType="search" marge={10} />
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
           <Selecteur
             style={{ flex: 1 }} marge={0} etiquette="École" valeur={ecole} onChange={(v) => { setEcole(v); }}
@@ -121,7 +140,7 @@ export default function EtudiantsAdmin() {
           onChange={setEtat}
           style={{ marginBottom: 10 }}
         />
-        <Bouton libelle="Filtrer" variante="contour" onPress={() => charger(1)} style={{ marginBottom: 20, alignSelf: 'flex-start' }} />
+        <Bouton libelle="Filtrer" variante="contour" onPress={filtrer} style={{ marginBottom: 20, alignSelf: 'flex-start' }} />
 
         {donnees.etudiants.length === 0 ? (
           <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', marginTop: 24 }}>Aucun étudiant ne correspond.</T>

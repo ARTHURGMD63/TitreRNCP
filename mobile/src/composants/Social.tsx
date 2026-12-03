@@ -246,7 +246,7 @@ export function ElementNotification({ n, onTraitee }: { n: Notification; onTrait
     const d = n.acteur;
     return (
       <View style={carte}>
-        <Pressable onPress={() => router.push({ pathname: '/etudiant/[id]', params: { id: String(d.id) } })} style={ligne}>
+        <Pressable onPress={() => router.push({ pathname: '/etudiant/[id]', params: { id: String(d.id) } })} accessibilityRole="link" style={ligne}>
           <Avatar photo={d.photo_url} prenom={d.prenom} taille={38} />
           <View style={{ flex: 1, gap: 2 }}>
             <Texte><Gras>{court(d.prenom, d.nom)}</Gras> demande à te suivre</Texte>
@@ -329,7 +329,7 @@ export function SurtitreFeuille({ children }: { children: React.ReactNode }) {
 export function FermerFeuille({ onPress }: { onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Fermer" style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: c.line2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={4} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: c.line2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <Icone nom="croix" taille={16} couleur={c.noir} />
     </Pressable>
   );
@@ -343,20 +343,26 @@ export function FeuilleInvitation({ cible, onClose }: { cible: { type: CibleInvi
   const toast = useToast();
   const [amis, setAmis] = useState<Personne[] | null>(null);
   const [envoyes, setEnvoyes] = useState<Record<number, 'attente' | 'ok'>>({});
-  const [cibleVue, setCibleVue] = useState(cible);
+  // Comparée par valeur : la fiche Culture recrée l'objet `cible` à chaque
+  // rendu (un toast suffit), ce qui vidait les coches « Envoyé » et
+  // rechargeait la liste — on pouvait réinviter la même personne.
+  const cleCible = cible ? `${cible.type}-${cible.id}` : null;
+  const [cibleVue, setCibleVue] = useState(cleCible);
 
   // Chaque ouverture repart d'une ardoise propre, comme sur le site.
-  if (cible !== cibleVue) {
-    setCibleVue(cible);
+  if (cleCible !== cibleVue) {
+    setCibleVue(cleCible);
     setEnvoyes({});
   }
 
   useEffect(() => {
-    if (!cible) return;
+    if (!cleCible) return;
+    let actif = true;
     api.abonnements(jeton, { type: 'abonnements', p: 10 })
-      .then((r) => setAmis(r.personnes))
-      .catch(() => setAmis([]));
-  }, [cible, jeton]);
+      .then((r) => { if (actif) setAmis(r.personnes); })
+      .catch(() => { if (actif) setAmis([]); });
+    return () => { actif = false; };
+  }, [cleCible, jeton]);
 
   async function inviter(ami: Personne) {
     if (!cible) return;

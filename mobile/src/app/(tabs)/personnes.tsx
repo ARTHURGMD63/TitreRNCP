@@ -31,7 +31,7 @@ import { useTheme } from '../../useTheme';
 export default function Personnes() {
   const { c } = useTheme();
   const jeton = useJeton();
-  const params = useLocalSearchParams<{ interest?: string }>();
+  const params = useLocalSearchParams<{ interest?: string; n?: string }>();
 
   const [rechercheOuverte, setRechercheOuverte] = useState(false);
   const [saisie, setSaisie] = useState('');
@@ -52,9 +52,12 @@ export default function Personnes() {
   // Une étiquette #intérêt tapée depuis un autre écran change de cible sans
   // remonter le composant (même onglet, juste un nouveau paramètre) : sans
   // ce suivi, le second tap sur une étiquette différente n'avait aucun effet.
-  const [interetVu, setInteretVu] = useState(params.interest);
-  if (params.interest !== interetVu) {
-    setInteretVu(params.interest);
+  // `n` change à chaque toucher depuis Moi : le même intérêt touché deux
+  // fois réapplique le filtre (l'onglet masqué n'est jamais démonté).
+  const lien = `${params.interest ?? ''}|${params.n ?? ''}`;
+  const [interetVu, setInteretVu] = useState(lien);
+  if (lien !== interetVu) {
+    setInteretVu(lien);
     if (params.interest !== undefined) { setInteret(params.interest); setPage(1); }
   }
 

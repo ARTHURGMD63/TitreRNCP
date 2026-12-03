@@ -189,6 +189,9 @@ export function BoutonAction({ libelle, onPress, icone = 'chevron-d', surAccent,
         onPress={onPress}
         disabled={inactif}
         testID={testID}
+        // 40 px de haut en version fine : 2 px de marge tactile de chaque
+        // côté pour atteindre les 44 pt recommandés.
+        hitSlop={fin ? 2 : undefined}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? libelle}
         accessibilityState={{ disabled: !!inactif, busy: !!chargement, checked: fait }}
@@ -235,6 +238,7 @@ export function BoutonContour({ libelle, icone, onPress, surAccent, iconeSeule, 
     <PressableAnime
       onPress={onPress}
       disabled={desactive}
+      hitSlop={iconeSeule ? 2 : undefined}
       accessibilityRole="button"
       accessibilityLabel={libelle}
       accessibilityState={{ disabled: !!desactive }}

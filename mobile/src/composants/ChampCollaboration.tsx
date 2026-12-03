@@ -67,7 +67,7 @@ export function ChampCollaboration({ valeur, onChange }: { valeur: Collaborateur
             {valeur.statut ? <Pastille libelle={STATUTS[valeur.statut]} fond={teinte.fond} encre={teinte.encre} /> : null}
           </View>
         </View>
-        <Pressable onPress={() => { onChange(null); setQ(''); }} accessibilityRole="button" accessibilityLabel="Retirer la collaboration" hitSlop={8}>
+        <Pressable onPress={() => { onChange(null); setQ(''); }} accessibilityRole="button" accessibilityLabel="Retirer la collaboration" hitSlop={13}>
           <Icone nom="croix" taille={18} couleur={c.gris} />
         </Pressable>
       </View>
