@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Carte de visite Outsee</title>
+<style>
+@font-face { font-family: Onest; font-weight: 400; src: url('file:///C:/wamp64/www/TitreRNCP/assets/fonts/Onest_400Regular.ttf'); }
+@font-face { font-family: Onest; font-weight: 500; src: url('file:///C:/wamp64/www/TitreRNCP/assets/fonts/Onest_500Medium.ttf'); }
+@font-face { font-family: Onest; font-weight: 600; src: url('file:///C:/wamp64/www/TitreRNCP/assets/fonts/Onest_600SemiBold.ttf'); }
+@font-face { font-family: Onest; font-weight: 700; src: url('file:///C:/wamp64/www/TitreRNCP/assets/fonts/Onest_700Bold.ttf'); }
+@font-face { font-family: Ionicons; src: url('file:///C:/wamp64/www/TitreRNCP/mobile/node_modules/%40expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'); }
+@page { size: 91mm 61mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: Onest, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 91mm; height: 61mm; position: relative; overflow: hidden; page-break-after: always; }
+.trim { position: absolute; left: 3mm; top: 3mm; width: 85mm; height: 55mm; }
+.i { font-family: Ionicons; font-style: normal; line-height: 1; }
+
+/* Recto */
+.recto { background: #1D55F0; }
+.recto .anneaux { position: absolute; left: 50%; top: 23.5mm; width: 34mm; transform: translate(-50%, -50%); }
+.recto .site { position: absolute; left: 0; right: 0; bottom: 6.5mm; text-align: center;
+  color: #F2F2F5; font-weight: 500; font-size: 6.5pt; letter-spacing: .14em; }
+
+/* Verso */
+.verso { background: #111116; color: #F2F2F5; }
+.verso .logo { position: absolute; left: 6mm; top: 6mm; height: 5.6mm; }
+.verso .nom { position: absolute; left: 6mm; top: 16.5mm; font-weight: 700; font-size: 15pt;
+  line-height: 1.04; letter-spacing: -.01em; }
+.verso .filet { position: absolute; left: 6mm; top: 30mm; width: 7mm; height: .7mm;
+  background: #1D55F0; border-radius: .35mm; }
+.verso .contacts { position: absolute; left: 6mm; bottom: 5.5mm; display: grid; row-gap: 1.7mm; }
+.verso .ligne { display: flex; align-items: center; gap: 2mm; font-size: 6.6pt; font-weight: 500;
+  white-space: nowrap; }
+.verso .ligne .pastille { width: 4.2mm; height: 4.2mm; border-radius: 50%; background: #1D55F0;
+  display: flex; align-items: center; justify-content: center; flex: none; }
+.verso .ligne .pastille .i { font-size: 6.4pt; color: #FFFFFF; }
+.verso .ligne.tel { font-weight: 600; font-size: 7.6pt; letter-spacing: .02em; }
+
+.verso .carte-qr { position: absolute; right: 6mm; top: 6mm; width: 23mm; height: 23mm;
+  background: #FFFFFF; border-radius: 2.4mm; padding: 2.2mm; }
+.verso .carte-qr svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
+.verso .legende { position: absolute; right: 6mm; top: 30.6mm; width: 23mm; text-align: center;
+  font-size: 5.6pt; font-weight: 500; color: #A7A7B3; }
+.verso .legende b { color: #F2F2F5; font-weight: 600; }
+.verso .reseaux { position: absolute; right: 6mm; bottom: 5.5mm; width: 23mm; text-align: center; }
+.verso .reseaux .icones { display: flex; justify-content: center; gap: 2.4mm; font-size: 8pt;
+  color: #F2F2F5; margin-bottom: 1.3mm; }
+.verso .reseaux .pseudo { font-size: 6.2pt; font-weight: 600; color: #8FA9FF; }
+</style></head><body>
+
+<section class="page recto"><div class="trim">
+  <img class="anneaux" src="file:///C:/wamp64/www/TitreRNCP/docs/logos/svg/outsee-symbole-anneaux.svg" alt="">
+  <div class="site">OUTSEE.FR</div>
+</div></section>
+
+<section class="page verso"><div class="trim">
+  <img class="logo" src="file:///C:/wamp64/www/TitreRNCP/docs/logos/svg/outsee-logo-bleu-fond-sombre.svg" alt="Outsee">
+  <div class="nom">Etienne<br>Florentino</div>
+  <div class="filet"></div>
+  <div class="contacts">
+    <div class="ligne tel"><span class="pastille"><i class="i">&#xf1d8;</i></span>06 85 75 42 67</div>
+    <div class="ligne"><span class="pastille"><i class="i">&#xf430;</i></span>etienne.florentino@outsee.fr</div>
+    <div class="ligne"><span class="pastille"><i class="i">&#xf34f;</i></span>outsee.fr</div>
+  </div>
+  <div class="carte-qr"><svg viewBox="0 0 33 33" class="qr"><path class="qrline" stroke="#111116" d="M0 0.5h7m4 0h3m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-33 1h1m5 0h1m1 0h1m2 0h2m1 0h1m1 0h4m1 0h2m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h7m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h4m1 0h6m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m1 0h2m1 0h2m1 0h1m2 0h2m3 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h3m1 0h2m1 0h1m1 0h2m2 0h1m4 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-22 1h1m3 0h4m1 0h1m1 0h1m-21 1h1m2 0h4m1 0h3m1 0h1m1 0h1m2 0h1m4 0h2m1 0h5m-31 1h1m2 0h1m2 0h5m1 0h2m1 0h1m2 0h2m2 0h5m1 0h4m-32 1h1m1 0h1m1 0h5m6 0h1m1 0h1m2 0h3m1 0h4m3 0h1m-33 1h2m1 0h3m1 0h1m2 0h1m1 0h1m1 0h2m4 0h1m4 0h3m1 0h1m1 0h2m-33 1h2m1 0h1m1 0h3m1 0h2m1 0h2m1 0h1m1 0h2m1 0h3m1 0h1m1 0h2m1 0h1m-28 1h1m1 0h2m1 0h2m1 0h3m3 0h1m2 0h1m1 0h1m1 0h1m2 0h1m3 0h1m1 0h1m-32 1h1m1 0h1m2 0h1m1 0h3m1 0h1m4 0h2m4 0h1m1 0h3m2 0h1m1 0h1m-33 1h3m2 0h1m1 0h1m2 0h2m2 0h4m2 0h1m1 0h1m1 0h1m2 0h3m1 0h1m-32 1h1m2 0h2m1 0h1m4 0h1m3 0h1m1 0h4m1 0h2m2 0h1m2 0h1m1 0h2m-33 1h1m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1m2 0h2m2 0h1m1 0h1m-32 1h1m1 0h2m1 0h1m2 0h4m1 0h4m1 0h1m3 0h1m3 0h4m1 0h1m-33 1h1m1 0h1m1 0h1m3 0h1m1 0h1m4 0h1m2 0h3m2 0h1m2 0h1m2 0h1m-28 1h1m1 0h1m1 0h1m1 0h2m5 0h1m1 0h2m4 0h2m1 0h1m5 0h1m-32 1h1m3 0h1m1 0h2m2 0h1m1 0h1m5 0h2m1 0h6m1 0h1m2 0h1m-33 1h2m2 0h1m1 0h1m1 0h1m2 0h3m4 0h2m1 0h8m1 0h3m-30 1h2m4 0h1m2 0h1m1 0h2m3 0h2m1 0h1m4 0h1m1 0h1m2 0h1m-33 1h2m1 0h5m1 0h1m1 0h1m2 0h1m1 0h2m1 0h2m2 0h6m2 0h2m-25 1h1m1 0h2m2 0h2m2 0h2m2 0h1m1 0h1m3 0h1m3 0h1m-33 1h7m1 0h1m2 0h4m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m1 0h5m2 0h1m2 0h2m3 0h2m1 0h2m-33 1h1m1 0h3m1 0h1m2 0h2m2 0h1m3 0h1m2 0h9m-29 1h1m1 0h3m1 0h1m3 0h3m1 0h2m4 0h1m4 0h1m1 0h4m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m2 0h2m1 0h1m1 0h2m2 0h1m6 0h1m2 0h2m-33 1h1m5 0h1m3 0h1m1 0h3m2 0h1m1 0h3m2 0h2m3 0h1m-30 1h7m2 0h2m2 0h1m1 0h2m5 0h1m1 0h1m1 0h1m1 0h2m2 0h1"/></svg></div>
+  <div class="legende">Télécharge <b>l'app</b></div>
+  <div class="reseaux">
+    <div class="icones"><i class="i">&#xf3f9;</i><i class="i">&#xf3ed;</i><i class="i">&#xf3fe;</i><i class="i">&#xf418;</i></div>
+    <div class="pseudo">@outsee</div>
+  </div>
+</div></section>
+
+</body></html>
