@@ -35,7 +35,9 @@ $capacitesEtab = capacitesEtablissement($pdo, (int) $etab['id']);
 // que le partenaire suit ses entrées. L'heure vient de PHP (Europe/Paris,
 // comme date_heure) et non de NOW(), à l'heure UTC de la base en ligne.
 $stmt = $pdo->prepare(
-    'SELECT * FROM evenements WHERE etablissement_id=? AND '
+    // Une soirée annulée n'est plus « la prochaine » : elle masquait la vraie
+    // et proposait encore « Scanner un pass ».
+    'SELECT * FROM evenements WHERE etablissement_id=? AND annule_le IS NULL AND '
     . sqlFinEffectiveEvenement('date_heure', 'date_fin')
     . ' >= ? ORDER BY date_heure ASC LIMIT 1'
 );
@@ -67,7 +69,10 @@ if ($event) {
     $stmt = $pdo->prepare("SELECT u.ecole, COUNT(*) as cnt FROM inscriptions i JOIN users u ON u.id=i.user_id WHERE i.evenement_id=? AND i.statut <> 'annule' AND u.ecole IS NOT NULL AND u.ecole <> '' GROUP BY u.ecole ORDER BY cnt DESC");
     $stmt->execute([$eid]);
     $schools     = $stmt->fetchAll();
-    $totalSchool = array_sum(array_column($schools, 'cnt')) ?: 1;
+    // La part de chaque école se rapporte à tous les inscrits non annulés
+    // (entrés ou non), profils sans école compris : la même base que le
+    // suivi d'événement.
+    $totalSchool = $nbTotal ?: 1;
     foreach ($schools as $s) {
         $schoolStats[] = ['nom' => (string) $s['ecole'], 'pourcentage' => (int) round(((int) $s['cnt']) / $totalSchool * 100)];
     }
@@ -105,8 +110,11 @@ if ($event) {
         "SELECT u.id, u.prenom, u.nom, u.ecole, u.promo, u.photo, i.checkin_le
            FROM inscriptions i JOIN users u ON u.id=i.user_id
           WHERE i.evenement_id=? AND i.statut='checkin'
-          ORDER BY i.checkin_le DESC"
+          ORDER BY i.checkin_le DESC
+          LIMIT 200"
     );
+    // LIMIT 200 : les 200 dernières entrées suffisent à l'écran ; le nombre
+    // exact reste `stats.checkin`.
     $stmt->execute([$eid]);
     $checkins = array_map(
         static fn (array $r): array => [
@@ -143,7 +151,10 @@ apiReponse([
         'essai_jusquau' => $clientEtab['essai_jusqu_au'] ?? null,
     ],
     'stats' => [
-        'inscrits'      => $nbInscrits,
+        // Tous ceux qui ont un pass, déjà entrés compris : « Inscrits » sur
+        // l'écran affichait 0 en fin de soirée quand tout le monde était entré.
+        // `total` reste envoyé pour les versions de l'application qui le lisent.
+        'inscrits'      => $nbTotal,
         'checkin'       => $nbCheckin,
         'total'         => $nbTotal,
         'places'        => $event ? (int) $event['quota'] : 0,

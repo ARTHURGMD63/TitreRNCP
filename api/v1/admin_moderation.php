@@ -50,8 +50,11 @@ $stmt = $pdo->prepare(
        JOIN users c ON c.id = r.reported_id
   LEFT JOIN users a ON a.id = r.traite_par
       WHERE r.statut = ?
-      ORDER BY r.created_at DESC"
+      ORDER BY r.created_at DESC
+      LIMIT 200"
 );
+// LIMIT 200 : les 200 plus récents suffisent à l'écran (les traités
+// s'accumulent sans fin) ; le compte « à traiter » reste exact plus bas.
 $stmt->execute([$filtre]);
 $signalements = $stmt->fetchAll();
 

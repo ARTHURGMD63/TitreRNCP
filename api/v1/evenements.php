@@ -24,6 +24,8 @@
  */
 
 require_once __DIR__ . '/_socle.php';
+require_once __DIR__ . '/../../includes/age_minimum.php';
+require_once __DIR__ . '/../../includes/evenements_temps.php';
 require_once __DIR__ . '/../../includes/places.php';
 require_once __DIR__ . '/../../includes/hub.php';
 require_once __DIR__ . '/../../includes/musique.php';
@@ -39,6 +41,11 @@ $uid = (int) $u['id'];
 $criteres     = hubCriteres($_GET);
 $etabsSuivis  = hubEtablissementsSuivis($pdo, $uid);
 $amisParEvent = hubAmisParEvenement($pdo, $uid);
+
+// La date de naissance : la carte sait si l'étudiant a l'âge demandé.
+$stmt = $pdo->prepare('SELECT date_naissance FROM users WHERE id = ?');
+$stmt->execute([$uid]);
+$maNaissance = ($n = $stmt->fetchColumn()) ? (string) $n : null;
 
 // Une soirée commencée reste dans le fil, et en tête, tant qu'elle n'est pas
 // terminée (evenements_temps.php : date_fin si saisie, sinon la fenêtre par
@@ -63,7 +70,7 @@ $collaborations = collaborationsDe($pdo, array_map(static fn (array $e): int => 
  * @param list<int> $etabsSuivis
  * @param array<int, list<array<string, mixed>>> $collaborations tel que le rend collaborationsDe()
  */
-function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collaborations = []): array
+function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collaborations = [], ?string $maNaissance = null): array
 {
     $id      = (int) $e['id'];
     $quota   = (int) ($e['quota'] ?? 0);
@@ -84,6 +91,10 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
         'cloture_anticipee'     => evenementClotureInscriptions((string) $e['date_heure'], $e['inscriptions_jusqu_au'] ?? null) !== (string) $e['date_heure'],
         // Âge minimum fixé par l'établissement (v44), 18 par défaut.
         'age_minimum' => (int) ($e['age_minimum'] ?? 18),
+        // Comme la fiche (evenement.php) : la carte du fil désactive son
+        // bouton au lieu de laisser le serveur refuser l'inscription.
+        'age_autorise' => ageMinimumAtteint($maNaissance, (string) $e['date_heure'], (int) ($e['age_minimum'] ?? AGE_MINIMUM_DEFAUT)),
+        'inscriptions_ouvertes' => evenementInscriptionsOuvertes((string) $e['date_heure'], $e['inscriptions_jusqu_au'] ?? null),
         'lieu'        => (string) ($e['lieu'] ?? ''),
 
         'etablissement' => [
@@ -151,7 +162,7 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
 apiReponse([
     'success'    => true,
     'evenements' => array_map(
-        static fn (array $e): array => apiEvenement($e, $amisParEvent, $etabsSuivis, $collaborations),
+        static fn (array $e): array => apiEvenement($e, $amisParEvent, $etabsSuivis, $collaborations, $maNaissance),
         $resultat['evenements']
     ),
     'pagination' => [

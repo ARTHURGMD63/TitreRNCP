@@ -15,6 +15,7 @@ require_once __DIR__ . '/../../includes/sponsoring.php';
 require_once __DIR__ . '/../../includes/places.php';
 require_once __DIR__ . '/../../includes/evenements_temps.php';
 require_once __DIR__ . '/../../includes/telephone.php';
+require_once __DIR__ . '/../../includes/suivi.php';
 
 apiExigerMethode('GET');
 
@@ -47,19 +48,15 @@ $annules  = (int) ($c['annules'] ?? 0);
 $quota    = (int) ($e['quota'] ?? 0);
 
 // Inscriptions par jour, cumulées (60 jours au plus) : on lit la montée en
-// charge d'un coup d'œil.
+// charge d'un coup d'œil. Les jours sans inscription comptent (à zéro),
+// jusqu'à aujourd'hui tant que l'événement n'a pas eu lieu.
 $stmt = $pdo->prepare(
     "SELECT DATE(created_at) AS jour, COUNT(*) AS n FROM inscriptions
       WHERE evenement_id = ? AND statut <> 'annule' GROUP BY DATE(created_at) ORDER BY jour"
 );
 $stmt->execute([$eid]);
-$courbe = [];
-$cumul  = 0;
-foreach ($stmt->fetchAll(PDO::FETCH_KEY_PAIR) as $jour => $n) {
-    $cumul += (int) $n;
-    $courbe[] = ['jour' => (string) $jour, 'inscriptions' => (int) $n, 'cumul' => $cumul];
-}
-$courbe = array_slice($courbe, -60);
+$parJour = array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+$courbe  = suiviCourbeInscriptions($parJour, min(date('Y-m-d'), substr((string) $e['date_heure'], 0, 10)), 60);
 
 $stmt = $pdo->prepare(
     "SELECT u.ecole, COUNT(*) AS n FROM inscriptions i JOIN users u ON u.id = i.user_id
@@ -68,11 +65,13 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$eid]);
 $lignesEcoles = $stmt->fetchAll();
-$totalEcoles  = array_sum(array_map(static fn ($r) => (int) $r['n'], $lignesEcoles));
+// La part de chaque école se calcule sur TOUS les inscrits (non annulés),
+// pas sur les seules 6 écoles affichées : avec une 7e école ou des profils
+// sans école, les pourcentages gonflaient et dépassaient la réalité.
 $ecoles = array_map(
     static fn (array $r): array => [
         'nom' => (string) $r['ecole'], 'nombre' => (int) $r['n'],
-        'pourcentage' => $totalEcoles > 0 ? (int) round(((int) $r['n']) / $totalEcoles * 100) : 0,
+        'pourcentage' => $inscrits > 0 ? (int) round(((int) $r['n']) / $inscrits * 100) : 0,
     ],
     $lignesEcoles
 );
@@ -133,7 +132,7 @@ apiReponse([
         'date_heure'   => (string) $e['date_heure'],
         'date_fin'     => $e['date_fin'] !== null ? (string) $e['date_fin'] : null,
         'lieu'         => (string) ($e['lieu'] ?? ''),
-        'statut'       => $termine ? 'passe' : (remplissage($quota, $inscrits)['complet'] ? 'complet' : 'actif'),
+        'statut'       => !empty($e['annule_le']) ? 'annule' : ($termine ? 'passe' : (remplissage($quota, $inscrits)['complet'] ? 'complet' : 'actif')),
         'is_flash'     => (bool) $e['is_flash'],
         'flash_expiry' => $e['flash_expiry'] !== null ? (string) $e['flash_expiry'] : null,
         'is_gratuit'   => (bool) $e['is_gratuit'],
