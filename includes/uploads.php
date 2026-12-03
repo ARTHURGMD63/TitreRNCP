@@ -26,6 +26,54 @@ function venuePhotoUrl(string $filename): string {
     return baseUrl('/uploads/etablissements/' . rawurlencode($filename));
 }
 
+/** Largeur des miniatures (couverture des cartes du fil, affichée sur ~400 pt). */
+const MINIATURE_LARGEUR = 720;
+
+/**
+ * Crée la miniature d'une image déjà stockée, dans le sous-dossier « mini ».
+ *
+ * La couverture d'un lieu est gardée en 1 600 px pour la fiche, mais chaque
+ * carte du fil n'en affiche qu'une bande d'environ 400 pt de large : envoyer
+ * l'original faisait télécharger quatre à cinq fois trop de données par
+ * carte. Faux si GD manque ou si l'image ne se relit pas : l'original reste
+ * alors servi (venuePhotoMiniUrl).
+ */
+function creerMiniature(string $dir, string $filename, int $largeur = MINIATURE_LARGEUR): bool
+{
+    if (!preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $filename)) {
+        return false;
+    }
+    $source = $dir . '/' . $filename;
+    $info   = @getimagesize($source);
+    if ($info === false) {
+        return false;
+    }
+    $dossier = $dir . '/mini';
+    if (!is_dir($dossier) && !@mkdir($dossier, 0755, true) && !is_dir($dossier)) {
+        return false;
+    }
+    $cible = $dossier . '/' . $filename;
+    if (!@copy($source, $cible)) {
+        return false;
+    }
+    if (!reencoderImage($cible, (int) $info[2], $largeur)) {
+        @unlink($cible);
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * URL de la miniature d'une photo d'établissement, ou de l'original quand
+ * la miniature n'existe pas (photo antérieure, GD absente).
+ */
+function venuePhotoMiniUrl(string $filename): string {
+    return is_file(venuePhotoDir() . '/mini/' . $filename)
+        ? baseUrl('/uploads/etablissements/mini/' . rawurlencode($filename))
+        : venuePhotoUrl($filename);
+}
+
 /** Dossier de stockage des photos de profil (chemin disque). */
 function avatarDir(): string {
     return dirname(__DIR__) . '/uploads/avatars';
@@ -261,6 +309,11 @@ function reencoderImage(string $chemin, int $typeImage, int $largeurCible): bool
 function deleteStoredImage(string $filename, string $destDir): bool {
     if (!preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $filename)) {
         return false;
+    }
+    // La miniature éventuelle part avec l'original.
+    $mini = $destDir . '/mini/' . $filename;
+    if (is_file($mini)) {
+        @unlink($mini);
     }
     $path = $destDir . '/' . $filename;
     return is_file($path) ? @unlink($path) : true;

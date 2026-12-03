@@ -49,6 +49,8 @@ if ($methode === 'POST') {
     if (!$result['ok']) {
         apiErreur($result['error'], 422, 'photo_invalide');
     }
+    // Miniature pour les cartes du fil ; sans elle, l'original est servi.
+    creerMiniature(venuePhotoDir(), $result['filename']);
 
     $stmt = $pdo->prepare('SELECT COALESCE(MAX(position), -1) + 1 FROM etablissement_photos WHERE etablissement_id=?');
     $stmt->execute([$etab['id']]);
