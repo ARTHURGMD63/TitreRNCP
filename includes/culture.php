@@ -69,7 +69,7 @@ function cultureLienSur(string $lien): bool
  * qu'on prendrait pour « rien de prévu ».
  *
  * @param array<string,mixed> $get
- * @return array{categorie:string, page:int}
+ * @return array{categorie:string, page:int, tranche:bool}
  */
 function cultureCriteres(array $get): array
 {
@@ -78,6 +78,10 @@ function cultureCriteres(array $get): array
     return [
         'categorie' => isset(CULTURE_CATEGORIES[$categorie]) ? $categorie : '',
         'page'      => numeroPage($get['pe'] ?? 1, 100),
+        // « tranche=1 » : la page seule, que l'application colle à la suite
+        // (voir hubCriteres()). Sans lui, la liste cumulée des anciennes
+        // versions.
+        'tranche'   => ($get['tranche'] ?? '') === '1',
     ];
 }
 
@@ -187,10 +191,13 @@ function cultureAmisParEvenement(PDO $pdo, int $uid): array
                COUNT(*) AS nb
           FROM follows_users fu
           JOIN culture_inscriptions ci ON ci.user_id = fu.followed_id
+          JOIN culture_evenements ce ON ce.id = ci.evenement_id AND " . cultureSqlFin('ce') . " >= NOW()
           JOIN users u ON u.id = fu.followed_id
          WHERE fu.follower_id = ? AND fu.statut = 'accepted'
          GROUP BY ci.evenement_id
     ");
+    // Le fil ne montre que ce qui n'est pas terminé : sans ce filtre, le
+    // regroupement portait sur tout l'historique culturel des amis.
     $stmt->execute([$uid]);
 
     $par = [];
@@ -223,7 +230,7 @@ function cultureColonnes(): string
  * pagination est cumulative, comme celle du hub : la page 2 rend les pages 1
  * et 2, et l'application remplace sa liste au lieu d'y concaténer.
  *
- * @param array{categorie:string, page:int} $criteres
+ * @param array{categorie:string, page:int, tranche?:bool} $criteres
  * @return array{evenements:list<array<string,mixed>>, reste:bool}
  */
 function cultureEvenements(PDO $pdo, int $uid, array $criteres): array
@@ -237,13 +244,15 @@ function cultureEvenements(PDO $pdo, int $uid, array $criteres): array
         $params[] = $criteres['categorie'];
     }
 
-    $limite = CULTURE_PAR_PAGE * $criteres['page'];
+    $tranche  = (bool) ($criteres['tranche'] ?? false);
+    $limite   = $tranche ? CULTURE_PAR_PAGE : CULTURE_PAR_PAGE * $criteres['page'];
+    $decalage = $tranche ? CULTURE_PAR_PAGE * ($criteres['page'] - 1) : 0;
     $stmt   = $pdo->prepare(
         "SELECT " . cultureColonnes() . "
            FROM culture_evenements c
           WHERE $where
           ORDER BY (c.date_heure <= NOW()) DESC, c.mis_en_avant DESC, c.date_heure ASC, c.id ASC
-          LIMIT " . ($limite + 1)
+          LIMIT " . ($limite + 1) . ' OFFSET ' . $decalage
     );
     $stmt->execute($params);
     $lignes = $stmt->fetchAll();

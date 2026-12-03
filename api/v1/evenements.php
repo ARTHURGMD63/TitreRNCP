@@ -17,6 +17,11 @@
  * de doublon ni de trou si une soiree est creee entre deux appels. En
  * contrepartie, la reponse grossit page apres page.
  *
+ *   ?tranche=1   la page demandee SEULE (decalage) : l'application l'ajoute
+ *                a la suite et ecarte les doublons par identifiant. C'est ce
+ *                qu'utilise l'application depuis 2026-12 ; la forme cumulee
+ *                reste servie aux versions deja installees.
+ *
  * Aucune requete n'est ecrite ici : la couche donnees vit dans
  * includes/hub.php depuis le decoupage d'explore.php, et c'est exactement ce
  * qui permet aujourd'hui de servir le meme fil en JSON sans dupliquer dix
@@ -111,7 +116,7 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
             'longitude' => $e['etab_longitude'] !== null ? (float) $e['etab_longitude'] : null,
             // La photo de couverture du lieu (position 0, choisie dans
             // l'espace pro) : le haut de la carte du hub. null sans photo.
-            'couverture' => !empty($e['etab_couverture']) ? apiUrlAbsolue(venuePhotoUrl((string) $e['etab_couverture'])) : null,
+            'couverture' => !empty($e['etab_couverture']) ? apiUrlAbsolue(venuePhotoMiniUrl((string) $e['etab_couverture'])) : null,
             // Etat du bouton « + SUIVRE » de la carte. Calcule ici : sans lui,
             // l'application devrait charger la liste des lieux suivis a part
             // puis la croiser elle-meme, pour une information que le serveur a
@@ -174,7 +179,9 @@ apiReponse([
         // Annonce explicitement a l'application que la page suivante contient
         // aussi celle-ci : sans ce drapeau, elle concatenerait et afficherait
         // chaque soiree deux fois.
-        'cumulative' => true,
+        // Avec ?tranche=1, la page est rendue seule et l'application
+        // l'ajoute a la suite.
+        'cumulative' => !$criteres['tranche_evenements'],
     ],
     'filtres' => [
         'type'    => $criteres['type'],

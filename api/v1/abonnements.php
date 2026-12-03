@@ -1,12 +1,15 @@
 <?php
 /**
- * GET /api/v1/abonnements.php?type=abonnes|abonnements&q=&p= — les listes
+ * GET /api/v1/abonnements.php?type=abonnes|abonnements&q=&p=&tranche= — les listes
  * ouvertes depuis les deux compteurs de l'écran Moi.
  *
  * La requête d'abonnements.php : les deux compteurs toujours calculés (ils
  * étiquettent les deux onglets), la recherche sur nom, prénom et école, les
  * blocages écartés, trente par page en cumulé, et mon propre lien vers
  * chaque personne pour pouvoir m'abonner en retour.
+ *
+ * Avec tranche=1, seule la page p est servie (à coller à la suite) ;
+ * sans, les pages 1 à p, pour les anciennes versions de l'app.
  *
  * La fenêtre « Inviter un ami » du hub lit la même liste (type=abonnements),
  * comme hubAbonnements() côté site.
@@ -54,8 +57,10 @@ if ($q) {
 
 $parPage = 30;
 $page    = numeroPage($_GET['p'] ?? 1, 100);
-$limite  = $parPage * $page;
-$sql    .= ' ORDER BY f.created_at DESC, u.prenom ASC LIMIT ' . ($limite + 1);
+$tranche = ($_GET['tranche'] ?? '') === '1';
+$limite  = $tranche ? $parPage : $parPage * $page;
+$sql    .= ' ORDER BY f.created_at DESC, u.prenom ASC, u.id ASC LIMIT ' . ($limite + 1)
+    . ($tranche ? ' OFFSET ' . ($parPage * ($page - 1)) : '');
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -77,7 +82,7 @@ apiReponse([
     'pagination'     => [
         'page'       => $page,
         'a_suivre'   => $encore,
-        'cumulative' => true,
-        'restants'   => max(0, ($vue === 'abonnes' ? $nbAbonnes : $nbAbonnements) - count($personnes)),
+        'cumulative' => !$tranche,
+        'restants'   => max(0, ($vue === 'abonnes' ? $nbAbonnes : $nbAbonnements) - ($tranche ? $parPage * ($page - 1) : 0) - count($personnes)),
     ],
 ]);

@@ -5,6 +5,7 @@
  *   ?categorie=expo|concert|…   voir CULTURE_CATEGORIES (includes/culture.php)
  *   ?pe=2                       page, CUMULATIVE comme evenements.php : la
  *                               page 2 rend les pages 1 et 2
+ *   ?tranche=1                  la page demandée seule (non cumulative)
  *
  * Le catalogue des catégories part avec la réponse : l'application n'a pas de
  * liste à recopier, une catégorie ajoutée côté serveur y apparaît seule.
@@ -31,7 +32,7 @@ apiReponse([
     'pagination' => [
         'page'       => $criteres['page'],
         'a_suivre'   => $resultat['reste'],
-        'cumulative' => true,
+        'cumulative' => !$criteres['tranche'],
     ],
     'filtres' => [
         'categorie'  => $criteres['categorie'],
