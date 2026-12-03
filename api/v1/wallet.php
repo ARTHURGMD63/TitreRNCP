@@ -31,18 +31,25 @@ $uid = (int) $u['id'];
 
 // ── Economies ───────────────────────────────────────────────────────────────
 
+// Des plages de dates plutôt que MONTH()/YEAR() sur la colonne : la
+// recherche reste lisible par un index sur date_economie.
+$debutMois  = date('Y-m-01');
+$finMois    = date('Y-m-01', (int) strtotime('first day of next month'));
+$debutAnnee = date('Y-01-01');
+$finAnnee   = ((int) date('Y') + 1) . '-01-01';
+
 $stmt = $pdo->prepare(
     'SELECT COALESCE(SUM(montant), 0) FROM economies
-      WHERE user_id = ? AND MONTH(date_economie) = MONTH(NOW()) AND YEAR(date_economie) = YEAR(NOW())'
+      WHERE user_id = ? AND date_economie >= ? AND date_economie < ?'
 );
-$stmt->execute([$uid]);
+$stmt->execute([$uid, $debutMois, $finMois]);
 $economiesMois = (float) $stmt->fetchColumn();
 
 $stmt = $pdo->prepare(
     'SELECT COALESCE(SUM(montant), 0) FROM economies
-      WHERE user_id = ? AND YEAR(date_economie) = YEAR(NOW())'
+      WHERE user_id = ? AND date_economie >= ? AND date_economie < ?'
 );
-$stmt->execute([$uid]);
+$stmt->execute([$uid, $debutAnnee, $finAnnee]);
 $economiesAnnee = (float) $stmt->fetchColumn();
 
 // ── Pass actifs ─────────────────────────────────────────────────────────────

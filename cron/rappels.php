@@ -31,6 +31,10 @@ $simulation = in_array('--simulation', $argv ?? [], true);
  * « Demain » au sens du calendrier, pas « dans 24 heures » : un événement à
  * 23 h et un événement à 1 h du matin doivent recevoir leur rappel le même
  * jour, sinon le second part deux jours avant.
+ *
+ * Une plage sur date_heure plutôt que DATE(date_heure) : la fonction sur la
+ * colonne empêchait l'index idx_ev_date et faisait relire toutes les
+ * inscriptions.
  */
 $sql = "
     SELECT i.id AS inscription_id, u.email, u.prenom,
@@ -43,7 +47,8 @@ $sql = "
     LEFT JOIN rappels_envoyes r
            ON r.inscription_id = i.id AND r.type = 'veille'
     WHERE i.statut = 'inscrit'
-      AND DATE(e.date_heure) = DATE(NOW() + INTERVAL 1 DAY)
+      AND e.date_heure >= CURDATE() + INTERVAL 1 DAY
+      AND e.date_heure <  CURDATE() + INTERVAL 2 DAY
       AND r.inscription_id IS NULL
     ORDER BY e.date_heure ASC
 ";
