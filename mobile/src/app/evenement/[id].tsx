@@ -12,12 +12,13 @@
  */
 
 import React, { useCallback, useRef, useState } from 'react';
-import { Image, ImageBackground, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Photo } from '../../composants/Photo';
 import { actions, adresseServeur, api, ErreurApi, type EvenementDetail, type PhotoEvenement, type ReponsePhotosEvenement } from '../../api';
 import { Bouton } from '../../composants/Bouton';
 import { FORMATS_SPORT, ICONES_TYPE, LIBELLES_TYPE, SPORTS } from '../../catalogue';
@@ -289,7 +290,7 @@ export default function FicheEvenement() {
           <Feuille visible={!!photoOuverte && !signalementPhoto} onClose={() => setPhotoOuverte(null)}>
             {photoOuverte ? (
               <>
-                <Image source={{ uri: photoOuverte.url ?? undefined }} resizeMode="cover"
+                <Photo uri={photoOuverte.url}
                   style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: rayon.md, marginBottom: 16 }} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20 }}>
                   <Avatar photo={photoOuverte.auteur.photo_url} prenom={photoOuverte.auteur.prenom} taille={32} />
@@ -319,7 +320,8 @@ export default function FicheEvenement() {
       }
     >
       {photo ? (
-        <ImageBackground source={{ uri: photo }} accessibilityLabel={e.photos[0]?.legende ?? `Photo de ${e.etablissement.nom}`} style={arrondi}>
+        <View style={arrondi}>
+          <Photo uri={photo} accessibilityLabel={e.photos[0]?.legende ?? `Photo de ${e.etablissement.nom}`} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <LinearGradient
             colors={['rgba(17,17,22,0.94)', 'rgba(17,17,22,0.74)', 'rgba(17,17,22,0.34)', 'rgba(17,17,22,0.18)']}
             locations={[0, 0.32, 0.62, 1]}
@@ -327,7 +329,7 @@ export default function FicheEvenement() {
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           />
           {contenuHero}
-        </ImageBackground>
+        </View>
       ) : (
         <View style={arrondi}>
           <LinearGradient
@@ -389,7 +391,7 @@ export default function FicheEvenement() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
                 {photosData.photos.map((p) => (
                   <PressableAnime key={p.id} onPress={() => setPhotoOuverte(p)} accessibilityRole="button" accessibilityLabel={`Photo de ${p.auteur.prenom}`}>
-                    <Image source={{ uri: p.url ?? undefined }} style={{ height: 200, width: 150, borderRadius: rayon.md }} resizeMode="cover" />
+                    <Photo uri={p.url} style={{ height: 200, width: 150, borderRadius: rayon.md }} />
                     <View style={{ position: 'absolute', bottom: 8, left: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Avatar photo={p.auteur.photo_url} prenom={p.auteur.prenom} taille={22} />
                       <Text style={{ fontFamily: sans(700), fontSize: fs[2], color: fixe.craie, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{p.auteur.prenom}</Text>
@@ -416,8 +418,8 @@ export default function FicheEvenement() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
               {e.photos.map((p, i) => (
                 <View key={i}>
-                  <Image source={{ uri: p.url }} accessibilityLabel={p.legende ?? `Photo de ${e.etablissement.nom}`}
-                    style={{ height: 180, width: Math.min(280, width * 0.7), borderRadius: rayon.md }} resizeMode="cover" />
+                  <Photo uri={p.url} accessibilityLabel={p.legende ?? `Photo de ${e.etablissement.nom}`}
+                    style={{ height: 180, width: Math.min(280, width * 0.7), borderRadius: rayon.md }} />
                   {p.legende ? <T taille={fs[2]} couleur={c.gris} style={{ marginTop: 6, maxWidth: 280 }}>{p.legende}</T> : null}
                 </View>
               ))}
