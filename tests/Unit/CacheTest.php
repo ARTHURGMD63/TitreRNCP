@@ -100,6 +100,35 @@ final class CacheTest extends TestCase
         $this->assertSame(1, $appels);
     }
 
+    public function testUneValeurPerimeeEstServiePendantLeRecalculDunAutre(): void
+    {
+        // Valeur périmée (fraîcheur dépassée) mais encore dans sa grâce, et
+        // un autre processus tient le verrou : on sert l'ancienne valeur au
+        // lieu de relancer le calcul en parallèle.
+        cacheSet('ruee', [CACHE_MARQUE => 1, 'f' => time() - 5, 'v' => 'ancienne'], 60);
+        $this->assertTrue(cacheVerrouiller('ruee'));
+
+        $appels = 0;
+        $valeur = cacheRemember('ruee', 60, static function () use (&$appels): string {
+            $appels++;
+
+            return 'nouvelle';
+        });
+
+        $this->assertSame('ancienne', $valeur);
+        $this->assertSame(0, $appels);
+        cacheDeverrouiller('ruee');
+    }
+
+    public function testUneValeurPerimeeEstRecalculeeQuandLeVerrouEstLibre(): void
+    {
+        cacheSet('perime-libre', [CACHE_MARQUE => 1, 'f' => time() - 5, 'v' => 'ancienne'], 60);
+
+        $this->assertSame('nouvelle', cacheRemember('perime-libre', 60, static fn (): string => 'nouvelle'));
+        $this->assertTrue(cacheVerrouiller('perime-libre'), 'Le verrou doit être rendu après le calcul.');
+        cacheDeverrouiller('perime-libre');
+    }
+
     public function testOublierSupprimeLaCle(): void
     {
         cacheSet('a-oublier', 'valeur', 60);

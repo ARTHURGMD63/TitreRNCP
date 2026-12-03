@@ -203,18 +203,136 @@ function cacheOublier(string $cle): void
  */
 function cacheRemember(string $cle, int $ttl, callable $calcul): mixed
 {
-    $sentinelle = "\0absent\0";
-    /** @var mixed $valeur */
-    $valeur = cacheGet($cle, $sentinelle);
-    if ($valeur !== $sentinelle) {
-        return $valeur;
+    if ($ttl < 0) {
+        cacheOublier($cle);
+
+        return $calcul();
     }
 
-    /** @var T $valeur */
-    $valeur = $calcul();
-    cacheSet($cle, $valeur, $ttl);
+    /*
+     * Protection contre la ruée. Sans elle, à l'expiration d'une valeur
+     * chère (le classement agrège toutes les inscriptions), chaque requête
+     * qui arrive pendant le recalcul le relance aussi : des dizaines de
+     * processus refont la même agrégation au même instant.
+     *
+     * La valeur est donc gardée plus longtemps que sa fraîcheur (« grâce ») :
+     * une fois périmée, un seul processus prend le verrou et recalcule, les
+     * autres servent l'ancienne valeur pendant ce temps. Quand il n'y a
+     * encore aucune valeur, les autres attendent un court instant le
+     * résultat du premier.
+     */
+    $paquet = cacheRememberLire($cle);
+    if ($paquet !== null && $paquet['f'] >= time()) {
+        /** @var T */
+        return $paquet['v'];
+    }
+
+    $verrou = cacheVerrouiller($cle);
+    if (!$verrou) {
+        if ($paquet !== null) {
+            /** @var T */
+            return $paquet['v'];
+        }
+        // Rien à servir : attendre jusqu'à deux secondes le calcul en cours.
+        for ($i = 0; $i < 40; $i++) {
+            usleep(50_000);
+            $paquet = cacheRememberLire($cle);
+            if ($paquet !== null) {
+                /** @var T */
+                return $paquet['v'];
+            }
+        }
+        // Le premier calcul a échoué ou traîne : calculer soi-même.
+    }
+
+    try {
+        /** @var T $valeur */
+        $valeur = $calcul();
+        $grace  = $ttl === 0 ? 0 : $ttl + max(CACHE_GRACE_MIN, $ttl);
+        cacheSet($cle, [
+            CACHE_MARQUE => 1,
+            'f'          => $ttl === 0 ? PHP_INT_MAX : time() + $ttl,
+            'v'          => $valeur,
+        ], $grace);
+    } finally {
+        if ($verrou) {
+            cacheDeverrouiller($cle);
+        }
+    }
 
     return $valeur;
+}
+
+/** Marque des valeurs écrites par cacheRemember() (fraîcheur + valeur). */
+const CACHE_MARQUE = '__cr';
+
+/** Grâce minimale, en secondes, pendant laquelle une valeur périmée peut encore servir. */
+const CACHE_GRACE_MIN = 30;
+
+/** Durée de vie d'un verrou de recalcul : au-delà, il est tenu pour abandonné. */
+const CACHE_VERROU_TTL = 30;
+
+/**
+ * Le paquet écrit par cacheRemember(), ou null s'il est absent ou d'un
+ * ancien format (valeur brute d'avant la protection contre la ruée).
+ *
+ * @return array{f:int, v:mixed}|null
+ */
+function cacheRememberLire(string $cle): ?array
+{
+    $sentinelle = "\0absent\0";
+    /** @var mixed $paquet */
+    $paquet = cacheGet($cle, $sentinelle);
+    if (!is_array($paquet) || ($paquet[CACHE_MARQUE] ?? null) !== 1
+        || !array_key_exists('v', $paquet) || !is_int($paquet['f'] ?? null)) {
+        return null;
+    }
+
+    return ['f' => $paquet['f'], 'v' => $paquet['v']];
+}
+
+/**
+ * Prend le verrou de recalcul d'une clé, sans attendre. Vrai si ce
+ * processus l'a obtenu.
+ */
+function cacheVerrouiller(string $cle): bool
+{
+    if (cacheUtiliseApcu()) {
+        return apcu_add(cachePrefixe() . $cle . "\0verrou", 1, CACHE_VERROU_TTL);
+    }
+
+    $chemin = cacheChemin($cle . "\0verrou");
+    if ($chemin === null) {
+        return true;
+    }
+    // Un verrou laissé par un processus mort ne bloque pas indéfiniment.
+    $date = @filemtime($chemin);
+    if ($date !== false && $date < time() - CACHE_VERROU_TTL) {
+        @unlink($chemin);
+    }
+    // Le mode « x » crée le fichier ou échoue s'il existe : atomique.
+    $f = @fopen($chemin, 'x');
+    if ($f === false) {
+        return false;
+    }
+    fclose($f);
+
+    return true;
+}
+
+/** Rend le verrou de recalcul d'une clé. */
+function cacheDeverrouiller(string $cle): void
+{
+    if (cacheUtiliseApcu()) {
+        apcu_delete(cachePrefixe() . $cle . "\0verrou");
+
+        return;
+    }
+
+    $chemin = cacheChemin($cle . "\0verrou");
+    if ($chemin !== null) {
+        @unlink($chemin);
+    }
 }
 
 /**
