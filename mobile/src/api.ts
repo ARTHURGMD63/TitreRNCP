@@ -308,7 +308,8 @@ export type Evenement = {
   annule?: boolean;
   annule_motif?: string | null;
   en_cours: boolean;
-  amis: { prenoms: string[]; nb: number };
+  /** `personnes` : les trois premiers amis, avec photo (absent d'un serveur plus ancien). */
+  amis: { prenoms: string[]; nb: number; personnes?: { id: number; prenom: string; photo_url: string | null }[] };
   /** Les établissements qui co-organisent (absent d'un serveur d'avant la v39). */
   collaborateurs?: Collaborateur[];
 };

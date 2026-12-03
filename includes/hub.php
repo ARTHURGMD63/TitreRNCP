@@ -130,30 +130,40 @@ function hubEtablissementsSuivis(PDO $pdo, int $uid): array
  * Qui, parmi les personnes suivies, va à quelle soirée.
  *
  * Une seule requête groupée pour tout le fil : la même information par carte
- * aurait coûté une requête par événement affiché.
+ * aurait coûté une requête par événement affiché. Les amis déjà entrés
+ * (statut « checkin ») comptent aussi : ils y sont, justement.
  *
- * @return array<int,array{prenoms:list<string>,nb:int}>
+ * `personnes` porte les trois premiers (id, prénom, fichier photo) pour les
+ * avatars des cartes ; `prenoms` reste pour les clients plus anciens.
+ *
+ * @return array<int,array{prenoms:list<string>,nb:int,personnes:list<array{id:int,prenom:string,photo:?string}>}>
  */
 function hubAmisParEvenement(PDO $pdo, int $uid): array
 {
     $stmt = $pdo->prepare("
-        SELECT i.evenement_id,
-               GROUP_CONCAT(u.prenom ORDER BY i.created_at SEPARATOR ',') AS prenoms,
-               COUNT(*) AS nb
+        SELECT i.evenement_id, u.id, u.prenom, u.photo
           FROM follows_users fu
-          JOIN inscriptions i ON i.user_id = fu.followed_id AND i.statut = 'inscrit'
+          JOIN inscriptions i ON i.user_id = fu.followed_id AND i.statut IN ('inscrit', 'checkin')
           JOIN users u ON u.id = fu.followed_id
          WHERE fu.follower_id = ? AND fu.statut = 'accepted'
-         GROUP BY i.evenement_id
+         ORDER BY i.evenement_id, i.created_at
     ");
     $stmt->execute([$uid]);
 
     $par = [];
     foreach ($stmt->fetchAll() as $ligne) {
-        $par[(int) $ligne['evenement_id']] = [
-            'prenoms' => explode(',', (string) $ligne['prenoms']),
-            'nb'      => (int) $ligne['nb'],
-        ];
+        $id = (int) $ligne['evenement_id'];
+        $par[$id] ??= ['prenoms' => [], 'nb' => 0, 'personnes' => []];
+        $par[$id]['prenoms'][] = (string) $ligne['prenom'];
+        $par[$id]['nb']++;
+        if (count($par[$id]['personnes']) < 3) {
+            $photo = $ligne['photo'] ?? null;
+            $par[$id]['personnes'][] = [
+                'id'     => (int) $ligne['id'],
+                'prenom' => (string) $ligne['prenom'],
+                'photo'  => $photo !== null && $photo !== '' ? (string) $photo : null,
+            ];
+        }
     }
 
     return $par;
@@ -498,7 +508,7 @@ function hubAnnuaire(PDO $pdo, array $utilisateur, array $criteres): array
  *
  * @param array<string,mixed>                       $criteres      sortie de hubCriteres()
  * @param list<int>                                 $etabsSuivis   hubEtablissementsSuivis()
- * @param array<int,array{prenoms:list<string>,nb:int}> $amisParEvent hubAmisParEvenement()
+ * @param array<int,array{prenoms:list<string>,nb:int,personnes:list<array{id:int,prenom:string,photo:?string}>}> $amisParEvent hubAmisParEvenement()
  * @return array{evenements:list<array<string,mixed>>, reste:bool}
  */
 function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, array $amisParEvent): array

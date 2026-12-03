@@ -301,14 +301,23 @@ export function AvatarsEmpiles({ personnes, libres = 0, taille = 28, fond, maxLi
 }
 
 /** « Nathan et 3 potes y vont », si la donnée existe. */
-export function QuiYVa({ prenoms, nb, surAccent, fond }: { prenoms: string[]; nb: number; surAccent?: boolean; fond: string }) {
+export function QuiYVa({ prenoms, nb, surAccent, fond, personnes, taille = 20 }: {
+  prenoms: string[]; nb: number; surAccent?: boolean; fond: string;
+  /** Avec leur photo quand le serveur la donne ; sinon l'initiale. */
+  personnes?: { id: number; prenom: string; photo_url: string | null }[];
+  taille?: number;
+}) {
   const { c } = useTheme();
   if (!nb || !prenoms.length) return null;
   const autres = nb - 1;
   const encre = surAccent ? '#FFFFFF' : c.noir;
+  const visages = personnes?.length
+    ? personnes.slice(0, 3).map((p) => ({ cle: String(p.id), prenom: p.prenom, photo: p.photo_url }))
+    : prenoms.slice(0, 3).map((p, i) => ({ cle: `${p}${i}`, prenom: p }));
+  const phrase = `${prenoms[0]}${autres > 0 ? ` et ${autres} pote${autres > 1 ? 's' : ''} y vont` : ' y va'}`;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <AvatarsEmpiles personnes={prenoms.slice(0, 3).map((p, i) => ({ cle: `${p}${i}`, prenom: p }))} fond={fond} taille={20} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={phrase}>
+      <AvatarsEmpiles personnes={visages} fond={fond} taille={taille} />
       <T taille={fs[3]} couleur={encre} style={{ flex: 1 }} numberOfLines={1}>
         <T taille={fs[3]} poids={700} couleur={encre}>{prenoms[0]}</T>
         {autres > 0 ? ` et ${autres} pote${autres > 1 ? 's' : ''} y vont` : ' y va'}

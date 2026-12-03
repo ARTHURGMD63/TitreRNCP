@@ -57,7 +57,7 @@ $collaborations = collaborationsDe($pdo, array_map(static fn (array $e): int => 
  * comme celui de Swift. Tout est donc converti explicitement.
  *
  * @param array<string,mixed> $e
- * @param array<int,array{prenoms:list<string>,nb:int}> $amis tel que le rend
+ * @param array<int,array{prenoms:list<string>,nb:int,personnes?:list<array{id:int,prenom:string,photo:?string}>}> $amis tel que le rend
  *        hubAmisParEvenement() : les prenoms deja agreges, et leur nombre.
  * @return array<string,mixed>
  * @param list<int> $etabsSuivis
@@ -138,6 +138,12 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
         'amis' => [
             'prenoms' => array_values($amis[$id]['prenoms'] ?? []),
             'nb'      => (int) ($amis[$id]['nb'] ?? 0),
+            // Les trois premiers, avec leur photo : les avatars de la carte.
+            'personnes' => array_map(static fn (array $p): array => [
+                'id'        => $p['id'],
+                'prenom'    => $p['prenom'],
+                'photo_url' => apiPhotoUrl($p['photo']),
+            ], $amis[$id]['personnes'] ?? []),
         ],
     ];
 }

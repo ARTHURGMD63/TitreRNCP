@@ -348,7 +348,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
           </View>
         </View>
 
-        {amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} fond={c.blanc} /> : null}
+        {amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} personnes={ev.amis.personnes} fond={c.blanc} /> : null}
 
         {rare ? (
           <View style={{ gap: 6 }} accessible accessibilityLabel={`Plus que ${restantes} places`}>
