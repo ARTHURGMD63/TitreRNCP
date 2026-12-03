@@ -112,7 +112,13 @@ function journalAlerterAdmins(PDO $pdo, string $source, string $message): void
         require_once __DIR__ . '/push.php';
         $admins = $pdo->query("SELECT id FROM users WHERE type = 'admin'")->fetchAll(PDO::FETCH_COLUMN);
         $titre  = $source === 'app' ? 'Nouveau plantage de l’application' : 'Nouvelle erreur serveur';
-        $corps  = mb_substr(journalMasquer($message), 0, 180);
+        // Le message d'un plantage d'application vient d'un point d'entrée
+        // anonyme : le recopier laissait n'importe qui écrire la notification
+        // reçue par les administrateurs (hameçonnage, audit ENT-3). Le texte
+        // est fixe, le détail se lit dans le journal.
+        $corps  = $source === 'app'
+            ? 'Un plantage inédit est à lire dans le journal des erreurs.'
+            : mb_substr(journalMasquer($message), 0, 180);
         foreach ($admins as $id) {
             pushNotifier($pdo, (int) $id, 'compte', 'erreur:' . sha1($source . $message), $titre, $corps, ['url' => '/erreurs']);
         }

@@ -115,7 +115,9 @@ export function Bouton({
       ) : iconeAffichee ? (
         <Icone nom={iconeAffichee} taille={16} couleur={encre} trait={fait ? 2.5 : undefined} />
       ) : null}
-      <Text numberOfLines={1} style={[{ fontFamily: sans(700), fontSize: taillePolice, color: encre }, styleTexte]}>
+      {/* Grande police système : le libellé passe sur deux lignes au lieu
+          d'être coupé, et sa taille reste plafonnée. */}
+      <Text numberOfLines={2} maxFontSizeMultiplier={1.4} style={[{ fontFamily: sans(700), fontSize: taillePolice, color: encre, flexShrink: 1, textAlign: 'center' }, styleTexte]}>
         {libelle}
       </Text>
     </PressableAnime>

@@ -53,8 +53,13 @@ $stmt = $pdo->prepare(
     "SELECT u.id, u.prenom, u.nom, u.ecole, u.promo, u.photo, i.checkin_le
        FROM inscriptions i JOIN users u ON u.id = i.user_id
       WHERE i.evenement_id = ? AND i.statut = 'checkin'
-      ORDER BY i.checkin_le DESC"
+      ORDER BY i.checkin_le DESC
+      LIMIT 200"
 );
+// LIMIT 200 : les 200 dernières entrées. Le compte exact est dans
+// `compteurs.checkin` ; la liste complète des inscrits (plus bas) reste
+// entière, bornée par la jauge de l'événement : c'est elle que l'accueil
+// parcourt pour cocher les présents et elle donne le « 12/40 » du scanner.
 $stmt->execute([$eventId]);
 $checkins = array_map(
     static fn (array $r): array => [

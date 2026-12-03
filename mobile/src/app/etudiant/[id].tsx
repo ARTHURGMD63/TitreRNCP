@@ -83,16 +83,25 @@ export default function ProfilEtudiant() {
   const [details, setDetails] = useState('');
   const [envoi, setEnvoi] = useState(false);
 
+  const [rafraichit, setRafraichit] = useState(false);
+  const dejaCharge = useRef(false);
+
   const charger = useCallback(async () => {
     try {
       setErreur(null);
       const r = (await api.etudiant(jeton, Number(id))).etudiant;
       setU(r);
       setBloque(r.je_bloque);
+      dejaCharge.current = true;
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Étudiant introuvable.');
+      const message = e instanceof Error ? e.message : 'Étudiant introuvable.';
+      // Déjà affiché : le profil reste, l'échec est dit par un toast.
+      if (dejaCharge.current) toast(message, 'error');
+      else setErreur(message);
+    } finally {
+      setRafraichit(false);
     }
-  }, [jeton, id]);
+  }, [jeton, id, toast]);
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
@@ -108,8 +117,12 @@ export default function ProfilEtudiant() {
     try {
       const rep = await actions.moderation(jeton, { action: bloque ? 'unblock' : 'block', target_id: u.id });
       toast(rep.message || 'Erreur');
-      if (!bloque) retourDiffere.current = setTimeout(() => router.navigate('/personnes'), 700);
-      else setBloque(false);
+      // Bloqué : le bouton passe aussitôt à « Débloquer », un second appui
+      // pendant les 700 ms avant le retour ne renvoie plus l'action.
+      if (!bloque) {
+        setBloque(true);
+        retourDiffere.current = setTimeout(() => router.navigate('/personnes'), 700);
+      } else setBloque(false);
     } catch (e) {
       toast(e instanceof ErreurApi ? e.message : 'Erreur réseau', 'error');
     } finally {
@@ -148,6 +161,8 @@ export default function ProfilEtudiant() {
   return (
     <Ecran
       avecBarre={false}
+      rafraichit={rafraichit}
+      onRafraichir={() => { setRafraichit(true); void charger(); }}
       horsDefilement={
         <Feuille visible={signalement} onClose={() => setSignalement(false)}>
           <Display taille={fs[6]} interligne={lh.tight} style={{ marginBottom: 6, letterSpacing: lsEm.tight * fs[7] }}>Signaler ce profil</Display>
@@ -170,7 +185,7 @@ export default function ProfilEtudiant() {
 
         <View style={{ marginTop: 16, marginBottom: 20 }}>
           <TitreEcran lignes={[u.prenom, u.nom]} accent={c.noir} interligne={lh.display} />
-          <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 8 }}>{u.ecole ?? ''} · Promo {u.promo ?? ''}</T>
+          <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 8 }}>{[u.ecole, u.promo ? `Promo ${u.promo}` : null].filter(Boolean).join(' · ')}</T>
 
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
             {[{ n: u.nb_abonnes, l: 'Abonnés' }, { n: u.nb_abonnements, l: 'Abonnements' }].map((x) => (

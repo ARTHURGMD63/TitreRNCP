@@ -23,12 +23,12 @@ final class GamificationDbTest extends TestCase
 
         $this->pdo->exec("
             CREATE TABLE users (id INTEGER PRIMARY KEY, prenom TEXT);
-            CREATE TABLE inscriptions (id INTEGER PRIMARY KEY, user_id INTEGER, statut TEXT);
+            CREATE TABLE inscriptions (id INTEGER PRIMARY KEY, user_id INTEGER, evenement_id INTEGER, statut TEXT);
             CREATE TABLE squads (id INTEGER PRIMARY KEY, date_heure TEXT);
             CREATE TABLE squad_membres (id INTEGER PRIMARY KEY, squad_id INTEGER, user_id INTEGER);
             CREATE TABLE follows_users (id INTEGER PRIMARY KEY, follower_id INTEGER, followed_id INTEGER, statut TEXT NOT NULL DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE avis (id INTEGER PRIMARY KEY, user_id INTEGER, evenement_id INTEGER, note INTEGER);
-            CREATE TABLE economies (id INTEGER PRIMARY KEY, user_id INTEGER, montant REAL);
+            CREATE TABLE economies (id INTEGER PRIMARY KEY, user_id INTEGER, evenement_id INTEGER, montant REAL);
             CREATE TABLE badges (code TEXT PRIMARY KEY, nom TEXT);
             CREATE TABLE user_badges (user_id INTEGER, badge_code TEXT, unlocked_at TEXT, PRIMARY KEY(user_id, badge_code));
         ");
@@ -90,6 +90,20 @@ final class GamificationDbTest extends TestCase
         $this->pdo->exec("INSERT INTO inscriptions (user_id, statut) VALUES (1, 'inscrit'), (1, 'inscrit')");
         $this->assertSame(0, getUserStats($this->pdo, 1)['events']);
         $this->assertNotContains('first_event', checkBadges($this->pdo, 1));
+    }
+
+    public function testUneEconomieNeCompteQuApresLeCheckin(): void
+    {
+        // Audit MET-8 : s'inscrire à une soirée à forte remise puis annuler ne
+        // donne plus le badge « saver ».
+        $this->pdo->exec("INSERT INTO inscriptions (user_id, evenement_id, statut) VALUES (1, 7, 'inscrit')");
+        $this->pdo->exec('INSERT INTO economies (user_id, evenement_id, montant) VALUES (1, 7, 60)');
+        $this->assertSame(0.0, getUserStats($this->pdo, 1)['economies']);
+        $this->assertNotContains('saver_50', checkBadges($this->pdo, 1));
+
+        $this->pdo->exec("UPDATE inscriptions SET statut = 'checkin' WHERE user_id = 1 AND evenement_id = 7");
+        $this->assertSame(60.0, getUserStats($this->pdo, 1)['economies']);
+        $this->assertContains('saver_50', checkBadges($this->pdo, 1));
     }
 
     public function testLesSquadsNeComptentQuePassesAvecDeuxMembresEtPlafonnesParJour(): void

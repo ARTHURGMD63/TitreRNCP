@@ -16,6 +16,7 @@
  */
 
 require_once __DIR__ . '/places.php';
+require_once __DIR__ . '/config.php';
 
 /** Le catalogue des catégories : la colonne ENUM de la migration v29, dans le même ordre. */
 const CULTURE_CATEGORIES = [
@@ -49,6 +50,19 @@ function cultureSqlFin(string $alias = 'c'): string
 }
 
 /**
+ * Un lien qu'on peut ouvrir depuis l'application : une adresse web http(s)
+ * bien formée, jamais « javascript: », « intent: » ni un schéma d'application.
+ */
+function cultureLienSur(string $lien): bool
+{
+    // Pas FILTER_VALIDATE_URL : il refuse les adresses accentuées
+    // (https://www.théâtre-x.fr/saison), légitimes. Un hôte non vide sans
+    // espace, ni caractère de contrôle, ni identifiants « user@ ».
+    return preg_match('#^https?://[^\s/?\#@\\\\]+(?:[/?\#]\S*)?$#iu', $lien) === 1
+        && preg_match('/[\x00-\x1F\x7F]/', $lien) === 0;
+}
+
+/**
  * Traduit les paramètres d'URL en critères validés.
  *
  * Une catégorie inconnue ne filtre rien plutôt que de rendre une liste vide
@@ -63,7 +77,7 @@ function cultureCriteres(array $get): array
 
     return [
         'categorie' => isset(CULTURE_CATEGORIES[$categorie]) ? $categorie : '',
-        'page'      => max(1, (int) ($get['pe'] ?? 1)),
+        'page'      => numeroPage($get['pe'] ?? 1, 100),
     ];
 }
 
@@ -121,7 +135,7 @@ function cultureValiderSaisie(array $d): array
     }
     // Un lien qu'on ouvre depuis l'application : http(s) seulement, pour
     // qu'aucun « javascript: » ni schéma d'application ne s'y glisse.
-    if ($lien !== '' && !preg_match('#^https?://#i', $lien)) {
+    if ($lien !== '' && !cultureLienSur($lien)) {
         $erreurs[] = 'Le lien doit commencer par https://.';
     }
 
@@ -288,7 +302,9 @@ function cultureFormater(array $c, ?array $amis = null): array
         ],
         'prix'         => $prix,
         'is_gratuit'   => $prix <= 0,
-        'lien'         => $c['lien'] !== null && $c['lien'] !== '' ? (string) $c['lien'] : null,
+        // Revérifié à la sortie : une ligne écrite avant le contrôle ne doit
+        // pas faire ouvrir un autre schéma par l'application (audit MOB-5).
+        'lien'         => $c['lien'] !== null && cultureLienSur((string) $c['lien']) ? (string) $c['lien'] : null,
         'mis_en_avant' => (bool) $c['mis_en_avant'],
         'en_cours'     => (bool) ($c['en_cours_calc'] ?? false),
         'deja_inscrit' => (bool) ($c['deja_inscrit'] ?? false),

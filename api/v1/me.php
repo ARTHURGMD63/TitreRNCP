@@ -8,6 +8,7 @@
  */
 
 require_once __DIR__ . '/_socle.php';
+require_once __DIR__ . '/../../includes/sports.php';
 
 apiExigerMethode('GET');
 
@@ -17,5 +18,7 @@ $u = apiUtilisateur($pdo);
 $stmt = $pdo->prepare('SELECT telephone FROM users WHERE id = ?');
 $stmt->execute([(int) $u['id']]);
 $u['telephone'] = $stmt->fetchColumn() ?: null;
+// Association vérifiée (v45) : l'application n'offre le squad « pour tous » qu'à elle.
+$u['association_verifiee'] = associationVerifiee($pdo, (int) $u['id']);
 
 apiReponse(['success' => true, 'utilisateur' => apiProfil($u)]);

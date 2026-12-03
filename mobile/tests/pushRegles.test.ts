@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { routeSure } from '../src/pushRegles.ts';
 
 test('une page prévue s’ouvre', () => {
-  for (const url of ['/notifications', '/abonnement', '/wallet', '/evenement/12', '/culture/3', '/creneau/7', '/etudiant/42']) {
+  for (const url of ['/notifications', '/abonnement', '/wallet', '/evenement/12', '/culture/3', '/creneau/7', '/etudiant/42', '/erreurs']) {
     assert.equal(routeSure(url), url);
   }
 });

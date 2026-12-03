@@ -23,7 +23,7 @@ import { Feuille } from './Feuille';
 import { Icone } from './Icone';
 import { T } from './Texte';
 import { useToast } from './Toast';
-import { fs, hauteurBouton, rayon, sans } from '../theme';
+import { fixe, fs, hauteurBouton, rayon, sans } from '../theme';
 import { useTheme } from '../useTheme';
 
 export type FiltreDistance = { lat: number; lng: number; rayon: number };
@@ -196,7 +196,7 @@ export function FiltresSport<K extends string>({ visible, onClose, niveaux, nive
         accessibilityRole="button"
         style={{ minHeight: hauteurBouton.plein, borderRadius: rayon.md, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Text style={{ fontFamily: sans(700), fontSize: fs[5] + 1, color: '#FFFFFF' }}>{actifs ? `Appliquer · ${actifs}` : 'Appliquer'}</Text>
+        <Text style={{ fontFamily: sans(700), fontSize: fs[5] + 1, color: fixe.blanc }}>{actifs ? `Appliquer · ${actifs}` : 'Appliquer'}</Text>
       </PressableAnime>
     </Feuille>
   );

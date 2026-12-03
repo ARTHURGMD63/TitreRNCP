@@ -30,6 +30,7 @@
 
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/log.php';
+require_once __DIR__ . '/totp.php';
 
 /** Durée de vie d'un jeton, prolongée à chaque usage. */
 const API_JETON_JOURS = 30;
@@ -213,6 +214,13 @@ function apiUtilisateur(PDO $pdo): array
         apiErreur('Session expirée, reconnecte-toi', 401, 'jeton_invalide');
     }
 
+    // Un jeton d'administrateur ouvert avant que la double authentification
+    // devienne obligatoire (ou après son retrait) ne vaut plus rien : sa
+    // durée glisse à chaque usage, il aurait survécu indéfiniment (audit MET-2).
+    if (totpManquant($pdo, $ligne)) {
+        apiErreur(TOTP_MESSAGE_OBLIGATOIRE, 401, 'jeton_invalide');
+    }
+
     // Prolongation et horodatage, au plus une fois par heure. Écrire à chaque
     // appel transformerait toute lecture d'API en écriture — et le sondage du
     // direct, qui passe par ici, tape plusieurs fois par minute et par
@@ -346,8 +354,18 @@ function apiSessionDepuisJeton(): bool
     $stmt->execute([apiEmpreinte($jeton), date('Y-m-d H:i:s')]);
     $u = $stmt->fetch();
 
-    if (!$u) {
+    // Même règle que apiUtilisateur() : pas de session administrateur sans
+    // double authentification (audit MET-2).
+    if (!$u || totpManquant($pdo, $u)) {
         return false;
+    }
+
+    // Un jeton d'administrateur n'a pu être délivré qu'après le code TOTP
+    // (api/v1/login.php), et l'activation de la 2FA révoque les plus anciens
+    // (outils/activer_2fa.php) : il porte donc la marque exigée par
+    // requireAdmin() et sessionAdminValide().
+    if ($u['type'] === 'admin') {
+        $_SESSION['deux_facteurs'] = true;
     }
 
     $_SESSION['user_id']     = (int) $u['id'];
@@ -407,6 +425,9 @@ function apiProfil(array $u): array
     ] + (array_key_exists('telephone', $u)
         // Seulement quand la requête l'a lu : son propre compte (v43).
         ? ['telephone' => $u['telephone'] !== null && $u['telephone'] !== '' ? (string) $u['telephone'] : null]
+        : []) + (array_key_exists('association_verifiee', $u)
+        // Idem : lu par me.php seulement (v45).
+        ? ['association_verifiee' => (bool) $u['association_verifiee']]
         : []);
 }
 

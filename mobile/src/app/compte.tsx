@@ -55,6 +55,7 @@ export default function MonCompte() {
 
   // Premier temps : un code part vers la nouvelle adresse.
   async function demanderCodeEmail() {
+    if (enCoursEmail) return; // « OK » du clavier pendant l'envoi
     setSuccesEmail(null);
     const adresse = email.trim();
     if (!adresse || !adresse.includes('@')) {
@@ -81,6 +82,7 @@ export default function MonCompte() {
 
   // Second temps : le code reçu à la nouvelle adresse change celle du compte.
   async function confirmerEmail() {
+    if (enCoursEmail) return; // « OK » du clavier pendant l'envoi
     if (!codeEmail.trim()) {
       setErreurEmail('Saisis le code reçu par e-mail.');
       return;
@@ -108,6 +110,7 @@ export default function MonCompte() {
   }
 
   async function changerMotDePasse() {
+    if (enCoursMdp) return; // « OK » du clavier pendant l'envoi
     setSuccesMdp(null);
     if (!actuel) {
       setErreurMdp('Saisis ton mot de passe actuel.');

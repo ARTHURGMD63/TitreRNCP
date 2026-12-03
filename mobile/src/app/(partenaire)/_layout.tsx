@@ -8,9 +8,11 @@
  * (evenement-form, sans id), sans passer par l'onglet Événements.
  *
  * L'onglet Terrains n'apparaît que pour un club (etablissements.type =
- * 'club', v28) : le type est lu une fois, au montage, depuis le profil de
- * l'établissement. La route existe pour tous ; un bar qui l'atteindrait par
- * un lien recevrait le refus « pas_un_club » du serveur.
+ * 'club', v28) : le type est lu au montage depuis le profil de
+ * l'établissement, puis suivi : quand l'écran Moi le recharge ou enregistre
+ * un autre type (bar devenu club), il l'annonce (reglesPro.ts) et la barre
+ * change sans redémarrer l'application. La route existe pour tous ; un bar
+ * qui l'atteindrait par un lien recevrait le refus « pas_un_club » du serveur.
  *
  * Tant que le type n'est pas connu, aucun onglet n'est deviné : un club qui
  * recevait la barre d'un bar (profil en échec, erreur avalée) ne voyait pas
@@ -24,7 +26,9 @@ import { router, Tabs } from 'expo-router';
 import { api, ErreurApi } from '../../api';
 import { BarreOnglets, type OngletBarre } from '../../composants/BarreOnglets';
 import { Chargement, Ecran, Erreur } from '../../composants/Ecran';
-import { useJeton } from '../../session';
+import { Bouton } from '../../composants/Bouton';
+import { ecouterTypeEtablissement, estUnClub } from '../../reglesPro';
+import { useJeton, useSession } from '../../session';
 import { useTheme } from '../../useTheme';
 
 const ONGLETS: OngletBarre[] = [
@@ -52,6 +56,7 @@ const PARENT: Record<string, string> = {
 export default function OngletsPartenaire() {
   const { c } = useTheme();
   const jeton = useJeton();
+  const { deconnexion } = useSession();
   /** null : pas encore connu. */
   const [estClub, setEstClub] = useState<boolean | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -61,15 +66,25 @@ export default function OngletsPartenaire() {
   useEffect(() => {
     let actif = true;
     api.partenaireProfil(jeton)
-      .then((r) => { if (actif) setEstClub(r.etablissement.type === 'club'); })
+      .then((r) => { if (actif) setEstClub(estUnClub(r.etablissement.type)); })
       .catch((e) => { if (actif) setErreur(e instanceof ErreurApi ? e.message : 'Chargement impossible.'); });
     return () => { actif = false; };
   }, [jeton, essai]);
 
+  // Le type changé depuis l'écran Moi : les onglets suivent.
+  useEffect(() => ecouterTypeEtablissement((type) => setEstClub(estUnClub(type))), []);
+
   if (estClub === null) {
     return (
       <Ecran avecBarre={false}>
-        {erreur ? <Erreur message={erreur} onReessayer={reessayer} /> : <Chargement />}
+        {erreur ? (
+          <>
+            <Erreur message={erreur} onReessayer={reessayer} />
+            {/* Sans établissement (404 permanent), « Réessayer » tournait en
+                rond et aucun onglet n'offrait de sortie. */}
+            <Bouton libelle="Se déconnecter" variante="texte" onPress={() => void deconnexion()} style={{ alignSelf: 'center' }} />
+          </>
+        ) : <Chargement />}
       </Ecran>
     );
   }

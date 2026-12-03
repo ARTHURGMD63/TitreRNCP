@@ -136,7 +136,7 @@ final class ApiProtectionTest extends TestCase
             $source = (string) file_get_contents($chemin);
 
             $this->assertMatchesRegularExpression(
-                '/\$_SESSION\[.user_(id|type).\]|requireLogin\(\)|requirePartner\(\)|requireStudent\(\)|sessionLectureSeule\(\)/',
+                '/\$_SESSION\[.user_(id|type).\]|requireLogin\(\)|requirePartner\(\)|requireStudent\(\)|sessionLectureSeule\(\)|sessionAdminValide\(\)/',
                 $source,
                 basename($chemin) . " ne vérifie l'identité de personne."
             );

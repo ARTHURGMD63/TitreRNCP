@@ -20,6 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['traiter'])) {
         "UPDATE user_reports SET statut='traite', traite_par=?, traite_le=NOW()
           WHERE id=? AND statut='nouveau'"
     )->execute([$moi['id'], (int) $_POST['traiter']]);
+    require_once __DIR__ . '/../includes/journal_admin.php';
+    journalAdmin($pdo, (int) $moi['id'], 'signalement_traiter', 'signalement', (int) $_POST['traiter']);
     header('Location: ' . baseUrl('/admin/moderation.php'));
     exit;
 }

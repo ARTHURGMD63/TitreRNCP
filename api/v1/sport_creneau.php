@@ -21,6 +21,7 @@
 
 require_once __DIR__ . '/_socle.php';
 require_once __DIR__ . '/../../includes/creneaux.php';
+require_once __DIR__ . '/../../includes/social.php';
 
 $u   = apiEtudiant($pdo);
 $uid = (int) $u['id'];
@@ -131,7 +132,10 @@ try {
 
         // Un compte ne tient pas plus de SPORT_RESERVATIONS_MAX terrains à
         // venir : sans plafond, une boucle de requêtes bloquait tous les
-        // terrains de tous les clubs. Compté sous le verrou du créneau.
+        // terrains de tous les clubs. Le verrou du créneau ne sérialise pas
+        // deux réservations de créneaux différents : on verrouille aussi le
+        // compte, comme api/inscrire.php (audit IDOR-4).
+        $pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$uid]);
         $stmt = $pdo->prepare(
             "SELECT COUNT(*) FROM creneaux WHERE organisateur_id = ? AND statut = 'reserve' AND debut > ?"
         );
@@ -165,6 +169,13 @@ try {
             if (count($valides) !== count($amis)) {
                 refuser($pdo, 'Tu ne peux ajouter que des personnes que tu suis.', 422, 'ami_invalide');
             }
+            // Ni deux amis bloqués l'un par l'autre dans la même partie
+            // (audit IDOR-3), sans dire lesquels.
+            foreach ($amis as $ami) {
+                if (blocageAvecUnMembre($pdo, $ami, $amis)) {
+                    refuser($pdo, 'Ces personnes ne peuvent pas être ajoutées ensemble : retires-en une.', 422, 'ami_invalide');
+                }
+            }
         }
 
         // « Ouverte » est l'intention de l'organisateur, pas un état de
@@ -190,6 +201,11 @@ try {
         }
         if (count($joueurs) >= $places) {
             refuser($pdo, 'La partie est complète.', 409, 'complet');
+        }
+        // Un blocage avec l'un des joueurs ferme la partie, comme avec
+        // l'organisateur, sans dire lequel (audit IDOR-3).
+        if (blocageAvecUnMembre($pdo, $uid, $joueurs)) {
+            refuser($pdo, 'Cette partie n’est pas ouverte.', 409, 'fermee');
         }
         $pdo->prepare('INSERT INTO creneau_joueurs (creneau_id, user_id, invite_par) VALUES (?, ?, NULL)')
             ->execute([$id, $uid]);

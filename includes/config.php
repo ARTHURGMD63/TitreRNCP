@@ -151,3 +151,29 @@ function urlPublique(string $chemin = ''): string
 
     return $base . $chemin;
 }
+
+/**
+ * Numéro de page lu dans l'URL, borné à [1, $max].
+ *
+ * Sans borne haute, `?p=99999999999999999999` saturait l'entier : le LIMIT ou
+ * l'OFFSET calculé débordait et la requête tombait en erreur 500, ou
+ * demandait des milliers de lignes d'un coup (audit ENT-4).
+ */
+function numeroPage(mixed $brut, int $max = 500): int
+{
+    if (!is_scalar($brut) || !preg_match('/^\d{1,6}$/', trim((string) $brut))) {
+        return 1;
+    }
+    return max(1, min($max, (int) $brut));
+}
+
+/**
+ * Valeur texte d'un champ de requête, ou '' si le client a envoyé autre chose.
+ *
+ * `email[]=x` fait de $_POST['email'] un tableau : trim() levait alors une
+ * TypeError, d'où une erreur 500 et une trace à chaque essai (audit ENT-5).
+ */
+function champTexte(mixed $valeur): string
+{
+    return is_scalar($valeur) ? (string) $valeur : '';
+}

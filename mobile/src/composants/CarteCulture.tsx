@@ -103,7 +103,7 @@ export function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementC
   const inscrit = etat === 'inscrit';
   const ouvrir = () => router.push({ pathname: '/culture/[id]', params: { id: String(ev.id) } });
 
-  const encre = accent ? '#FFFFFF' : c.noir;
+  const encre = accent ? fixe.blanc : c.noir;
   const secondaire = accent ? violet.surAccent2 : c.gris;
   const voile = fixe.voileAccent;
 
@@ -112,15 +112,15 @@ export function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementC
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, flexWrap: 'wrap' }}>
           {ev.en_cours ? <PastilleEnCours petite quoi="Événement" surAccent={accent} /> : <PastilleAVenir petite quoi="Événement" surAccent={accent} />}
-          {ev.mis_en_avant ? <Pastille petite libelle="À la une" icone="etoile-fine" fond={accent ? voile : violet.doux} encre={accent ? '#FFFFFF' : violet.texteDoux} /> : null}
+          {ev.mis_en_avant ? <Pastille petite libelle="À la une" icone="etoile-fine" fond={accent ? voile : violet.doux} encre={accent ? fixe.blanc : violet.texteDoux} /> : null}
         </View>
-        <Pastille petite libelle={libellePrix(ev.prix)} fond={accent ? '#FFFFFF' : c.noir} encre={accent ? '#111116' : c.surEncre} />
+        <Pastille petite libelle={libellePrix(ev.prix)} fond={accent ? fixe.blanc : c.noir} encre={accent ? fixe.basalte : c.surEncre} />
       </View>
 
       {/* Même tête que la carte des soirées : carré de catégorie, surtitre, titre. */}
       <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityHint="Ouvre la fiche de l'événement" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 2 }}>
         <View style={accent ? { borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)' } : null}>
-          <CarreIcone icone={ICONES_CULTURE[ev.categorie] ?? 'musee'} fond={couleursCategorie[ev.categorie] ?? COULEUR_CULTURE_REPLI} encre="#FFFFFF" taille={CARRE_CATEGORIE} />
+          <CarreIcone icone={ICONES_CULTURE[ev.categorie] ?? 'musee'} fond={couleursCategorie[ev.categorie] ?? COULEUR_CULTURE_REPLI} encre={fixe.blanc} taille={CARRE_CATEGORIE} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
           <Text numberOfLines={1} style={{ fontFamily: sans(600), fontSize: fs[1], letterSpacing: 0.06 * fs[1], textTransform: 'uppercase', color: secondaire }}>{etiquetteCulture(ev)}</Text>
@@ -128,7 +128,7 @@ export function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementC
         </View>
       </Pressable>
 
-      <Pressable onPress={ouvrir} style={{ gap: 3 }}>
+      <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityHint="Ouvre la fiche de l'événement" style={{ gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icone nom="musee" taille={14} couleur={encre} />
           <T numberOfLines={1} taille={fs[3]} poids={600} couleur={encre} style={{ flexShrink: 1 }}>{ev.organisateur}</T>

@@ -17,7 +17,7 @@ header('Content-Type: application/json');
 // Voir protegerEcritureApi() dans includes/security.php.
 protegerEcritureApi();
 
-if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'admin') {
+if (!sessionAdminValide()) {
     echo json_encode(['success' => false, 'message' => 'Non autorisé']);
     exit;
 }
@@ -62,6 +62,9 @@ try {
     } else {
         compteNettoyerApresPartenaire($pdo, compteSupprimerPartenaire($pdo, $cibleId));
     }
+    // Le type seul : le compte n'existe plus, aucune donnée personnelle ici.
+    require_once __DIR__ . '/../includes/journal_admin.php';
+    journalAdmin($pdo, (int) $_SESSION['user_id'], 'compte_supprimer', 'utilisateur', $cibleId, ['type' => (string) $cible['type']]);
     echo json_encode(['success' => true, 'message' => 'Compte supprimé']);
 } catch (Throwable $e) {
     logErreur('Suppression de compte impossible', $e, ['cible' => $cibleId, 'admin' => $_SESSION['user_id']]);

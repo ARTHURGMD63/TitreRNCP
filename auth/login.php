@@ -59,6 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_array($enAttente) && isset($_POS
         unset($_SESSION['totp_attente']);
 
         if ($user && $user['type'] === 'admin') {
+            // Exigé par requireAdmin() : seule une session ouverte après le
+            // code porte cette marque.
+            $_SESSION['deux_facteurs'] = true;
             ouvrirSessionWeb($user);
         }
         $etapeCode = false;
@@ -96,7 +99,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_array($enAttente) && isset($_POS
                 exit;
             }
 
-            if ($user['type'] === 'admin' && totpActif($pdo, (int) $user['id'])) {
+            if (totpManquant($pdo, $user)) {
+                // Double authentification obligatoire (audit MET-2).
+                $erreur = TOTP_MESSAGE_OBLIGATOIRE;
+            } elseif ($user['type'] === 'admin') {
                 $_SESSION['totp_attente'] = ['id' => (int) $user['id'], 'a' => time()];
                 $etapeCode = true;
             } else {

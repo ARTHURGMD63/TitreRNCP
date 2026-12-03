@@ -7,7 +7,7 @@
  * ne doit pas empêcher d'afficher le reste.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
@@ -15,6 +15,7 @@ import { api, ErreurApi, type InvitationCollaboration } from '../api';
 import { LIBELLES_TYPE } from '../catalogue';
 import { confirmer } from '../confirmer';
 import { dateFr } from '../format';
+import { questionRefusCollaboration } from '../reglesPro';
 import { useJeton } from '../session';
 import { fs, rayon } from '../theme';
 import { useTheme } from '../useTheme';
@@ -32,18 +33,28 @@ export function InvitationsCollaboration() {
   const [invitations, setInvitations] = useState<InvitationCollaboration[]>([]);
   const [enCours, setEnCours] = useState<number | null>(null);
 
+  // Combien d'invitations l'écran montre (écrit seulement dans `charger`).
+  const affichees = useRef(0);
+
+  // Un rechargement raté garde la liste affichée et le dit : avant, les
+  // invitations disparaissaient sans un mot (Q11). Rien au premier chargement
+  // raté (serveur d'avant la v39) : la carte ne s'affiche simplement pas.
   const charger = useCallback(async () => {
     try {
-      setInvitations((await api.partenaireInvitationsCollaboration(jeton)).invitations);
-    } catch {
-      setInvitations([]);
+      const liste = (await api.partenaireInvitationsCollaboration(jeton)).invitations;
+      affichees.current = liste.length;
+      setInvitations(liste);
+    } catch (e) {
+      if (affichees.current > 0) toast(e instanceof ErreurApi ? e.message : 'Invitations non mises à jour : réseau indisponible.', 'error');
     }
-  }, [jeton]);
+  }, [jeton, toast]);
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
   async function repondre(inv: InvitationCollaboration, action: 'accepter' | 'refuser' | 'quitter') {
     if (action === 'quitter' && !(await confirmer(`Ne plus co-organiser « ${inv.evenement.titre} » ? Ton nom disparaîtra de l'événement.`))) return;
+    // Un refus est définitif : on vérifie qui invite et pour quoi.
+    if (action === 'refuser' && !(await confirmer(questionRefusCollaboration(inv.hote.nom, inv.evenement.titre)))) return;
     setEnCours(inv.id);
     try {
       const rep = await api.partenaireRepondreCollaboration(jeton, inv.id, action);

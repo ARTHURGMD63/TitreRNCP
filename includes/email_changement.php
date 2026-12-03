@@ -63,19 +63,25 @@ function emailChangementDemander(PDO $pdo, int $userId, string $nouvelEmail): ?s
  */
 function emailChangementConfirmer(PDO $pdo, int $userId, string $code): ?string
 {
-    $stmt = $pdo->prepare(
-        'SELECT nouvel_email, code_hash, essais, (expire_le > NOW()) AS valide FROM changements_email WHERE user_id = ?'
+    // L'essai est consommé AVANT la comparaison, par une seule écriture
+    // conditionnelle (audit AUTH-6). Lire, comparer puis incrémenter laissait
+    // N saisies simultanées passer chacune pour « le premier essai ».
+    $essai = $pdo->prepare(
+        'UPDATE changements_email SET essais = essais + 1
+          WHERE user_id = ? AND essais < ? AND expire_le > NOW()'
     );
-    $stmt->execute([$userId]);
-    $ligne = $stmt->fetch();
+    $essai->execute([$userId, EMAIL_CHANGEMENT_ESSAIS_MAX]);
+    if ($essai->rowCount() !== 1) {
+        // Absente, expirée ou épuisée : détruite.
+        $pdo->prepare('DELETE FROM changements_email WHERE user_id = ?')->execute([$userId]);
 
-    if (!$ligne) {
         return null;
     }
 
-    if (!$ligne['valide'] || (int) $ligne['essais'] >= EMAIL_CHANGEMENT_ESSAIS_MAX) {
-        $pdo->prepare('DELETE FROM changements_email WHERE user_id = ?')->execute([$userId]);
-
+    $stmt = $pdo->prepare('SELECT nouvel_email, code_hash FROM changements_email WHERE user_id = ?');
+    $stmt->execute([$userId]);
+    $ligne = $stmt->fetch();
+    if (!$ligne) {
         return null;
     }
 
@@ -84,11 +90,6 @@ function emailChangementConfirmer(PDO $pdo, int $userId, string $code): ?string
         $pdo->prepare('DELETE FROM changements_email WHERE user_id = ?')->execute([$userId]);
 
         return $email;
-    }
-
-    $pdo->prepare('UPDATE changements_email SET essais = essais + 1 WHERE user_id = ?')->execute([$userId]);
-    if ((int) $ligne['essais'] + 1 >= EMAIL_CHANGEMENT_ESSAIS_MAX) {
-        $pdo->prepare('DELETE FROM changements_email WHERE user_id = ?')->execute([$userId]);
     }
 
     return null;

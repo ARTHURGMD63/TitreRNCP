@@ -55,8 +55,9 @@ import { LIBELLES_TYPE } from '../../catalogue';
 import { dateFr } from '../../format';
 import { libelleInscrits, libellesAffluence, palierAffluence } from '../../regles';
 import { useJeton } from '../../session';
-import { encreSur, fs, rayon, sans, taille, type Couleurs, type Mode } from '../../theme';
+import { type Couleurs, encreSur, fixe, fs, type Mode, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
+import { useMouvementReduit } from '../../composants/Animations';
 
 // Clermont-Ferrand, cœur de la charte : la carte s'ouvre là par défaut, avant
 // même d'avoir chargé la moindre soirée ou localisé qui que ce soit.
@@ -114,7 +115,7 @@ const STYLE_NUIT: MapStyleElement[] = [
 function ombreCarte(mode: Mode) {
   return mode === 'sombre'
     ? { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.45, shadowRadius: 8, elevation: 5 }
-    : { shadowColor: '#111116', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 5 };
+    : { shadowColor: fixe.basalte, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 5 };
 }
 
 /** La couleur d'un palier d'affluence : dôme, volt, moutarde, puis rose vif. */
@@ -197,14 +198,15 @@ function useRedessin(signature: string): boolean {
 }
 
 /** La bulle d'une soirée : pastille du nombre d'inscrits, nom, pointe. */
-const Bulle = memo(function Bulle({ inscrits, titre, enCours, actif, nomVisible }: {
-  inscrits: number; titre: string; enCours: boolean; actif: boolean; nomVisible: boolean;
+const Bulle = memo(function Bulle({ inscrits, titre, enCours, actif, nomVisible, reduit }: {
+  inscrits: number; titre: string; enCours: boolean; actif: boolean; nomVisible: boolean; reduit: boolean;
 }) {
   const { c, mode } = useTheme();
   const [pouls] = useState(() => new Animated.Value(0));
 
+  // « Réduire les animations » : le halo reste, immobile.
   useEffect(() => {
-    if (!enCours) return;
+    if (!enCours || reduit) return;
     const boucle = Animated.loop(
       Animated.sequence([
         Animated.timing(pouls, { toValue: 1, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -213,7 +215,7 @@ const Bulle = memo(function Bulle({ inscrits, titre, enCours, actif, nomVisible 
     );
     boucle.start();
     return () => boucle.stop();
-  }, [enCours, pouls]);
+  }, [enCours, reduit, pouls]);
 
   const teinte = teinteAffluence(c, inscrits);
   const fond = actif ? teinte : c.blanc;
@@ -264,8 +266,9 @@ function RepereSoiree({ evenement, actif, nomVisible, onPress }: {
   evenement: Evenement; actif: boolean; nomVisible: boolean; onPress: (e: Evenement) => void;
 }) {
   const { mode } = useTheme();
+  const reduit = useMouvementReduit();
   const inscrits = evenement.places.inscrits;
-  const redessin = useRedessin(`${mode}|${actif}|${nomVisible}|${inscrits}|${evenement.titre}`);
+  const redessin = useRedessin(`${mode}|${actif}|${nomVisible}|${inscrits}|${evenement.titre}|${reduit}`);
   return (
     <Marker
       coordinate={{ latitude: latitudeDe(evenement), longitude: longitudeDe(evenement) }}
@@ -275,10 +278,11 @@ function RepereSoiree({ evenement, actif, nomVisible, onPress }: {
       onPress={() => onPress(evenement)}
       stopPropagation
       // Le halo d'une soirée en cours bouge sans arrêt : elle seule reste suivie.
-      tracksViewChanges={redessin || evenement.en_cours}
+      // Immobile en mouvement réduit : plus de redessin continu non plus.
+      tracksViewChanges={redessin || (evenement.en_cours && !reduit)}
       accessibilityLabel={etiquetteEvenement(evenement)}
     >
-      <Bulle inscrits={inscrits} titre={evenement.titre} enCours={evenement.en_cours} actif={actif} nomVisible={actif || nomVisible} />
+      <Bulle inscrits={inscrits} titre={evenement.titre} enCours={evenement.en_cours} actif={actif} nomVisible={actif || nomVisible} reduit={reduit} />
     </Marker>
   );
 }
@@ -381,6 +385,7 @@ const CarteSoiree = memo(function CarteSoiree({ evenement, actif, largeur, onPre
 });
 
 export default function CarteEvenements() {
+  const reduit = useMouvementReduit();
   const { c, sombre, mode } = useTheme();
   const jeton = useJeton();
   const toast = useToast();
@@ -466,8 +471,9 @@ export default function CarteEvenements() {
   }, [prete, localisables]);
 
   useEffect(() => {
-    Animated.timing(glissement, { toValue: ouvert ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [ouvert, glissement]);
+    // « Réduire les animations » : le panneau se pose sans glisser.
+    Animated.timing(glissement, { toValue: ouvert ? 1 : 0, duration: reduit ? 0 : 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [ouvert, glissement, reduit]);
 
   // Réserve la hauteur de la barre flottante (voir BarreOnglets.tsx) : le
   // carrousel s'arrête au-dessus de l'onglet actif, jamais derrière.

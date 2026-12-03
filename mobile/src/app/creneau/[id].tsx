@@ -84,12 +84,15 @@ export default function FicheCreneau() {
   // Les amis ne servent qu'à la réservation : chargés seulement si elle est possible.
   React.useEffect(() => {
     if (!cr?.peut_reserver || amis !== null) return;
-    api.abonnements(jeton, { type: 'abonnements' })
+    // Pagination cumulative (abonnements.php) : sans `p`, seuls les 30
+    // derniers suivis apparaissaient dans « Avec qui tu viens ? ».
+    api.abonnements(jeton, { type: 'abonnements', p: 10 })
       .then((r) => setAmis(r.personnes.filter((p) => p.etat_suivi === 'accepted')))
       .catch(() => setAmis([]));
   }, [cr?.peut_reserver, amis, jeton]);
 
   async function agir(action: () => Promise<{ message?: string; creneau: CreneauDetail }>, celebrer = false) {
+    if (envoi) return;
     setEnvoi(true);
     try {
       const rep = await action();
@@ -100,13 +103,16 @@ export default function FicheCreneau() {
     } catch (e) {
       toast(e instanceof ErreurApi ? e.message : 'Erreur réseau', 'error');
       if (e instanceof ErreurApi && (e.statut === 404 || e.statut === 409)) void charger();
+      // Les cases (ouverte, niveau) reviennent à l'état connu du serveur :
+      // décochées après un refus, elles contredisaient l'en-tête.
+      else if (cr) appliquer(cr);
     } finally {
       setEnvoi(false);
     }
   }
 
   async function quitter() {
-    if (!cr) return;
+    if (!cr || envoi) return;
     const texte = cr.je_organise
       ? 'Annuler ta réservation ? Le terrain redevient libre et tes joueurs perdent leur place.'
       : 'Quitter cette partie ?';
@@ -303,6 +309,7 @@ export default function FicheCreneau() {
             libelle={cr.je_organise ? 'Annuler ma réservation' : 'Quitter la partie'}
             variante="alerte"
             plein
+            chargement={envoi}
             onPress={quitter}
             style={{ marginTop: 8 }}
           />

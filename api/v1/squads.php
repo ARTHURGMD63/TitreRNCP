@@ -56,8 +56,14 @@ if ($squads) {
          ORDER BY sm.joined_at ASC
     ");
     $stmt->execute($ids);
-
+    // Les personnes bloquées (dans un sens ou l'autre) ne figurent pas
+    // parmi les pastilles des membres (audit IDOR-3).
+    require_once __DIR__ . '/../../includes/social.php';
+    $masques = array_flip(blockedIds($pdo, $uid));
     foreach ($stmt->fetchAll() as $m) {
+        if (isset($masques[(int) $m['id']])) {
+            continue;
+        }
         $membres[(int) $m['squad_id']][] = [
             'id'        => (int) $m['id'],
             'prenom'    => (string) $m['prenom'],

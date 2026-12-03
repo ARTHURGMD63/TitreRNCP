@@ -59,6 +59,17 @@ if ($actuel === '' || $hash === '' || !password_verify($actuel, $hash)) {
     apiErreur('Mot de passe actuel incorrect.', 403, 'mot_de_passe');
 }
 
+// Demandes de changement d'adresse ou de numéro : comptées à CHAQUE appel,
+// mot de passe juste compris (audit AUTH-2). Elles envoient un e-mail ou un
+// SMS, et servaient d'oracle « cette adresse a-t-elle un compte ? » dès
+// qu'on connaissait son propre mot de passe. Dix par heure et par compte.
+if ($action === 'email' || $action === 'telephone') {
+    if (limiteAtteinte($pdo, 'compte_cible', $ip, 30, 3600, (string) $uid, 10)) {
+        apiErreur('Trop de demandes. Réessaie dans une heure.', 429, 'trop_de_tentatives');
+    }
+    enregistrerTentative($pdo, 'compte_cible', $ip, (string) $uid);
+}
+
 if ($action === 'mot_de_passe') {
     $nouveau = is_string($corps['nouveau'] ?? null) ? $corps['nouveau'] : '';
     $min     = longueurMinimaleMotDePasse((string) $u['type']);
@@ -101,11 +112,11 @@ if ($action === 'email') {
     if (mb_strtolower($ancienne) === $nouvelle) {
         apiErreur("C'est déjà l'adresse de ton compte.", 422, 'email_identique');
     }
-    $stmt = $pdo->prepare('SELECT 1 FROM users WHERE email = ?');
-    $stmt->execute([$nouvelle]);
-    if ($stmt->fetchColumn()) {
-        apiErreur('Cette adresse est déjà utilisée par un autre compte.', 409, 'email_pris');
-    }
+    // Pas de « adresse déjà utilisée » à ce stade (audit AUTH-2) : avec son
+    // propre mot de passe, n'importe quel compte testait ici, sans limite,
+    // si une adresse avait un compte Outsee. Le code part à l'adresse
+    // demandée ; si elle est prise, seul son titulaire le reçoit, et le
+    // doublon est signalé à la confirmation (clé unique, 1062 → 409).
 
     $code = emailChangementDemander($pdo, $uid, $nouvelle);
     if ($code === null) {
@@ -190,7 +201,10 @@ if ($action === 'telephone' || $action === 'telephone_confirmer') {
     if ($telephone === null) {
         apiErreur('Saisis un numéro de mobile français (06 ou 07).', 422, 'telephone');
     }
-    if (telephonePris($pdo, $telephone, $uid)) {
+    // Avec un code SMS, le doublon n'est dit qu'après le code, donc au seul
+    // titulaire du numéro (audit AUTH-2). Sans SMS configuré, il est dit
+    // tout de suite, mais chaque demande est comptée (plus haut).
+    if ($action === 'telephone' && !telephoneVerificationRequise() && telephonePris($pdo, $telephone, $uid)) {
         apiErreur('Ce numéro est déjà utilisé par un autre compte.', 409, 'telephone_pris');
     }
 
@@ -229,7 +243,11 @@ if ($action === 'telephone' || $action === 'telephone_confirmer') {
 
     $saisie = is_scalar($corps['code'] ?? null) ? (string) $corps['code'] : '';
     if (!telephoneCodeVerifier($pdo, $telephone, $saisie)) {
+        enregistrerTentative($pdo, 'compte', $ip, (string) $uid);
         apiErreur('Code SMS incorrect ou expiré. Vérifie-le, ou redemande un code.', 422, 'code_invalide');
+    }
+    if (telephonePris($pdo, $telephone, $uid)) {
+        apiErreur('Ce numéro est déjà utilisé par un autre compte.', 409, 'telephone_pris');
     }
     $enregistrer(true);
     telephoneCodeConsommer($pdo, $telephone);

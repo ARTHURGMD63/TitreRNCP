@@ -29,9 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $categorie = array_key_exists($_POST['categorie'] ?? '', $categories)
             ? $_POST['categorie']
             : array_key_first($categories);
-        $libelle = trim($_POST['libelle'] ?? '');
+        $libelle = trim(champTexte($_POST['libelle'] ?? ''));
         $montant = (float) str_replace(',', '.', $_POST['montant_ht'] ?? '0');
-        $date    = trim($_POST['date_mouvement'] ?? '') ?: date('Y-m-d');
+        $date    = trim(champTexte($_POST['date_mouvement'] ?? '')) ?: date('Y-m-d');
 
         if ($libelle === '')  $erreurs[] = 'Le libellé est obligatoire.';
         if ($montant <= 0)    $erreurs[] = 'Le montant doit être supérieur à zéro.';
@@ -49,8 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (float) str_replace(',', '.', $_POST['tva_taux'] ?? '20'),
                 date('Y-m-d', strtotime($date)),
                 ($_POST['statut'] ?? 'regle') === 'prevu' ? 'prevu' : 'regle',
-                trim($_POST['moyen'] ?? '') ?: null,
-                trim($_POST['note'] ?? '') ?: null,
+                trim(champTexte($_POST['moyen'] ?? '')) ?: null,
+                trim(champTexte($_POST['note'] ?? '')) ?: null,
                 $moi['id'],
             ]);
             header('Location: ' . baseUrl('/admin/finances.php?ok=1'));
@@ -61,12 +61,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['marquer_regle'])) {
         $pdo->prepare("UPDATE finance_mouvements SET statut = 'regle' WHERE id = ?")
             ->execute([(int) $_POST['marquer_regle']]);
+        require_once __DIR__ . '/../includes/journal_admin.php';
+        journalAdmin($pdo, (int) $moi['id'], 'finance_marquer_regle', 'finance_mouvement', (int) $_POST['marquer_regle']);
         header('Location: ' . baseUrl('/admin/finances.php'));
         exit;
     }
 
     if (isset($_POST['supprimer'])) {
+        // Ce qui disparaît reste lisible au journal : libellé, montant, date.
+        $stmt = $pdo->prepare('SELECT sens, libelle, montant_ht, date_mouvement FROM finance_mouvements WHERE id = ?');
+        $stmt->execute([(int) $_POST['supprimer']]);
+        $mouvement = $stmt->fetch() ?: [];
         $pdo->prepare("DELETE FROM finance_mouvements WHERE id = ?")->execute([(int) $_POST['supprimer']]);
+        require_once __DIR__ . '/../includes/journal_admin.php';
+        journalAdmin($pdo, (int) $moi['id'], 'finance_supprimer', 'finance_mouvement', (int) $_POST['supprimer'], $mouvement);
         header('Location: ' . baseUrl('/admin/finances.php'));
         exit;
     }

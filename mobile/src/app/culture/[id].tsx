@@ -11,7 +11,7 @@
  * désinscrire — il n'y a pas de pass à annuler, juste une place à rendre.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -26,10 +26,11 @@ import { Chargement, Ecran, Erreur } from '../../composants/Ecran';
 import { Avatar, BoutonRetour, Jauge } from '../../composants/Elements';
 import { Icone, type NomIcone } from '../../composants/Icone';
 import { FeuilleInvitation } from '../../composants/Social';
+import { useToast } from '../../composants/Toast';
 import { Display, Mono, T } from '../../composants/Texte';
 import { confirmer } from '../../confirmer';
 import { libelleBoutonCulture, libellePlaces, pourcentagePlaces, surPlusieursJours } from '../../culture';
-import { libellePrix } from '../../regles';
+import { libellePrix, lienWebSur } from '../../regles';
 import { dateFr, heure, ts } from '../../format';
 import { useJeton } from '../../session';
 import { fixe, fs, gutter, lh, mono, rayon, sans } from '../../theme';
@@ -66,14 +67,31 @@ export default function FicheCulture() {
   const [e, setE] = useState<EvenementCultureDetail | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
+  const toast = useToast();
+  const [rafraichit, setRafraichit] = useState(false);
+  const dejaCharge = useRef(false);
+
   const charger = useCallback(async () => {
     try {
       setErreur(null);
       setE((await api.cultureEvenement(jeton, Number(id))).evenement);
+      dejaCharge.current = true;
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : 'Événement introuvable.');
+      const message = err instanceof Error ? err.message : 'Événement introuvable.';
+      // Déjà affichée : la fiche reste, l'échec est dit par un toast.
+      if (dejaCharge.current) toast(message, 'error');
+      else setErreur(message);
     }
-  }, [jeton, id]);
+  }, [jeton, id, toast]);
+
+  const rafraichir = useCallback(async () => {
+    setRafraichit(true);
+    try {
+      await charger();
+    } finally {
+      setRafraichit(false);
+    }
+  }, [charger]);
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
@@ -88,10 +106,10 @@ export default function FicheCulture() {
 
   // La clé remonte la fiche quand l'inscription change côté serveur
   // (rafraîchissement) : l'état local repart de la réponse.
-  return <Fiche key={`${e.id}-${e.deja_inscrit}`} e={e} onRafraichir={charger} />;
+  return <Fiche key={`${e.id}-${e.deja_inscrit}`} e={e} rafraichit={rafraichit} onRafraichir={rafraichir} />;
 }
 
-function Fiche({ e, onRafraichir }: { e: EvenementCultureDetail; onRafraichir: () => Promise<void> }) {
+function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; rafraichit: boolean; onRafraichir: () => Promise<void> }) {
   const { c } = useTheme();
   const { top } = useSafeAreaInsets();
   const { etat, inscrits, inscrire, annuler } = useInscriptionCulture(e);
@@ -124,6 +142,7 @@ function Fiche({ e, onRafraichir }: { e: EvenementCultureDetail; onRafraichir: (
     <Ecran
       avecBarre={false}
       plein
+      rafraichit={rafraichit}
       onRafraichir={onRafraichir}
       horsDefilement={<FeuilleInvitation cible={invitation ? { type: 'culture', id: e.id, nom: e.titre } : null} onClose={() => setInvitation(false)} />}
     >
@@ -178,9 +197,9 @@ function Fiche({ e, onRafraichir }: { e: EvenementCultureDetail; onRafraichir: (
           </View>
         ) : null}
 
-        {e.lien ? (
+        {lienWebSur(e.lien) ? (
           <Pressable
-            onPress={() => WebBrowser.openBrowserAsync(e.lien!)}
+            onPress={() => { if (lienWebSur(e.lien)) void WebBrowser.openBrowserAsync(e.lien); }}
             accessibilityRole="link"
             style={{ marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
           >
@@ -194,7 +213,7 @@ function Fiche({ e, onRafraichir }: { e: EvenementCultureDetail; onRafraichir: (
             <Section>Tes potes qui y vont</Section>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {e.amis_detail.map((f) => (
-                <Pressable key={f.id} onPress={() => router.push({ pathname: '/etudiant/[id]', params: { id: String(f.id) } })}
+                <Pressable key={f.id} onPress={() => router.push({ pathname: '/etudiant/[id]', params: { id: String(f.id) } })} accessibilityRole="link" accessibilityLabel={`Profil de ${f.prenom}`} hitSlop={4}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.blanc, borderWidth: 1, borderColor: c.grisClair, borderRadius: rayon.pill, paddingVertical: 5, paddingLeft: 5, paddingRight: 14 }}>
                   <Avatar photo={f.photo_url} prenom={f.prenom} taille={24} />
                   <T taille={fs[3]} poids={600}>{f.prenom}</T>

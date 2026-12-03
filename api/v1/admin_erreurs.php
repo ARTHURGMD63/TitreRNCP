@@ -16,7 +16,8 @@
 require_once __DIR__ . '/_socle.php';
 require_once __DIR__ . '/../../includes/suivi.php';
 
-apiAdmin($pdo);
+$admin = apiAdmin($pdo);
+require_once __DIR__ . '/../../includes/journal_admin.php';
 
 $methode = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
@@ -35,6 +36,7 @@ if ($methode === 'POST') {
         }
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
+        journalAdmin($pdo, (int) $admin['id'], 'erreurs_resoudre_tout', 'journal_erreurs', null, ['source' => $source, 'nombre' => $stmt->rowCount()]);
         apiReponse(['success' => true, 'resolues' => $stmt->rowCount()]);
     }
 
@@ -46,6 +48,7 @@ if ($methode === 'POST') {
     }
     $stmt = $pdo->prepare('UPDATE journal_erreurs SET resolu_le = ? WHERE id = ?');
     $stmt->execute([$action === 'resoudre' ? date('Y-m-d H:i:s') : null, $id]);
+    journalAdmin($pdo, (int) $admin['id'], 'erreur_' . $action, 'journal_erreurs', $id);
     if ($stmt->rowCount() === 0) {
         $existe = $pdo->prepare('SELECT 1 FROM journal_erreurs WHERE id = ?');
         $existe->execute([$id]);

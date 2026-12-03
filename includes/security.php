@@ -25,8 +25,13 @@ function setSecurityHeaders(): void {
     header('X-XSS-Protection: 1; mode=block');
     // Referrer
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    // HSTS (HTTPS only)
-    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+    // HSTS (HTTPS only). Derrière le proxy de Render, TLS s'arrête au proxy :
+    // HTTPS ne se lit que sur l'en-tête transmis, comme pour le cookie de
+    // session (includes/session.php). Sans lui, aucun HSTS n'était envoyé
+    // (audit INF-5). Reçu en HTTP clair, l'en-tête est ignoré du navigateur :
+    // un X-Forwarded-Proto forgé n'y gagne rien.
+    if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
     // Content Security Policy
@@ -40,8 +45,16 @@ function setSecurityHeaders(): void {
         "font-src 'self'; " .
         "img-src 'self' data: https:; " .
         "connect-src 'self'; " .
-        "frame-ancestors 'none';"
+        "frame-ancestors 'none'; " .
+        // Audit INF-14 : pas de <base> détourné, pas de plugin, et un
+        // formulaire ne part que chez nous ou vers Stripe (le paiement et le
+        // portail répondent par une redirection 303, que Chrome contrôle).
+        "base-uri 'self'; " .
+        "object-src 'none'; " .
+        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com;"
     );
+    // La caméra sert au scan des pass (assets/js/scan-pro.js) ; le reste est fermé.
+    header('Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
 }
 
 // ─── CSRF ─────────────────────────────────────────────────────────────────
@@ -164,7 +177,7 @@ function origineFiable(): bool {
 
 /** Vérifie le token CSRF. Redirige vers la page précédente si invalide. */
 function csrfVerify(): void {
-    $token = $_POST['csrf_token'] ?? '';
+    $token = champTexte($_POST['csrf_token'] ?? '');
     if (!hash_equals(csrfToken(), $token) || !origineFiable()) {
         // Régénère un token frais pour que la prochaine soumission fonctionne
         unset($_SESSION['csrf_token']);
@@ -473,10 +486,28 @@ function ipClient(): string {
  * celui qui les essaie connaît déjà le mot de passe, et six chiffres se
  * devinent bien plus vite qu'un mot de passe.
  */
+/**
+ * Conservation minimale des tentatives, en secondes : la plus longue fenêtre
+ * de limiteur utilisée (24 h, réinitialisation par code).
+ */
+const LIMITEUR_RETENTION_S = 86400;
+
+/**
+ * Purge les tentatives trop anciennes pour compter encore.
+ *
+ * Jamais en deçà de la plus longue fenêtre (audit ENT-2) : la purge est
+ * commune à tous les compteurs, et chaque appel effaçait tout ce qui
+ * dépassait SA fenêtre. Un simple appel anonyme à 15 minutes (rapport de
+ * plantage, connexion) effaçait donc les traces des limites à une heure :
+ * « trois SMS par numéro et par heure » devenait douze.
+ */
+function limiteurPurger(PDO $pdo, int $fenetre): void {
+    $pdo->prepare('DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ? SECOND)')
+        ->execute([max($fenetre, LIMITEUR_RETENTION_S)]);
+}
+
 function isRateLimited(PDO $pdo, string $ip, int $maxAttempts = 5, int $windowSeconds = 900, ?string $email = null, ?int $maxParCompte = null): bool {
-    // Nettoie les anciennes entrées (index sur attempted_at, migration v33).
-    $pdo->prepare("DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ? SECOND)")
-        ->execute([$windowSeconds]);
+    limiteurPurger($pdo, $windowSeconds);
 
     $compter = static function (string $where, array $params) use ($pdo, $windowSeconds): int {
         $stmt = $pdo->prepare(
@@ -513,8 +544,7 @@ function isRateLimited(PDO $pdo, string $ip, int $maxAttempts = 5, int $windowSe
  * purgées avec le reste.
  */
 function limiteAtteinte(PDO $pdo, string $motif, string $ip, int $maxParIp, int $fenetre = 900, ?string $compte = null, ?int $maxParCompte = null): bool {
-    $pdo->prepare("DELETE FROM login_attempts WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ? SECOND)")
-        ->execute([$fenetre]);
+    limiteurPurger($pdo, $fenetre);
 
     $prefixe = '#' . $motif . ':';
     $stmt = $pdo->prepare(
@@ -582,14 +612,20 @@ function hachageDemonstration(string $hachage): bool {
 }
 
 /**
- * Le mot de passe est-il refusé d'office (compte de démonstration en production) ?
+ * Le mot de passe est-il refusé d'office (compte de démonstration hors poste
+ * de développement) ?
  *
- * COMPTES_DEMO=1 (ou 'comptes_demo' => true dans config.local.php) rouvre ces
- * comptes en production, le temps d'une démonstration. Leur mot de passe est
- * public (db_setup.sql) : retirer la variable les referme, sans redéployer.
+ * Fermés partout sauf sur un poste de développement (estEnDeveloppement()) :
+ * jusqu'ici seule la production les refusait, si bien qu'un serveur dont
+ * APP_ENV manquait ou valait « staging » ouvrait les comptes au mot de passe
+ * public « password » (audit INF-3).
+ *
+ * COMPTES_DEMO=1 (ou 'comptes_demo' => true dans config.local.php) les rouvre
+ * le temps d'une démonstration. Leur mot de passe est public (db_setup.sql) :
+ * retirer la variable les referme, sans redéployer.
  */
 function hachageInterdit(string $hachage): bool {
-    return estEnProduction() && hachageDemonstration($hachage) && !comptesDemoOuverts();
+    return hachageDemonstration($hachage) && !estEnDeveloppement() && !comptesDemoOuverts();
 }
 
 /** Les comptes de démonstration sont-ils ouverts malgré la production ? */

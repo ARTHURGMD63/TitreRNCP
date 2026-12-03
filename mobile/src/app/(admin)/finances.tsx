@@ -21,7 +21,11 @@ import { useJeton } from '../../session';
 import { fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 
-/** Des euros entiers : un tableau de bord ne lit pas les centimes. */
+/**
+ * Des euros entiers pour les grandes tuiles (trésorerie, MRR). Les lignes du
+ * mois et les mouvements gardent leurs centimes : 9,99 € s'affichait 10 €, et
+ * recettes moins dépenses ne retombaient pas sur le résultat affiché.
+ */
 const eur = (montant: number) => formatEuros(Math.round(montant));
 
 function Carte({ children }: { children: React.ReactNode }) {
@@ -100,15 +104,15 @@ export default function FinancesAdmin() {
           <Mono couleur={c.gris} style={{ marginBottom: 10 }}>Ce mois-ci</Mono>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
             <T taille={fs[4]}>Recettes réglées</T>
-            <T taille={fs[4]} poids={700} couleur={c.succes}>{eur(mois.recettes)}</T>
+            <T taille={fs[4]} poids={700} couleur={c.succes}>{formatEuros(mois.recettes)}</T>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
             <T taille={fs[4]}>Dépenses réglées</T>
-            <T taille={fs[4]} poids={700} couleur={c.danger}>{eur(mois.depenses)}</T>
+            <T taille={fs[4]} poids={700} couleur={c.danger}>{formatEuros(mois.depenses)}</T>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 1, borderTopColor: c.grisClair }}>
             <T taille={fs[4]} poids={700}>Résultat</T>
-            <T taille={fs[4]} poids={700} couleur={mois.resultat >= 0 ? c.succes : c.danger}>{eur(mois.resultat)}</T>
+            <T taille={fs[4]} poids={700} couleur={mois.resultat >= 0 ? c.succes : c.danger}>{formatEuros(mois.resultat)}</T>
           </View>
         </Carte>
 
@@ -126,7 +130,7 @@ export default function FinancesAdmin() {
                   </T>
                 </View>
                 <T taille={fs[4]} poids={700} couleur={m.sens === 'recette' ? c.succes : c.danger}>
-                  {m.sens === 'recette' ? '+' : '−'}{eur(m.montant_ht)}
+                  {m.sens === 'recette' ? '+' : '−'}{formatEuros(m.montant_ht)}
                 </T>
               </View>
             ))}

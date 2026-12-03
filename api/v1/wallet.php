@@ -191,7 +191,7 @@ function passTriesParDate(array $pass): array
 // Les squads à venir dont l'étudiant est membre : le second carrousel de
 // wallet.php (« N squads prévus »).
 $stmt = $pdo->prepare("
-    SELECT s.id, s.titre, s.type, s.niveau, s.date_heure, s.lieu, u.prenom AS createur_prenom
+    SELECT s.id, s.titre, s.type, s.niveau, s.date_heure, s.lieu, u.prenom AS createur_prenom, s.createur_id
       FROM squad_membres sm
       JOIN squads s ON s.id = sm.squad_id
       JOIN users u  ON u.id = s.createur_id
@@ -211,6 +211,9 @@ apiReponse([
         'date_heure'      => (string) $s['date_heure'],
         'lieu'            => (string) ($s['lieu'] ?? ''),
         'createur_prenom' => (string) $s['createur_prenom'],
+        // Le créateur ne peut pas quitter son squad (quitter_squad.php) :
+        // l'application lui propose de le gérer à la place.
+        'est_createur'    => (int) $s['createur_id'] === $uid,
     ], $mesSquads),
     'economies' => [
         'mois'  => round($economiesMois, 2),

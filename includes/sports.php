@@ -136,6 +136,27 @@ function sqlSquadVisible(string $alias, int $uid): array
     return [$sql, [$uid, $uid, $uid, $uid, $uid]];
 }
 
+/**
+ * Ce compte est-il une association vérifiée par un administrateur (v45) ?
+ *
+ * Seule elle peut publier un squad « créé par une association », visible de
+ * tous. Le drapeau envoyé par l'application n'est qu'un souhait : sans cette
+ * vérification, n'importe quel étudiant se déclarait association et diffusait
+ * son squad à toute la plateforme (audit IDOR-2). Faux si la colonne manque
+ * (migration v45 pas encore passée).
+ */
+function associationVerifiee(PDO $pdo, int $uid): bool
+{
+    try {
+        $stmt = $pdo->prepare("SELECT association_verifiee FROM users WHERE id = ? AND type = 'etudiant'");
+        $stmt->execute([$uid]);
+
+        return (int) $stmt->fetchColumn() === 1;
+    } catch (PDOException) {
+        return false;
+    }
+}
+
 /** Le squad `$squadId` est-il visible de `$uid` ? Même règle, pour une ligne. */
 function squadVisiblePour(PDO $pdo, int $squadId, int $uid): bool
 {

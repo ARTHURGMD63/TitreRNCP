@@ -18,7 +18,9 @@ const SANTE_SAUVEGARDE_MAX_S = 36 * 3600;
 function santeBase(PDO $pdo): bool
 {
     try {
-        return $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() !== false;
+        // Une ligne suffit à prouver la lecture : un COUNT(*) parcourait la
+        // table à chaque appel de cette page publique (audit INF-16).
+        return $pdo->query('SELECT 1 FROM users LIMIT 1')->fetchColumn() !== false;
     } catch (Throwable $e) {
         logErreur('Contrôle de santé : lecture de la base impossible', $e);
 

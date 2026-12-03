@@ -11,8 +11,8 @@
  * ou la phrase d'erreur et « Réessayer ».
  */
 
-import React from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Keyboard, Platform, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dateFr } from '../format';
@@ -70,9 +70,27 @@ type Props = {
   defilementRef?: React.RefObject<ScrollView | null>;
 };
 
+/**
+ * Android, bord à bord (SDK 57) : la fenêtre ne se redimensionne plus sous le
+ * clavier et `automaticallyAdjustKeyboardInsets` n'existe que sur iOS. La
+ * hauteur du clavier est donc ajoutée en bas du contenu, pour que le dernier
+ * champ puisse remonter au-dessus.
+ */
+function useClavierAndroid(): number {
+  const [hauteur, setHauteur] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const montre = Keyboard.addListener('keyboardDidShow', (e) => setHauteur(e.endCoordinates.height));
+    const cache = Keyboard.addListener('keyboardDidHide', () => setHauteur(0));
+    return () => { montre.remove(); cache.remove(); };
+  }, []);
+  return hauteur;
+}
+
 export function Ecran({ children, avecBarre = true, rafraichit = false, onRafraichir, rechargerAuRetour, horsDefilement, style, plein, defilementRef }: Props) {
   const { c } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
+  const clavier = useClavierAndroid();
   // Données hors connexion à l'écran : nouvel essai au retour au premier plan.
   useRechargementAuRetour(onRafraichir ?? rechargerAuRetour);
   return (
@@ -80,8 +98,11 @@ export function Ecran({ children, avecBarre = true, rafraichit = false, onRafrai
       <ScrollView
         ref={defilementRef}
         keyboardShouldPersistTaps="handled"
+        // iOS : le contenu se décale sous le clavier, le champ du bas reste
+        // visible pendant la saisie (compte, suppression, formulaires pro).
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={[
-          { paddingTop: plein ? 0 : top, paddingBottom: avecBarre ? reserveBarre(bottom) : 24 + bottom, width: '100%', maxWidth: 440, alignSelf: 'center' },
+          { paddingTop: plein ? 0 : top, paddingBottom: Math.max(avecBarre ? reserveBarre(bottom) : 24 + bottom, clavier + 24), width: '100%', maxWidth: 440, alignSelf: 'center' },
           style,
         ]}
         refreshControl={onRafraichir ? (

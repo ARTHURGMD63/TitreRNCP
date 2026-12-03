@@ -53,7 +53,7 @@ if ($q) {
 }
 
 $parPage = 30;
-$page    = max(1, (int) ($_GET['p'] ?? 1));
+$page    = numeroPage($_GET['p'] ?? 1, 100);
 $limite  = $parPage * $page;
 $sql    .= ' ORDER BY f.created_at DESC, u.prenom ASC LIMIT ' . ($limite + 1);
 

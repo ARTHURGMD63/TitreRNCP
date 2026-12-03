@@ -24,11 +24,19 @@ apiExigerMethode('POST');
 // qu'une même machine peut tenter sur plusieurs adresses.
 // Deux compteurs : par adresse IP, et par compte visé toutes adresses
 // confondues (une attaque répartie sur plusieurs machines reste bornée).
+//
+// Le compteur PAR COMPTE ne compte que les essais faux sur un code qui existe
+// vraiment (audit AUTH-4) : avant, n'importe qui envoyant « 000000 » dix fois
+// avec l'adresse d'une victime lui interdisait de réinitialiser son mot de
+// passe, même muni du bon code. Et il porte sur 24 heures (audit AUTH-5) :
+// borné à 15 minutes seulement, il laissait près de mille essais par jour et
+// par compte, de quoi deviner un code à six chiffres en quelques semaines.
 $ip = ipClient();
 $corps = apiCorps();
 $email = trim(is_string($corps['email'] ?? null) ? $corps['email'] : '');
-if (limiteAtteinte($pdo, 'reinit', $ip, 15, 900, $email, 10)) {
-    apiErreur('Trop de tentatives. Réessaie dans quinze minutes.', 429, 'trop_de_tentatives');
+if (limiteAtteinte($pdo, 'reinit', $ip, 15, 900)
+    || limiteAtteinte($pdo, 'reinit_compte', $ip, PHP_INT_MAX, REINIT_FENETRE_COMPTE_S, $email, REINIT_ECHECS_PAR_COMPTE)) {
+    apiErreur('Trop de tentatives. Réessaie plus tard, ou demande un lien depuis le site.', 429, 'trop_de_tentatives');
 }
 
 $code  = trim(is_string($corps['code'] ?? null) ? $corps['code'] : '');
@@ -36,8 +44,11 @@ $pass  = is_string($corps['mot_de_passe'] ?? null) ? $corps['mot_de_passe'] : ''
 
 // Seuls les échecs comptent contre la limite : une personne qui réussit ne doit
 // pas se retrouver bloquée en voulant se connecter juste après.
-$refuser = static function () use ($pdo, $ip, $email): never {
-    enregistrerTentative($pdo, 'reinit', $ip, $email);
+$refuser = static function (bool $surUnVraiCode = false) use ($pdo, $ip, $email): never {
+    enregistrerTentative($pdo, 'reinit', $ip);
+    if ($surUnVraiCode) {
+        enregistrerTentative($pdo, 'reinit_compte', $ip, $email);
+    }
     apiErreur('Code invalide ou expiré.', 422, 'code_invalide');
 };
 
@@ -46,8 +57,14 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !preg_match('/^\d{6}$/', $code
 }
 
 $compte = compteParEmail($pdo, $email);
-if ($compte === null || !codeReinitialisationVerifier($pdo, $compte['email'], $code)) {
+if ($compte === null) {
     $refuser();
+}
+$stmt = $pdo->prepare('SELECT 1 FROM password_reset_codes WHERE email = ? AND expires_at > NOW()');
+$stmt->execute([$compte['email']]);
+$codeEnCours = (bool) $stmt->fetchColumn();
+if (!codeReinitialisationVerifier($pdo, $compte['email'], $code)) {
+    $refuser($codeEnCours);
 }
 
 // Le code est juste. Un mot de passe refusé ne le brûle pas : la personne

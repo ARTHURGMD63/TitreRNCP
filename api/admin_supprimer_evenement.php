@@ -17,7 +17,7 @@ header('Content-Type: application/json');
 // Voir protegerEcritureApi() dans includes/security.php.
 protegerEcritureApi();
 
-if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'admin') {
+if (!sessionAdminValide()) {
     echo json_encode(['success' => false, 'message' => 'Non autorisé']);
     exit;
 }
@@ -33,5 +33,7 @@ if (!$evenementId) {
 $resultat = evenementSupprimer($pdo, $evenementId);
 if ($resultat['ok']) {
     fluxToucher($pdo, CANAL_GLOBAL);
+    require_once __DIR__ . '/../includes/journal_admin.php';
+    journalAdmin($pdo, (int) $_SESSION['user_id'], 'evenement_supprimer', 'evenement', $evenementId);
 }
 echo json_encode(['success' => $resultat['ok'], 'code' => $resultat['code'], 'message' => $resultat['message']]);

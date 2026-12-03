@@ -18,7 +18,7 @@ import { actions, ErreurApi, type Evenement } from '../api';
 import { ICONES_TYPE } from '../catalogue';
 import { dateFr, dureeCourte, heure, ts } from '../format';
 import { creerHorloge } from '../horloge';
-import { libelleApresEchecInscription } from '../regles';
+import { ageMinimum, libelleApresEchecInscription, libelleBoutonCarte } from '../regles';
 import { useJeton } from '../session';
 import { couleursCategorie, espace, fixe, fs, rayon, sans } from '../theme';
 import { useTheme } from '../useTheme';
@@ -73,6 +73,22 @@ function useMaintenant(actif = true, jusqua?: number) {
 }
 
 /**
+ * Vrai une fois l'instant `ms` passé ; une seule minuterie, posée pour cet
+ * instant (pas un battement par seconde pour chaque carte du fil).
+ */
+function useEchu(ms: number) {
+  const [maintenant, setMaintenant] = useState(() => Date.now());
+  useEffect(() => {
+    const reste = ms - Date.now();
+    // Au-delà de ~24 jours, setTimeout déborde : la liste sera rechargée d'ici là.
+    if (reste > 2 ** 31 - 1) return;
+    const id = setTimeout(() => setMaintenant(Date.now()), Math.max(0, reste));
+    return () => clearTimeout(id);
+  }, [ms]);
+  return maintenant >= ms;
+}
+
+/**
  * Un point qui respire (opacité 1 → 0,4 → 1, en sinus sur 1,8 s), pour dire
  * « ça se passe maintenant ». Le battement linéaire de 1,3 s clignotait
  * plus qu'il ne respirait ; immobile en mouvement réduit.
@@ -108,7 +124,7 @@ export function PastilleEnCours({ quoi = 'Soirée', surAccent, petite }: { quoi?
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: petite ? 3 : 5, paddingHorizontal: petite ? 8 : 10, borderRadius: petite ? 8 : rayon.sm, backgroundColor: surAccent ? fixe.voileAccent : c.surface2 }}
     >
       <Animated.View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fixe.enCours, opacity: opacite }} />
-      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? '#FFFFFF' : c.noir }}>En cours</Text>
+      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? fixe.blanc : c.noir }}>En cours</Text>
     </View>
   );
 }
@@ -121,7 +137,7 @@ export function PastilleAVenir({ quoi = 'Soirée', surAccent, petite }: { quoi?:
       accessible accessibilityLabel={`${quoi} à venir`}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: petite ? 3 : 5, paddingHorizontal: petite ? 8 : 10, borderRadius: petite ? 8 : rayon.sm, backgroundColor: surAccent ? fixe.voileAccent : c.surface2 }}
     >
-      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? '#FFFFFF' : c.noir }}>À venir</Text>
+      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? fixe.blanc : c.noir }}>À venir</Text>
     </View>
   );
 }
@@ -152,6 +168,13 @@ function BoutonSuivreLieu({ etabId, suivi, media }: { etabId: number; suivi: boo
   const toast = useToast();
   const [etat, setEtat] = useState<'none' | 'accepted'>(suivi ? 'accepted' : 'none');
   const [attente, setAttente] = useState(false);
+  // Comme useInscription : la liste rechargée a le dernier mot (le même lieu
+  // suivi depuis une autre carte, ou depuis sa fiche).
+  const [suiviVu, setSuiviVu] = useState(suivi);
+  if (suivi !== suiviVu) {
+    setSuiviVu(suivi);
+    setEtat(suivi ? 'accepted' : 'none');
+  }
 
   async function basculer() {
     if (attente) return;
@@ -160,7 +183,9 @@ function BoutonSuivreLieu({ etabId, suivi, media }: { etabId: number; suivi: boo
       const rep = await actions.suivi(jeton, etat === 'none' ? 'follow' : 'unfollow', 'etablissement', etabId);
       const nouvel = rep.etat === 'accepted' ? 'accepted' : 'none';
       setEtat(nouvel);
-      toast(rep.message || (rep.etat === 'none' ? 'Abonnement retiré' : 'Demande envoyée'));
+      // Suivre un lieu est immédiat (pas de demande, contrairement à une
+      // personne) : « Demande envoyée » était faux.
+      toast(rep.message || (nouvel === 'accepted' ? 'Lieu suivi' : 'Lieu retiré de tes suivis'));
     } catch (e) {
       toast(e instanceof ErreurApi ? e.message : 'Erreur réseau', 'error');
     } finally {
@@ -169,8 +194,8 @@ function BoutonSuivreLieu({ etabId, suivi, media }: { etabId: number; suivi: boo
   }
 
   const abonne = etat === 'accepted';
-  const fond = abonne ? (media ? '#FFFFFF' : c.noir) : 'transparent';
-  const encre = abonne ? (media ? '#111116' : c.surEncre) : media ? '#FFFFFF' : c.noir;
+  const fond = abonne ? (media ? fixe.blanc : c.noir) : 'transparent';
+  const encre = abonne ? (media ? fixe.basalte : c.surEncre) : media ? fixe.blanc : c.noir;
   const filet = abonne ? fond : media ? fixe.filetMedia : c.line2;
 
   return (
@@ -217,7 +242,8 @@ function useInscription(ev: Evenement) {
       await actions.inscrire(jeton, ev.id);
       setEtat('vient');
       setFete((n) => n + 1);
-      toast('Tu es inscrit ! Rendez-vous ce soir.', 'success');
+      // « Rendez-vous ce soir » s'affichait aussi pour une soirée dans deux semaines.
+      toast('Tu es inscrit ! Ton pass est dans l’onglet Pass.', 'success');
     } catch (e) {
       const msg = e instanceof ErreurApi ? e.message : 'Erreur réseau';
       // Comme le site : le bouton affiche la raison du refus (« Complet »).
@@ -272,7 +298,14 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
   const { c } = useTheme();
   const bleu = useRubrique('bleu');
   const { etat, libelleErreur, inscrire, fete } = useInscription(ev);
+  // Une soirée commencée reste en tête du fil : sans ce contrôle, « S'inscrire »
+  // restait actif et le serveur répondait « Les inscriptions sont closes ».
+  const echu = useEchu((ts(ev.inscriptions_jusqu_au || ev.date_heure) || Infinity) * 1000);
+  const closes = ev.inscriptions_ouvertes === false || echu;
   const inscrit = etat === 'inscrit' || etat === 'vient';
+  // Trop jeune le jour de la soirée (age_autorise, v44) : le bouton le dit
+  // au lieu de laisser le serveur refuser l'inscription.
+  const ageRefuse = ev.age_autorise === false && !ev.deja_inscrit ? ageMinimum(ev) : null;
   // L'horloge ne tourne que pour l'offre flash, ou pour faire passer d'elle-même
   // à « En cours » une soirée à laquelle on est inscrit.
   const debut = ts(ev.date_heure);
@@ -302,7 +335,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
             <Image source={{ uri: couverture }} onError={() => setPhotoKo(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           ) : (
             <View style={{ position: 'absolute', right: -22, bottom: -34, opacity: 0.22 }}>
-              <Icone nom={ICONES_TYPE[ev.type] ?? 'calendrier'} taille={150} couleur="#FFFFFF" trait={1.5} />
+              <Icone nom={ICONES_TYPE[ev.type] ?? 'calendrier'} taille={150} couleur={fixe.blanc} trait={1.5} />
             </View>
           )}
           <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -310,7 +343,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
               <Pastille libelle={libelleFlash(ts(ev.flash_expiry), maintenant)} icone="eclair" fond="#FFE58A" encre="#633806" style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }} />
             ) : enCours ? <PastilleEnCours petite /> : <PastilleAVenir petite />}
             {ev.style_musique ? (
-              <Pastille icone="musique" libelle={libelleStyle(ev.style_musique)} fond="rgba(17,17,22,0.45)" encre="#FFFFFF" filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />
+              <Pastille icone="musique" libelle={libelleStyle(ev.style_musique)} fond="rgba(17,17,22,0.45)" encre={fixe.blanc} filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />
             ) : null}
           </View>
         </View>
@@ -333,11 +366,11 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
 
       <View style={{ paddingHorizontal: espace.carte, paddingBottom: espace.carte, paddingTop: TUILE_DATE.hauteur / 2 + 10, gap: 12 }}>
         <View style={{ gap: 6 }}>
-          <Pressable onPress={ouvrir}>
+          <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityHint="Ouvre la fiche de l'événement">
             <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE_GRAND, lineHeight: TITRE_GRAND * 1.2, letterSpacing: -0.02 * TITRE_GRAND, color: c.noir }}>{ev.titre}</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pressable onPress={ouvrir} accessibilityLabel={`${ev.etablissement.nom}, ${plage}`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={`${ev.etablissement.nom}, ${plage}`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Icone nom="epingle" taille={14} couleur={c.gris} />
               <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 1 }}>{ev.etablissement.nom}</T>
               <View style={{ width: 4 }} />
@@ -348,7 +381,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
           </View>
         </View>
 
-        {amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} fond={c.blanc} /> : null}
+        {amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} personnes={ev.amis.personnes} fond={c.blanc} /> : null}
 
         {rare ? (
           <View style={{ gap: 6 }} accessible accessibilityLabel={`Plus que ${restantes} places`}>
@@ -365,10 +398,9 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
           <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={onInviter} />
           <BoutonAction
             fin
-            libelle={inscrit ? 'Inscrit' : complet ? 'Complet' : libelleErreur ?? "S'inscrire"}
+            {...libelleBoutonCarte({ inscrit, complet, closes, ageRefuse, libelleErreur })}
             accent={bleu.accent}
             fait={inscrit}
-            desactive={inscrit || complet}
             chargement={etat === 'attente'}
             onPress={inscrire}
             confettis={fete}

@@ -7,7 +7,7 @@
  * dans une carte blanche, puis Photos et Abonnement en raccourcis.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import MapView, { Marker, PROVIDER_DEFAULT, type MapPressEvent } from 'react-native-maps';
@@ -25,14 +25,19 @@ import { TYPES_ETABLISSEMENT } from '../../catalogue';
 import { PAGES_LEGALES } from '../../legal';
 import { useToast } from '../../composants/Toast';
 import { ecrireALEquipe } from '../../contact';
+import { annoncerTypeEtablissement, memePosition, reprendreChamp } from '../../reglesPro';
 import { useJeton, useSession } from '../../session';
-import { fs, halo, rayon, sans } from '../../theme';
+import { fixe, fs, halo, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 // Clermont-Ferrand par défaut, tant qu'aucune position n'est connue.
 const REGION_DEFAUT = { latitude: 45.7772, longitude: 3.087, latitudeDelta: 0.08, longitudeDelta: 0.08 };
 
 const TYPES = TYPES_ETABLISSEMENT;
+
+type Position = { latitude: number; longitude: number };
+/** Les champs modifiables de la fiche, tels que le serveur les connaît. */
+type Fiche = { nom: string; type: string; ville: string; adresse: string; position: Position | null };
 
 /** Un raccourci : carré d'icône, libellé, chevron. */
 function Raccourci({ icone, libelle, detail, onPress }: { icone: NomIcone; libelle: string; detail: string; onPress: () => void }) {
@@ -69,21 +74,34 @@ export default function MoiPartenaire() {
   const [typeModifiable, setTypeModifiable] = useState(true);
   const [ville, setVille] = useState('');
   const [adresse, setAdresse] = useState('');
-  const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [position, setPosition] = useState<Position | null>(null);
+  // La fiche telle que le serveur la connaît (dernier chargement ou dernier
+  // enregistrement réussi). Le rechargement au retour sur l'écran ne remplace
+  // un champ que si l'utilisateur ne l'a pas modifié depuis : une saisie pas
+  // encore enregistrée n'est plus effacée. Écrite seulement dans les appels
+  // asynchrones, jamais pendant le rendu.
+  const reference = useRef<Fiche | null>(null);
 
   const charger = useCallback(async () => {
     try {
       setErreur(null);
       const rep = await api.partenaireProfil(jeton);
+      const et = rep.etablissement;
+      const serveur: Fiche = {
+        nom: et.nom, type: et.type, ville: et.ville, adresse: et.adresse,
+        position: et.latitude !== null && et.longitude !== null ? { latitude: et.latitude, longitude: et.longitude } : null,
+      };
+      const avant = reference.current ?? undefined;
+      reference.current = serveur;
       setCompte(rep.compte);
-      setNom(rep.etablissement.nom);
-      setType(rep.etablissement.type);
-      setTypeModifiable(rep.etablissement.type_modifiable);
-      setVille(rep.etablissement.ville);
-      setAdresse(rep.etablissement.adresse);
-      if (rep.etablissement.latitude !== null && rep.etablissement.longitude !== null) {
-        setPosition({ latitude: rep.etablissement.latitude, longitude: rep.etablissement.longitude });
-      }
+      setNom((v) => reprendreChamp(serveur.nom, v, avant?.nom));
+      setType((v) => reprendreChamp(serveur.type, v, avant?.type));
+      setTypeModifiable(et.type_modifiable);
+      setVille((v) => reprendreChamp(serveur.ville, v, avant?.ville));
+      setAdresse((v) => reprendreChamp(serveur.adresse, v, avant?.adresse));
+      setPosition((v) => reprendreChamp(serveur.position, v, avant?.position, memePosition));
+      // Les onglets (Terrains pour un club) suivent le type enregistré.
+      annoncerTypeEtablissement(serveur.type);
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
     }
@@ -99,11 +117,16 @@ export default function MoiPartenaire() {
     setEnregistrement(true);
     setErreurEnregistrement(null);
     setSucces(null);
+    const envoyee: Fiche = { nom, type, ville, adresse, position };
     try {
       const rep = await api.partenaireEnregistrerProfil(jeton, {
         nom, type, ville, adresse,
         ...(position ? { latitude: position.latitude, longitude: position.longitude } : {}),
       });
+      // Enregistrée : c'est désormais la fiche du serveur, le prochain
+      // rechargement peut reprendre ses valeurs.
+      reference.current = envoyee;
+      annoncerTypeEtablissement(type);
       setSucces(rep.message ?? 'Établissement mis à jour.');
       toast(rep.message ?? 'Établissement mis à jour.', 'success');
     } catch (e) {
@@ -132,16 +155,16 @@ export default function MoiPartenaire() {
         <Apparition index={1}>
           <View style={[{ backgroundColor: bleu.accent, borderRadius: rayon.carte, padding: 14, gap: 10, marginBottom: 16 }, halo(bleu.accent)]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Avatar prenom={nom || compte.prenom} taille={52} fond="#FFFFFF" />
+              <Avatar prenom={nom || compte.prenom} taille={52} fond={fixe.blanc} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: sans(700), fontSize: 19, lineHeight: 19 * 1.15, letterSpacing: -0.035 * 19, color: '#FFFFFF' }}>{nom || 'Mon établissement'}</Text>
+                <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: sans(700), fontSize: 19, lineHeight: 19 * 1.15, letterSpacing: -0.035 * 19, color: fixe.blanc }}>{nom || 'Mon établissement'}</Text>
                 <T taille={fs[4]} couleur={bleu.surAccent2} style={{ marginTop: 2 }}>{compte.prenom} {compte.nom}</T>
               </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Pastille libelle={TYPES.find((t) => t.valeur === type)?.libelle ?? type} fond="rgba(255,255,255,0.18)" encre="#FFFFFF" />
-              {ville ? <Pastille libelle={ville} icone="epingle" fond="rgba(255,255,255,0.18)" encre="#FFFFFF" /> : null}
-              <Pastille libelle={compte.email} fond="rgba(255,255,255,0.18)" encre="#FFFFFF" style={{ flexShrink: 1 }} />
+              <Pastille libelle={TYPES.find((t) => t.valeur === type)?.libelle ?? type} fond="rgba(255,255,255,0.18)" encre={fixe.blanc} />
+              {ville ? <Pastille libelle={ville} icone="epingle" fond="rgba(255,255,255,0.18)" encre={fixe.blanc} /> : null}
+              <Pastille libelle={compte.email} fond="rgba(255,255,255,0.18)" encre={fixe.blanc} style={{ flexShrink: 1 }} />
             </View>
           </View>
         </Apparition>

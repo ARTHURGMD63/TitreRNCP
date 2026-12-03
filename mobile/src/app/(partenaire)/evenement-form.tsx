@@ -28,7 +28,9 @@ import { Case, Champ, ChampDate, isoDateHeure, Selecteur } from '../../composant
 import { T, TitreEcran, TitreSection } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { dateFr } from '../../format';
+import { champNumeriqueInvalide, nombreSaisi } from '../../regles';
 import { useJeton } from '../../session';
+import { useVisite } from '../../visite';
 import { espace, fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 
@@ -39,7 +41,13 @@ const TYPES = [
   { valeur: 'afterwork', libelle: 'Afterwork' },
 ];
 
-export default function FormulaireEvenementPartenaire() {
+export default function FormulaireEvenementPartenaireRoute() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { visible, cle } = useVisite();
+  return visible ? <FormulaireEvenementPartenaire key={`${id ?? 'nouveau'}-${cle}`} /> : null;
+}
+
+function FormulaireEvenementPartenaire() {
   const { c } = useTheme();
   const bleu = useRubrique('bleu');
   const jeton = useJeton();
@@ -126,6 +134,15 @@ export default function FormulaireEvenementPartenaire() {
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
   async function enregistrer() {
+    if (enregistrement) return;
+    // Le clavier décimal français écrit « 12,50 » : Number() en ferait NaN,
+    // envoyé comme null et enregistré à 0 sans un mot.
+    const nombres = {
+      quota: nombreSaisi(quota), age: nombreSaisi(ageMinimum),
+      prix: nombreSaisi(prixNormal), reduction: nombreSaisi(reduction),
+    };
+    const invalide = champNumeriqueInvalide(nombres);
+    if (invalide) { setErreurEnregistrement(invalide); return; }
     setEnregistrement(true);
     setErreurEnregistrement(null);
     const collaborateurId = collaborateur?.id ?? null;
@@ -140,7 +157,7 @@ export default function FormulaireEvenementPartenaire() {
         date_fin: dateFin ? isoDateHeure(dateFin) : undefined,
         // Chaîne vide : pas de clôture anticipée (on retire celle d'avant).
         inscriptions_jusqu_au: clotureInscriptions ? isoDateHeure(clotureInscriptions) : '',
-        lieu, quota: Number(quota), age_minimum: Number(ageMinimum) || 18, prix_normal: Number(prixNormal), reduction: Number(reduction),
+        lieu, quota: nombres.quota, age_minimum: nombres.age, prix_normal: nombres.prix, reduction: nombres.reduction,
         is_gratuit: isGratuit, is_flash: !donnees?.est_club && isFlash,
         flash_expiry: !donnees?.est_club && isFlash && flashExpiry ? isoDateHeure(flashExpiry) : undefined,
         is_sponsorise: !donnees?.est_club && isSponsorise,
@@ -255,7 +272,8 @@ export default function FormulaireEvenementPartenaire() {
           aide="Facultatif. Sans date, on peut s'inscrire jusqu'au début."
         />
         {clotureInscriptions ? (
-          <Pressable onPress={() => setClotureInscriptions(null)} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginBottom: 16, paddingVertical: 4 }}>
+          <Pressable onPress={() => setClotureInscriptions(null)} accessibilityRole="button" accessibilityLabel="Retirer la date de clôture des inscriptions"
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={{ alignSelf: 'flex-start', marginBottom: 16, paddingVertical: 4 }}>
             <T taille={fs[3]} poids={600} couleur={c.gris}>Retirer la clôture</T>
           </Pressable>
         ) : null}

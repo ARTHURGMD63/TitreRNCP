@@ -64,6 +64,7 @@ test('le bouton d’inscription dit pourquoi il est bloqué', () => {
 test('au scan : date de naissance lisible, refus d’âge reconnu', () => {
   assert.equal(ligneNaissance({ date_naissance: '2005-03-12', age: 21 }), 'Né·e le 12/03/2005 · 21 ans');
   assert.equal(ligneNaissance({ date_naissance: null }), null);
+  assert.equal(ligneNaissance({ date_naissance: null, age: 19 }), '19 ans');
   const personne = { id: 1, prenom: 'Tom', nom: 'Petit' };
   assert.deepEqual(personneRefuseeAge({ code: 'age_insuffisant', donnees: { personne } }), personne);
   assert.equal(personneRefuseeAge({ code: 'deja_scanne', donnees: { personne } }), null);

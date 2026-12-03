@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/evenements_temps.php';
+require_once __DIR__ . '/../includes/age_minimum.php';
 
 header('Content-Type: application/json');
 
@@ -46,7 +47,7 @@ if ((!$qr_code && !$inscription_id) || !$event_id) {
 
 // Verify the event belongs to this partner
 $stmt = $pdo->prepare("
-    SELECT e.id, e.date_heure, e.date_fin FROM evenements e
+    SELECT e.id, e.date_heure, e.date_fin, e.age_minimum FROM evenements e
     JOIN etablissements et ON et.id = e.etablissement_id
     WHERE e.id = ? AND et.user_id = ?
 ");
@@ -69,7 +70,7 @@ if (!evenementScanOuvert((string) $evenement['date_heure'], $dateFin)) {
 // (voir partenaire/api_invites.php, quand le scan ne fonctionne pas).
 if ($inscription_id) {
     $stmt = $pdo->prepare("
-        SELECT i.id, i.statut, u.prenom, u.nom
+        SELECT i.id, i.statut, u.prenom, u.nom, u.date_naissance
         FROM inscriptions i
         JOIN users u ON u.id = i.user_id
         WHERE i.id = ? AND i.evenement_id = ?
@@ -77,7 +78,7 @@ if ($inscription_id) {
     $stmt->execute([$inscription_id, $event_id]);
 } else {
     $stmt = $pdo->prepare("
-        SELECT i.id, i.statut, u.prenom, u.nom
+        SELECT i.id, i.statut, u.prenom, u.nom, u.date_naissance
         FROM inscriptions i
         JOIN users u ON u.id = i.user_id
         WHERE i.qr_code = ? AND i.evenement_id = ?
@@ -98,6 +99,24 @@ if ($inscription['statut'] === 'checkin') {
 
 if ($inscription['statut'] === 'annule') {
     echo json_encode(['success' => false, 'message' => 'Inscription annulée']);
+    exit;
+}
+
+// Âge minimum (v44), comme dans l'application : l'entrée n'est pas
+// enregistrée. Le scan depuis le site validait sans regarder l'âge, alors
+// que l'établissement a pu relever le minimum après les inscriptions
+// (audit MET-4).
+$naissance  = !empty($inscription['date_naissance']) ? (string) $inscription['date_naissance'] : null;
+$ageMinimum = (int) ($evenement['age_minimum'] ?? AGE_MINIMUM_DEFAUT);
+if (!ageMinimumAtteint($naissance, (string) $evenement['date_heure'], $ageMinimum)) {
+    $age = ageALaDate($naissance, (string) $evenement['date_heure']);
+    echo json_encode([
+        'success'     => false,
+        'code'        => 'age_insuffisant',
+        'message'     => 'Âge insuffisant pour ' . $inscription['prenom'] . ' ' . $inscription['nom']
+            . ' : ' . ($age !== null ? $age . ' ans, ' : 'âge inconnu, ') . $ageMinimum . ' requis',
+        'age_minimum' => $ageMinimum,
+    ]);
     exit;
 }
 

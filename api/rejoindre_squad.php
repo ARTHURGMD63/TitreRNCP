@@ -55,6 +55,17 @@ try {
         exit;
     }
 
+    // Un blocage avec l'un des membres : même réponse qu'un squad invisible,
+    // sans dire lequel (audit IDOR-3).
+    require_once __DIR__ . '/../includes/social.php';
+    $stmt = $pdo->prepare('SELECT user_id FROM squad_membres WHERE squad_id = ?');
+    $stmt->execute([$squad_id]);
+    if (blocageAvecUnMembre($pdo, (int) $_SESSION['user_id'], $stmt->fetchAll(PDO::FETCH_COLUMN))) {
+        $pdo->rollBack();
+        echo json_encode(['success' => false, 'message' => 'Squad introuvable']);
+        exit;
+    }
+
     $stmt = $pdo->prepare("INSERT INTO squad_membres (squad_id, user_id) VALUES (?, ?)");
     $stmt->execute([$squad_id, $_SESSION['user_id']]);
     $pdo->commit();

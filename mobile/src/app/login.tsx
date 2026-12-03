@@ -6,7 +6,7 @@
  * Mêmes textes, même ordre.
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,18 +34,27 @@ export default function Connexion() {
   const [codeRequis, setCodeRequis] = useState(false);
   const [codeTotp, setCodeTotp] = useState('');
 
+  // « OK » du clavier puis le bouton : une seule connexion (deux créaient
+  // deux jetons, dont un orphelin jamais révoqué). Un ref, car `enCours`
+  // vient du contexte et peut être périmé dans cette fermeture.
+  const envoi = useRef(false);
+
   async function valider() {
+    if (envoi.current) return;
     if (!connexionComplete(email, motDePasse)) {
       setErreur('Merci de remplir tous les champs.');
       return;
     }
     setErreur(null);
+    envoi.current = true;
     try {
       await connexion(email, motDePasse, codeRequis ? codeTotp.trim() : undefined);
     } catch (e) {
       if (e instanceof ErreurApi && e.code === 'totp_requis') setCodeRequis(true);
       // Mêmes phrases que le site : « Email ou mot de passe incorrect. »
       setErreur(messageConnexion(e instanceof ErreurApi ? { code: e.code, message: e.message } : null));
+    } finally {
+      envoi.current = false;
     }
   }
 
@@ -114,7 +123,7 @@ export default function Connexion() {
 
         <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 20 }}>
           <T taille={fs[4]} couleur={c.gris}>Pas encore de compte ? </T>
-          <Text onPress={() => router.push('/inscription')} accessibilityRole="link" style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir }}>
+          <Text onPress={() => router.push('/inscription')} accessibilityRole="link" style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir, paddingVertical: 12 }}>
             Créer un compte
           </Text>
         </View>

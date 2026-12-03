@@ -11,7 +11,7 @@
  * et « Rejoindre l'événement ».
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Image, ImageBackground, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -37,6 +37,7 @@ import { dateFr, heure, majuscules, ts } from '../../format';
 import { useJeton } from '../../session';
 import { couleurs, espace, fixe, fs, gutter, lh, lsEm, mono, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
+import { preparerPhoto } from '../../photoEnvoi';
 
 const MOTIFS_PHOTO = [
   { valeur: 'n_apparait_pas', libelle: "Je ne veux pas apparaître" },
@@ -80,19 +81,26 @@ export default function FicheEvenement() {
   const [detailsPhoto, setDetailsPhoto] = useState('');
   const [envoiSignalement, setEnvoiSignalement] = useState(false);
 
+  const [rafraichit, setRafraichit] = useState(false);
+  const dejaCharge = useRef(false);
+
   const charger = useCallback(async () => {
     try {
       setErreur(null);
       setE((await api.evenement(jeton, Number(id))).evenement);
+      dejaCharge.current = true;
       // L'inscription faite ici n'est qu'une avance sur le serveur : au
       // rechargement (retour de l'onglet Pass après une annulation), c'est
       // deja_inscrit qui décide, sinon le bouton restait sur « Inscrit ».
       setInscription('libre');
       setLibelleErreur(null);
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : 'Événement introuvable.');
+      const message = err instanceof Error ? err.message : 'Événement introuvable.';
+      // Déjà affichée : la fiche reste, l'échec est dit par un toast.
+      if (dejaCharge.current) toast(message, 'error');
+      else setErreur(message);
     }
-  }, [jeton, id]);
+  }, [jeton, id, toast]);
 
   const chargerPhotos = useCallback(async () => {
     try {
@@ -104,6 +112,11 @@ export default function FicheEvenement() {
   }, [jeton, id]);
 
   useFocusEffect(useCallback(() => { void charger(); void chargerPhotos(); }, [charger, chargerPhotos]));
+
+  const rafraichir = useCallback(() => {
+    setRafraichit(true);
+    void Promise.all([charger(), chargerPhotos()]).finally(() => setRafraichit(false));
+  }, [charger, chargerPhotos]);
 
   async function choisirEtPublier(source: 'camera' | 'galerie') {
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, quality: 0.85 };
@@ -125,7 +138,7 @@ export default function FicheEvenement() {
     try {
       const f = new FormData();
       f.append('evenement_id', String(id));
-      f.append('photo', { uri: photo.uri, name: photo.fileName ?? 'photo.jpg', type: photo.mimeType ?? 'image/jpeg' } as unknown as Blob);
+      f.append('photo', (await preparerPhoto(photo, 1600)) as unknown as Blob);
       const rep = await api.publierPhotoEvenement(jeton, f);
       // Une seule photo par personne : la nouvelle remplace la sienne dans la
       // liste locale au lieu de s'y ajouter.
@@ -215,7 +228,7 @@ export default function FicheEvenement() {
     try {
       await actions.inscrire(jeton, e!.id);
       setInscription('vient');
-      toast('Tu es inscrit ! Rendez-vous ce soir.', 'success');
+      toast('Tu es inscrit ! Ton pass est dans l’onglet Pass.', 'success');
     } catch (err) {
       const msg = err instanceof ErreurApi ? err.message : 'Erreur réseau';
       setLibelleErreur(libelleApresEchecInscription(err instanceof ErreurApi ? err.statut : null, msg));
@@ -269,7 +282,8 @@ export default function FicheEvenement() {
     <Ecran
       avecBarre={false}
       plein
-      onRafraichir={charger}
+      rafraichit={rafraichit}
+      onRafraichir={rafraichir}
       horsDefilement={
         <>
           <Feuille visible={!!photoOuverte && !signalementPhoto} onClose={() => setPhotoOuverte(null)}>
@@ -323,7 +337,7 @@ export default function FicheEvenement() {
           />
           {/* Le filigrane : l'icône du type de lieu, très grande, coupée par le bord. */}
           <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -36, bottom: -28, opacity: 0.14 }}>
-            <Icone nom={(e.sport ? 'balle' : ICONES_TYPE[e.etablissement.type]) ?? 'calendrier'} taille={210} couleur="#FFFFFF" trait={1.5} />
+            <Icone nom={(e.sport ? 'balle' : ICONES_TYPE[e.etablissement.type]) ?? 'calendrier'} taille={210} couleur={fixe.blanc} trait={1.5} />
           </View>
           {contenuHero}
         </View>

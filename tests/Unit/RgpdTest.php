@@ -79,9 +79,14 @@ final class RgpdTest extends TestCase
             putenv('COMPTES_DEMO=0');
             $this->assertTrue(hachageInterdit($demo), 'refermés par COMPTES_DEMO=0');
 
-            putenv('APP_ENV=development');
+            // Audit INF-3 : un serveur qui n'est ni en production ni un poste
+            // de développement les refusait aussi peu qu'un poste.
+            putenv('APP_ENV=staging');
             putenv('COMPTES_DEMO');
-            $this->assertFalse(hachageInterdit($demo), 'toujours ouverts hors production');
+            $this->assertTrue(hachageInterdit($demo), 'fermés sur un serveur de recette');
+
+            putenv('APP_ENV=development');
+            $this->assertFalse(hachageInterdit($demo), 'ouverts sur un poste de développement');
         } finally {
             putenv($avant[0] === false ? 'APP_ENV' : 'APP_ENV=' . $avant[0]);
             putenv($avant[1] === false ? 'COMPTES_DEMO' : 'COMPTES_DEMO=' . $avant[1]);

@@ -30,6 +30,10 @@ Réponse sous 48h. Merci de ne pas publier la vulnérabilité publiquement avant
 | Fixation de session | `session.use_strict_mode = 1` : un identifiant non émis par le serveur est refusé |
 | Expiration par inactivité | 1 h pour un compte `admin`, 30 jours pour les autres (`delaiInactivite()`) |
 | Longueur du mot de passe | 12 caractères pour un compte `admin`, 8 sinon (`longueurMinimaleMotDePasse()`) |
+| Double authentification admin | Obligatoire (TOTP, `includes/totp.php`) : un administrateur sans 2FA activée ne se connecte ni au site ni à l'application, et ses jetons d'API sont refusés (`totpManquant()`). Un code ne sert qu'une fois, consommé de façon atomique. Activation : `php outils/activer_2fa.php <e-mail>` |
+| Comptes de démonstration | Hachage public « password » refusé partout sauf sur un poste de développement (`hachageInterdit()`), sauf `COMPTES_DEMO=1` explicite |
+| Limiteurs | Table `login_attempts`, purge conservant 24 h d'historique (`limiteurPurger()`). Réinitialisation : 15 essais par IP et 8 échecs par compte sur 3 heures (le lien du site reste ouvert), comptés seulement quand un vrai code existe. Vérifications d'e-mail et de téléphone limitées par compte et par IP |
+| Énumération de comptes | Réponses neutres pour le téléphone déjà pris (code SMS), l'inscription et le changement d'adresse : le doublon n'est dit qu'après un code valide |
 
 ### Injections & XSS
 
@@ -85,6 +89,12 @@ Réponse sous 48h. Merci de ne pas publier la vulnérabilité publiquement avant
 | IDOR (Insecure Direct Object Reference) | Vérification `etablissement.user_id = $_SESSION['user_id']` avant toute opération sur event |
 | Séparation des rôles | Trois espaces cloisonnés : `/` étudiant, `/partenaire/*`, `/admin/*`. Une seule fonction décide de la destination (`accueilSelonType()`) |
 | Back-office | `/admin/*` réservé au type `admin`. Comptes créés en ligne de commande seulement (`outils/creer_admin.php`) : aucun formulaire web ne fabrique d'administrateur |
+| Journal d'administration | Table `journal_admin` (migration v46) : chaque action sensible d'un administrateur (BDE, Culture, signalements, comptes, événements, trésorerie) laisse une ligne avec l'auteur, la cible et l'adresse IP |
+| Blocages | Un blocage vaut envers tous les membres d'une partie ou d'un squad (`blocageAvecUnMembre()`), pas seulement l'organisateur ; les personnes bloquées sont masquées des listes de joueurs |
+| Invitations | L'acceptation applique les règles de l'inscription directe : visibilité du squad, blocages, établissement visible, plafond de pass |
+| Squads « association » | Visibles de tous seulement pour un compte marqué par un administrateur (`users.association_verifiee`, `php outils/association.php`) |
+| Concurrence | Plafonds relus sous verrou : terrains réservés (verrou du compte), offre flash et mise en avant offerte (verrou de l'établissement) |
+| Données minimales | Le scan par identifiant ne renvoie que l'âge ; la date de naissance n'est donnée qu'au scan du QR |
 
 ### Headers HTTP
 
@@ -94,8 +104,9 @@ Réponse sous 48h. Merci de ne pas publier la vulnérabilité publiquement avant
 | `X-Content-Type-Options` | `nosniff` |
 | `X-XSS-Protection` | `1; mode=block` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (HTTPS uniquement) |
-| `Content-Security-Policy` | Whitelist sources autorisées (scripts, styles, polices, images) |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (HTTPS, y compris derrière un proxy qui annonce `X-Forwarded-Proto: https`) |
+| `Content-Security-Policy` | Sources autorisées (scripts, styles, polices, images), `base-uri 'self'`, `object-src 'none'`, `form-action` limité au site et à Stripe |
+| `Permissions-Policy` | `camera=(self)` pour le scan, le reste fermé (micro, géolocalisation, paiement, USB) |
 
 ### Exposition des fichiers
 
@@ -146,5 +157,5 @@ Réponse sous 48h. Merci de ne pas publier la vulnérabilité publiquement avant
 | A06 | Vulnerable Components | PHPStan niveau 6, dépendances minimales |
 | A07 | Auth & Session Failures | Session regen, CSRF, rate limiting |
 | A08 | Software Integrity Failures | Pas de CDN non fiable |
-| A09 | Logging & Monitoring | Journal PHP via `logErreur()` ; sur le VPS, sonde `/sante.php` et alerte e-mail par `cron/sante.php` (panne, sauvegarde manquée), journaux tournés chaque semaine |
+| A09 | Logging & Monitoring | Journal PHP via `logErreur()` (sans chaîne de requête ni e-mail en clair), journal des actions d'administration `journal_admin` ; sur le VPS, sonde `/sante.php` et alerte e-mail par `cron/sante.php` (panne, sauvegarde manquée), journaux tournés chaque semaine |
 | A10 | SSRF | Pas de requêtes HTTP sortantes côté serveur |

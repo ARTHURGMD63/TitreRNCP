@@ -233,8 +233,10 @@ export function Compteur({ valeur, format = (n) => String(Math.round(n)), delai 
     joue.current = true;
     const id = progres.addListener(({ value }) => setAffiche(value * valeur));
     const anim = Animated.timing(progres, { toValue: 1, duration: 1100, delay: delai, easing: sortieCubique, useNativeDriver: false });
-    anim.start(() => setAffiche(valeur));
-    return () => { progres.removeListener(id); };
+    // Arrêtée au nettoyage : une valeur rechargée pendant le défilement
+    // (Moi recharge au focus) était sinon écrasée par l'ancienne à la fin.
+    anim.start(({ finished }) => { if (finished) setAffiche(valeur); });
+    return () => { anim.stop(); progres.removeListener(id); };
   }, [valeur, reduit, delai, progres]);
 
   return <Text style={style} accessibilityLabel={format(valeur)}>{format(affiche)}</Text>;

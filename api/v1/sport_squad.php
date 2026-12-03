@@ -29,7 +29,9 @@ $dateHeure   = $texte('date_heure', 19);
 $quota       = (int) ($corps['quota'] ?? 10);
 $lieu        = $texte('lieu', 255);
 $description = $texte('description', 1000);
-$association = !empty($corps['cree_par_association']) ? 1 : 0;
+// Souhait de l'application, accordé seulement à une association vérifiée
+// par un administrateur (audit IDOR-2).
+$association = !empty($corps['cree_par_association']) && associationVerifiee($pdo, $uid) ? 1 : 0;
 
 $erreurs = [];
 if ($titre === '') $erreurs[] = 'Le titre est obligatoire.';

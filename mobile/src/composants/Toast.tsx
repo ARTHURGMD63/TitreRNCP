@@ -12,10 +12,11 @@
  */
 
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fixe, fs, rayon, sans } from '../theme';
+import { useMouvementReduit } from './Animations';
 import { ecartBasBarre, HAUTEUR_PILULE } from './BarreOnglets';
 import { useTheme } from '../useTheme';
 
@@ -39,6 +40,9 @@ export function FournisseurToast({ children }: { children: React.ReactNode }) {
 
   const afficher = useCallback<Afficher>((texte, genre = '') => {
     setMessage({ texte, genre });
+    // accessibilityLiveRegion n'existe que sur Android : VoiceOver ne lirait
+    // jamais le toast (une erreur d'envoi passerait inaperçue).
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(texte);
     if (minuteur.current) clearTimeout(minuteur.current);
     Animated.timing(apparition, { toValue: 1, duration: 280, easing: courbe, useNativeDriver: true }).start();
     minuteur.current = setTimeout(() => {
@@ -62,6 +66,8 @@ export function VueToast() {
   const ctx = useContext(Contexte);
   const { c, ombre } = useTheme();
   const bas = useSafeAreaInsets().bottom;
+  // « Réduire les animations » : le toast apparaît en fondu, sans monter.
+  const reduit = useMouvementReduit();
   if (!ctx?.message) return null;
 
   const { genre, texte } = ctx.message;
@@ -75,7 +81,7 @@ export function VueToast() {
         style={[
           { backgroundColor: fond, paddingVertical: 12, paddingHorizontal: 20, borderRadius: rayon.pill, maxWidth: '92%' },
           ombre('lg'),
-          { opacity: ctx.apparition, transform: [{ translateY: ctx.apparition.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] },
+          { opacity: ctx.apparition, transform: [{ translateY: ctx.apparition.interpolate({ inputRange: [0, 1], outputRange: [reduit ? 0 : 14, 0] }) }] },
         ]}
       >
         <Text numberOfLines={2} style={{ fontFamily: sans(600), fontSize: fs[3], color: encre, textAlign: 'center' }}>{texte}</Text>

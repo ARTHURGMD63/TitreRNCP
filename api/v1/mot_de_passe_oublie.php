@@ -38,10 +38,13 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     apiErreur('Adresse email invalide.', 422, 'email');
 }
 
-enregistrerTentative($pdo, 'oubli', $ip, $email);
-
 $codeDev = null;
 $code    = codeReinitialisationCreer($pdo, $email);
+// Le compteur par compte ne compte que les codes réellement envoyés (audit
+// AUTH-4). Compter chaque demande laissait un tiers bloquer la récupération
+// d'une victime en cinq requêtes ; un code n'est créé qu'une fois par minute,
+// et chacun arrive dans la boîte de la victime, qui peut s'en servir.
+enregistrerTentative($pdo, 'oubli', $ip, $code !== null ? $email : null);
 if ($code !== null) {
     codeReinitialisationEnvoyer($email, $code);
     if (estEnLocal()) {

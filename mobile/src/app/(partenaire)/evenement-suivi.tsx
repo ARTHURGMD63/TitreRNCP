@@ -23,11 +23,12 @@ import { dateFr } from '../../format';
 import { afficherTelephone, lienAppel } from '../../telephone';
 import { heureEntree } from '../../regles';
 import { Icone } from '../../composants/Icone';
+import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
-import { fs, halo, rayon, sans } from '../../theme';
+import { fixe, fs, halo, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
 
-const STATUTS = { passe: 'Passé', complet: 'Complet', actif: 'À venir' } as const;
+const STATUTS = { passe: 'Passé', complet: 'Complet', actif: 'À venir', annule: 'Annulé' } as const;
 
 /** Histogramme minimal des inscriptions par jour : une barre par jour. */
 function Courbe({ points, couleur, piste }: { points: SuiviEvenementPartenaire['courbe']; couleur: string; piste: string }) {
@@ -51,6 +52,14 @@ export default function SuiviEvenement() {
   const [suivi, setSuivi] = useState<SuiviEvenementPartenaire | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
+  // La liste des inscrits : 50 lignes, puis « Voir plus » ; remise à 50 pour
+  // un autre événement (l'écran reste monté d'une ouverture à l'autre).
+  const [plafond, setPlafond] = useState(PAS_LISTE);
+  const [idVu, setIdVu] = useState(id);
+  if (id !== idVu) {
+    setIdVu(id);
+    setPlafond(PAS_LISTE);
+  }
 
   const charger = useCallback(async () => {
     try {
@@ -73,7 +82,8 @@ export default function SuiviEvenement() {
   // Aucun montant affiché dans l'application (stores, constat MOB-05) : on
   // compte ce qui sort de la formule — le supplément, la mise en avant payante.
   const enPlus = (cout.supplement > 0 ? 1 : 0) + (cout.sponsoring > 0 ? 1 : 0);
-  const aVenir = ev.statut !== 'passe';
+  // Annulée : ni scan ni modification, le serveur les refuserait (409).
+  const aVenir = ev.statut !== 'passe' && ev.statut !== 'annule';
 
   return (
     <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(); }}>
@@ -102,7 +112,7 @@ export default function SuiviEvenement() {
               ].map((s, i) => (
                 <View key={s.l} style={{ flex: 1, borderRadius: rayon.bouton, padding: 12, backgroundColor: 'rgba(255,255,255,0.16)', gap: 2 }}>
                   <Compteur valeur={s.v} format={s.format} delai={i * 120}
-                    style={{ fontFamily: sans(700), fontSize: 20, color: '#FFFFFF', fontVariant: ['tabular-nums'] }} />
+                    style={{ fontFamily: sans(700), fontSize: 20, color: fixe.blanc, fontVariant: ['tabular-nums'] }} />
                   <T taille={fs[4]} couleur={bleu.surAccent2}>{s.l}</T>
                 </View>
               ))}
@@ -179,7 +189,7 @@ export default function SuiviEvenement() {
         <Apparition index={5}>
           <CarteRefonte>
             <TitreSection>Liste des inscrits ({suivi.participants.length})</TitreSection>
-            {suivi.participants.length ? suivi.participants.map((p) => (
+            {suivi.participants.length ? tranche(suivi.participants, plafond).visibles.map((p) => (
               <View key={p.id} style={{ gap: 2, paddingVertical: 6 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                   <T taille={fs[4]} poids={700} style={{ flexShrink: 1 }}>{p.prenom} {p.nom}</T>
@@ -203,6 +213,10 @@ export default function SuiviEvenement() {
                 ) : null}
               </View>
             )) : <T taille={fs[4]} couleur={c.gris}>Personne n&apos;est encore inscrit.</T>}
+            {suivi.participants.length > plafond ? (
+              <Bouton libelle={libelleVoirPlus(suivi.participants.length - plafond)} variante="contour" plein
+                onPress={() => setPlafond((p) => plafondSuivant(p, suivi.participants.length))} style={{ marginTop: 8 }} />
+            ) : null}
             {suivi.participants.length && suivi.telephones_jusqu_au ? (
               <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 8 }}>
                 {`Les numéros servent uniquement à joindre un inscrit au sujet de cet événement. Ils restent visibles jusqu’au ${dateFr(suivi.telephones_jusqu_au, 'j M Y')}.`}

@@ -19,9 +19,9 @@ $erreurs = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['creer_client'])) {
     csrfVerify();
 
-    $nom       = trim($_POST['nom'] ?? '');
+    $nom       = trim(champTexte($_POST['nom'] ?? ''));
     $categorie = array_key_exists($_POST['categorie'] ?? '', crmCategoriesClient()) ? $_POST['categorie'] : 'bar';
-    $ville     = trim($_POST['ville'] ?? '') ?: 'Clermont-Ferrand';
+    $ville     = trim(champTexte($_POST['ville'] ?? '')) ?: 'Clermont-Ferrand';
     $statut    = array_key_exists($_POST['statut'] ?? '', crmStatuts()) ? $_POST['statut'] : 'prospect';
 
     if ($nom === '') $erreurs[] = 'Le nom de l\'établissement est obligatoire.';
@@ -32,9 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['creer_client'])) {
              VALUES (?,?,?,?,?,?,?,?)"
         )->execute([
             $nom, $categorie, $ville,
-            trim($_POST['contact_nom'] ?? '')   ?: null,
-            trim($_POST['contact_email'] ?? '') ?: null,
-            trim($_POST['contact_tel'] ?? '')   ?: null,
+            trim(champTexte($_POST['contact_nom'] ?? ''))   ?: null,
+            trim(champTexte($_POST['contact_email'] ?? '')) ?: null,
+            trim(champTexte($_POST['contact_tel'] ?? ''))   ?: null,
             $statut, $moi['id'],
         ]);
         header('Location: ' . baseUrl('/admin/client.php?id=' . $pdo->lastInsertId() . '&cree=1'));
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['creer_client'])) {
 $fStatut   = array_key_exists($_GET['statut'] ?? '', crmStatuts()) ? $_GET['statut'] : '';
 $fOffre    = array_key_exists($_GET['offre'] ?? '', crmOffres()) ? $_GET['offre'] : '';
 $fRelances = !empty($_GET['relances']);
-$q         = trim($_GET['q'] ?? '');
+$q         = trim(champTexte($_GET['q'] ?? ''));
 
 $sql = "SELECT c.*,
                u.prenom AS resp_prenom,

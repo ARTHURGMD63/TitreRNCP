@@ -49,7 +49,10 @@ if ($mode === '--etat') {
 
 if ($mode === '--desactiver') {
     $pdo->prepare('DELETE FROM totp_comptes WHERE user_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM api_tokens WHERE user_id = ?')->execute([$id]);
     echo "Double authentification retirée pour $email.\n";
+    echo "Elle est obligatoire pour un administrateur : ce compte ne peut plus se connecter\n";
+    echo "tant qu'elle n'est pas réactivée (php outils/activer_2fa.php $email).\n";
     exit(0);
 }
 
@@ -57,6 +60,12 @@ $secret  = totpGenererSecret();
 $secours = totpGenererCodesSecours();
 $pdo->prepare('REPLACE INTO totp_comptes (user_id, secret, dernier_pas, codes_secours) VALUES (?, ?, 0, ?)')
     ->execute([$id, $secret, json_encode(array_map('totpEmpreinteSecours', $secours))]);
+
+// Les jetons d'application ouverts avant l'activation (ou avec l'ancien
+// secret) sont révoqués : ils n'ont pas été délivrés contre un code
+// (audit AUTH-7). Les sessions web, elles, sont refusées par requireAdmin()
+// faute de marque `deux_facteurs`.
+$pdo->prepare('DELETE FROM api_tokens WHERE user_id = ?')->execute([$id]);
 
 echo "\nDouble authentification activée pour $email.\n\n";
 echo "1. Dans votre application d'authentification, ajoutez un compte à la main avec ce secret :\n\n";

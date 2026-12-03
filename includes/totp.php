@@ -8,9 +8,12 @@
  * SMS, aucun service tiers.
  *
  * Réservé aux comptes administrateurs (back-office : finances, clients).
- * C'est un OPT-IN par compte : un administrateur sans secret enregistré se
- * connecte comme avant ; dès qu'il en a un, le code devient obligatoire. Les
- * étudiants et les établissements ne sont pas concernés.
+ * OBLIGATOIRE pour eux (audit MET-2) : un administrateur sans secret
+ * enregistré ne peut plus se connecter, ni par le site ni par l'application,
+ * et ses jetons déjà ouverts sont refusés (totpManquant()). Avant, c'était un
+ * opt-in : un mot de passe d'administrateur hameçonné suffisait à ouvrir le
+ * fichier clients et la trésorerie. Les étudiants et les établissements ne
+ * sont pas concernés.
  *
  * Activation depuis le terminal, jamais depuis une page : voir
  * outils/activer_2fa.php. Quelqu'un qui aurait volé une session ne doit pas
@@ -175,11 +178,15 @@ function totpAccepterConnexion(PDO $pdo, int $userId, string $saisie): bool
         return true; // pas de double authentification sur ce compte
     }
 
+    // Consommation atomique (audit AUTH-7) : l'UPDATE n'aboutit que si le pas
+    // n'a pas déjà été utilisé entre la lecture et l'écriture. Deux connexions
+    // simultanées avec le même code passaient toutes les deux.
     $pas = totpVerifier($ligne['secret'], $saisie, null, $ligne['dernier_pas']);
     if ($pas !== null) {
-        $pdo->prepare('UPDATE totp_comptes SET dernier_pas = ? WHERE user_id = ?')->execute([$pas, $userId]);
+        $stmt = $pdo->prepare('UPDATE totp_comptes SET dernier_pas = ? WHERE user_id = ? AND dernier_pas < ?');
+        $stmt->execute([$pas, $userId, $pas]);
 
-        return true;
+        return $stmt->rowCount() === 1;
     }
 
     $secours = $ligne['codes_secours'] !== null ? json_decode($ligne['codes_secours'], true) : [];
@@ -188,10 +195,12 @@ function totpAccepterConnexion(PDO $pdo, int $userId, string $saisie): bool
     foreach ($secours as $i => $h) {
         if (is_string($h) && hash_equals($h, $empreinte)) {
             unset($secours[$i]);
-            $pdo->prepare('UPDATE totp_comptes SET codes_secours = ? WHERE user_id = ?')
-                ->execute([json_encode(array_values($secours)), $userId]);
+            // Même règle : le code de secours n'est consommé qu'une fois,
+            // l'écriture échoue si la liste a changé depuis la lecture.
+            $stmt = $pdo->prepare('UPDATE totp_comptes SET codes_secours = ? WHERE user_id = ? AND codes_secours = ?');
+            $stmt->execute([json_encode(array_values($secours)), $userId, $ligne['codes_secours']]);
 
-            return true;
+            return $stmt->rowCount() === 1;
         }
     }
 
@@ -203,3 +212,19 @@ function totpActif(PDO $pdo, int $userId): bool
 {
     return totpDuCompte($pdo, $userId) !== null;
 }
+
+/**
+ * Ce compte est-il un administrateur SANS double authentification ?
+ *
+ * Il est alors refusé partout (connexion, jetons, pont jeton → session) :
+ * l'activation se fait depuis le terminal (outils/activer_2fa.php).
+ *
+ * @param array<string, mixed> $user au moins `id` et `type`
+ */
+function totpManquant(PDO $pdo, array $user): bool
+{
+    return ($user['type'] ?? '') === 'admin' && !totpActif($pdo, (int) ($user['id'] ?? 0));
+}
+
+/** Message affiché à un administrateur dont la double authentification n'est pas activée. */
+const TOTP_MESSAGE_OBLIGATOIRE = 'La double authentification est obligatoire pour les comptes administrateurs. Activez-la depuis le serveur : php outils/activer_2fa.php <e-mail>.';

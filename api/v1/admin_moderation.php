@@ -29,6 +29,8 @@ if ($methode === 'POST') {
     $pdo->prepare(
         "UPDATE user_reports SET statut='traite', traite_par=?, traite_le=NOW() WHERE id=? AND statut='nouveau'"
     )->execute([$uid, $id]);
+    require_once __DIR__ . '/../../includes/journal_admin.php';
+    journalAdmin($pdo, $uid, 'signalement_traiter', 'signalement', $id);
 
     apiReponse(['success' => true, 'message' => 'Signalement traité.']);
 }
@@ -48,8 +50,11 @@ $stmt = $pdo->prepare(
        JOIN users c ON c.id = r.reported_id
   LEFT JOIN users a ON a.id = r.traite_par
       WHERE r.statut = ?
-      ORDER BY r.created_at DESC"
+      ORDER BY r.created_at DESC
+      LIMIT 200"
 );
+// LIMIT 200 : les 200 plus récents suffisent à l'écran (les traités
+// s'accumulent sans fin) ; le compte « à traiter » reste exact plus bas.
 $stmt->execute([$filtre]);
 $signalements = $stmt->fetchAll();
 

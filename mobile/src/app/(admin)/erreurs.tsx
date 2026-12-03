@@ -9,7 +9,7 @@
  * reproduit, elle revient d'elle-même dans la liste.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
@@ -22,6 +22,7 @@ import { T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
 import { dateFr } from '../../format';
+import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
 import { fs, mono, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -106,18 +107,25 @@ export default function ErreursAdmin() {
   const [erreurs, setErreurs] = useState<ErreurJournal[] | null>(null);
   const [echec, setEchec] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
+  const [plafond, setPlafond] = useState(PAS_LISTE);
+  // Deux segments touchés vite : seule la réponse du dernier appel compte.
+  const derniere = useRef(0);
 
-  const charger = useCallback(async (f: FiltreErreurs = filtre) => {
+  const charger = useCallback(async () => {
+    const numero = ++derniere.current;
     try {
       setEchec(null);
-      setErreurs((await api.adminErreurs(jeton, f)).erreurs);
+      const rep = await api.adminErreurs(jeton, filtre);
+      if (numero !== derniere.current) return;
+      setErreurs(rep.erreurs);
     } catch (e) {
-      setEchec(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
+      if (numero === derniere.current) setEchec(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
     } finally {
-      setRafraichit(false);
+      if (numero === derniere.current) setRafraichit(false);
     }
   }, [jeton, filtre]);
 
+  // Un autre segment recharge par le changement de `charger`.
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
   async function toutCorriger() {
@@ -139,7 +147,7 @@ export default function ErreursAdmin() {
         <TitreEcran lignes={['Erreurs.']} />
       </EnTete>
       <Contenu style={{ paddingTop: 0 }}>
-        <Segments options={FILTRES} valeur={filtre} onChange={(f) => { setFiltre(f); setErreurs(null); void charger(f); }} style={{ marginBottom: 16 }} />
+        <Segments options={FILTRES} valeur={filtre} onChange={(f) => { setFiltre(f); setErreurs(null); setEchec(null); setPlafond(PAS_LISTE); }} style={{ marginBottom: 16 }} />
         {erreurs === null ? (
           echec ? <Erreur message={echec} onReessayer={() => charger()} /> : <Chargement />
         ) : erreurs.length === 0 ? (
@@ -152,7 +160,11 @@ export default function ErreursAdmin() {
             {filtre !== 'resolues' ? (
               <Bouton libelle="Tout marquer corrigé" variante="contour" plein onPress={toutCorriger} style={{ marginBottom: 14 }} />
             ) : null}
-            {erreurs.map((e) => <CarteErreur key={e.id} e={e} onChange={() => charger()} />)}
+            {tranche(erreurs, plafond).visibles.map((e) => <CarteErreur key={e.id} e={e} onChange={() => charger()} />)}
+            {erreurs.length > plafond ? (
+              <Bouton libelle={libelleVoirPlus(erreurs.length - plafond)} variante="contour" plein
+                onPress={() => setPlafond((p) => plafondSuivant(p, erreurs.length))} />
+            ) : null}
           </>
         )}
       </Contenu>

@@ -59,8 +59,10 @@ export function GraphiqueBarres({ points, couleur, hauteur = 96, unite = '', rep
           <Pressable
             key={p.cle}
             onPress={() => setChoisi(choisi === i ? null : i)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: choisi === i }}
             accessibilityLabel={`${p.libelle} : ${p.valeur}${unite}`}
-            hitSlop={{ top: 8, bottom: 8 }}
+            hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }}
             style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}
           >
             <View

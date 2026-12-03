@@ -135,31 +135,37 @@ function telephoneCodeVerifier(PDO $pdo, string $telephone, string $code): bool
 {
     $code = preg_replace('/\D/', '', $code) ?? '';
 
-    $stmt = $pdo->prepare(
-        'SELECT code_hash, essais, (expire_le > NOW()) AS valide FROM verifications_telephone WHERE telephone = ?'
+    // L'essai est consommé AVANT la comparaison, par une seule écriture
+    // conditionnelle (audit AUTH-6), comme codeReinitialisationVerifier().
+    // Lire le compteur, comparer, puis incrémenter laissait N saisies
+    // simultanées lire toutes « essais < 5 » : N essais par code au lieu de 5.
+    $essai = $pdo->prepare(
+        'UPDATE verifications_telephone SET essais = essais + 1
+          WHERE telephone = ? AND essais < ? AND expire_le > NOW()'
     );
-    $stmt->execute([$telephone]);
-    $ligne = $stmt->fetch();
-    if (!$ligne) {
-        return false;
-    }
-
-    if (!$ligne['valide'] || (int) $ligne['essais'] >= TELEPHONE_CODE_ESSAIS_MAX) {
+    $essai->execute([$telephone, TELEPHONE_CODE_ESSAIS_MAX]);
+    if ($essai->rowCount() !== 1) {
+        // Absent, expiré ou épuisé : détruit.
         telephoneCodeConsommer($pdo, $telephone);
 
         return false;
     }
 
-    if ($code !== '' && hash_equals((string) $ligne['code_hash'], telephoneCodeEmpreinte($telephone, $code))) {
-        return true;
+    $stmt = $pdo->prepare('SELECT code_hash FROM verifications_telephone WHERE telephone = ?');
+    $stmt->execute([$telephone]);
+    $empreinte = $stmt->fetchColumn();
+
+    $juste = $code !== '' && is_string($empreinte)
+        && hash_equals($empreinte, telephoneCodeEmpreinte($telephone, $code));
+    if ($juste) {
+        // Un code juste ne consomme pas d'essai : une inscription qui échoue
+        // plus loin (adresse déjà prise) ne doit pas user le code à force de
+        // réessayer. Seules les saisies fausses comptent.
+        $pdo->prepare('UPDATE verifications_telephone SET essais = essais - 1 WHERE telephone = ? AND essais > 0')
+            ->execute([$telephone]);
     }
 
-    // L'incrément est conditionné en SQL : deux saisies simultanées ne
-    // peuvent pas dépasser le plafond ensemble.
-    $pdo->prepare('UPDATE verifications_telephone SET essais = essais + 1 WHERE telephone = ? AND essais < ?')
-        ->execute([$telephone, TELEPHONE_CODE_ESSAIS_MAX]);
-
-    return false;
+    return $juste;
 }
 
 /** Le code a servi : il ne doit plus pouvoir resservir. */

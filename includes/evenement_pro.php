@@ -67,7 +67,9 @@ function traiterFormulaireEvenement(PDO $pdo, array $etab, array $capacites, ?ar
         // Âge minimum (v44), 18 à 99.
         'age_minimum'   => ageMinimumNormalise($_POST['age_minimum'] ?? null),
         'reduction'     => max(0, min(100, (int) ($_POST['reduction'] ?? 0))),
-        'prix_normal'   => max(0, (float) str_replace(',', '.', $p('prix_normal'))),
+        // Borné comme sur le mobile : un prix de 1e9 gonflait les « économies »
+        // affichées aux étudiants et à l'administration (audit MET-8).
+        'prix_normal'   => max(0, min(10000, (float) str_replace(',', '.', $p('prix_normal')))),
         'is_gratuit'    => isset($_POST['is_gratuit']) ? 1 : 0,
         'is_flash'      => isset($_POST['is_flash']) ? 1 : 0,
         'flash_expiry'  => isset($_POST['is_flash']) ? ($p('flash_expiry') ?: null) : null,
@@ -153,6 +155,8 @@ function traiterFormulaireEvenement(PDO $pdo, array $etab, array $capacites, ?ar
         return ['erreurs' => ['Votre quota d\'événements du mois vient d\'être atteint : cochez l\'acceptation du supplément de '
                               . eurosSite((float) PRIX_EVENEMENT_SUPPLEMENTAIRE) . ' HT pour publier celui-ci.'],
                 'valeurs' => $v + ['accepte_supplement' => false]];
+    } catch (OffreDuMoisEpuisee $e) {
+        return ['erreurs' => [$e->getMessage()], 'valeurs' => $v + ['accepte_supplement' => $accepteSupplement]];
     } catch (Throwable $e) {
         logErreur('Enregistrement d\'événement impossible', $e, ['etablissement' => $etabId]);
 
@@ -176,6 +180,11 @@ function traiterFormulaireEvenement(PDO $pdo, array $etab, array $capacites, ?ar
 
 /** Le quota du mois a été consommé entre la vérification et l'écriture. */
 final class QuotaEvenementsAtteint extends RuntimeException
+{
+}
+
+/** L'offre flash ou la mise en avant offerte du mois a été prise entre-temps. */
+final class OffreDuMoisEpuisee extends RuntimeException
 {
 }
 
@@ -221,6 +230,23 @@ function ecrireEvenementPro(PDO $pdo, int $etabId, ?array $existant, array $v, f
             logErreur('Événement publié au-delà du quota après paiement, supplément non perçu', null, [
                 'etablissement' => $etabId, 'titre' => (string) $v['titre'],
             ]);
+        }
+
+        // L'offre flash et la mise en avant offerte du mois, relues sous le
+        // même verrou : vérifiées seulement à l'envoi du formulaire, deux
+        // formulaires simultanés en obtenaient deux (audit MET-5). Après un
+        // paiement, la mise en avant est payée : rien à relire pour elle.
+        if (!$apresPaiement) {
+            $capacites = capacitesEtablissement($pdo, $etabId);
+            if (!empty($v['is_flash']) && !flashDisponible($pdo, $etabId, $capacites, $existant ? (int) $existant['id'] : null)) {
+                throw new OffreDuMoisEpuisee('Votre quota d\'offres flash du mois vient d\'être atteint.');
+            }
+            if (!empty($sponso['nouvelle'])) {
+                $relu = resoudreSponsoring($pdo, $etabId, $capacites, $existant, true, $v['sponsor_formule'] ?? null, $v['date_heure'], $v['date_fin']);
+                if ($relu['erreur'] !== null || abs((float) $relu['tarif'] - (float) $sponso['tarif']) > 0.001) {
+                    throw new OffreDuMoisEpuisee('Votre mise en avant offerte du mois vient d\'être utilisée : renvoyez le formulaire pour voir son prix.');
+                }
+            }
         }
 
         if ($existant === null) {

@@ -33,7 +33,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { actions, api, ErreurApi, type GenrePass, type Pass, type ReponseWallet, type SquadAgenda } from '../../api';
 import { SPORTS } from '../../catalogue';
-import { telechargerBillet } from '../../billetPdf';
+import { ErreurBillet, telechargerBillet } from '../../billetPdf';
 import { Apparition, PressableAnime, useMouvementReduit } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
 import { CarreIcone, EnTeteApp, Pastille, useRubrique } from '../../composants/Design';
@@ -103,7 +103,10 @@ function useBillet(p: Pass, code: string | null) {
         { prenom: profil.prenom, nom: profil.nom, email: profil.email, ecole: profil.ecole, promo: profil.promo },
       );
     } catch (e) {
-      toast(e instanceof Error && e.message ? e.message : 'Billet impossible à créer.', 'error');
+      // Le message brut d'expo-print ou d'expo-sharing est technique, souvent
+      // en anglais : seul un message écrit pour l'utilisateur s'affiche.
+      if (__DEV__) console.warn('Billet PDF', e);
+      toast(e instanceof ErreurBillet ? e.message : 'Billet impossible à créer. Réessaie dans un instant.', 'error');
     } finally {
       setAttente(false);
     }
@@ -189,9 +192,14 @@ function useAnnulation(p: Pass, onAnnule: () => void) {
   const toast = useToast();
   const [attente, setAttente] = useState(false);
   const differer = useDiffere();
-  const annulable = genre !== 'partie';
+  const maintenant = useMinute();
+  // Une soirée commencée ne s'annule plus (annuler_pass.php) : la croix
+  // menait à un refus. Le pass d'un événement supprimé, lui, se retire.
+  const commence = ts(p.date_heure) > 0 && ts(p.date_heure) * 1000 <= maintenant;
+  const annulable = genre !== 'partie' && (genre === 'culture' || p.evenement_supprime || !commence);
 
   async function annuler() {
+    if (attente) return;
     const culture = genre === 'culture';
     if (!(await confirmer(culture ? 'Te désinscrire de cet événement ?' : 'Veux-tu vraiment annuler ce pass ?'))) return;
     setAttente(true);
@@ -236,7 +244,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
   return (
     <View style={{ width: largeur, backgroundColor: c.blanc, borderRadius: rayon.carte, overflow: 'hidden', marginBottom: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: teinte.doux }}>
-        <CarreIcone icone={infos.icone} fond={teinte.accent} encre="#FFFFFF" taille={40} />
+        <CarreIcone icone={infos.icone} fond={teinte.accent} encre={fixe.blanc} taille={40} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: sans(700), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: teinte.texteDoux }}>
             {infos.surtitre} · {index + 1}/{total}
@@ -260,7 +268,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
       <View style={{ padding: 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <View style={{ width: 64, borderRadius: rayon.tuile, backgroundColor: teinte.accent, alignItems: 'center', paddingVertical: 10 }}>
-            <Text style={{ fontFamily: sans(700), fontSize: 26, lineHeight: 28, letterSpacing: -0.03 * 26, color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: sans(700), fontSize: 26, lineHeight: 28, letterSpacing: -0.03 * 26, color: fixe.blanc, fontVariant: ['tabular-nums'] }}>
               {dateFr(p.date_heure, 'j')}
             </Text>
             <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: teinte.surAccent2 }}>
@@ -287,7 +295,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
 
         {qr && codeQr ? (
           <View style={{ gap: 10 }}>
-            <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, paddingVertical: 18, alignItems: 'center' }}>
+            <View style={{ backgroundColor: fixe.blanc, borderRadius: 20, paddingVertical: 18, alignItems: 'center' }}>
               <QRCode value={codeQr} size={176} color={fixe.qrSombre} backgroundColor={fixe.qrClair} ecl="H" />
             </View>
             {billet.disponible ? <BoutonBillet onPress={billet.telecharger} attente={billet.attente} fond={teinte.doux} encre={teinte.texteDoux} /> : null}
@@ -301,7 +309,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
             accessibilityLabel="Voir la fiche"
             style={{ flex: 1, minHeight: hauteurBouton.normal, borderRadius: rayon.bouton, backgroundColor: teinte.accent, alignItems: 'center', justifyContent: 'center' }}
           >
-            <T taille={fs[4]} poids={700} couleur="#FFFFFF">Voir la fiche</T>
+            <T taille={fs[4]} poids={700} couleur={fixe.blanc}>Voir la fiche</T>
           </PressableAnime>
           {codeQr ? (
             <PressableAnime
@@ -341,7 +349,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
   }, [reduit, echelle]);
 
   const supprime = p.evenement_supprime;
-  const encre = '#FFFFFF';
+  const encre = fixe.blanc;
   const secondaire = supprime ? 'rgba(255,255,255,0.85)' : bleu.surAccent2;
   const voile = 'rgba(255,255,255,0.18)';
   const reduction = p.reduction ?? 0;
@@ -352,7 +360,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
   return (
     <Animated.View
       style={[
-        { width: largeur, backgroundColor: supprime ? '#767676' : bleu.accent, borderRadius: rayon.carte, padding: 18, gap: 14, marginBottom: 16, opacity: supprime ? 0.6 : 1, transform: [{ scale: echelle }] },
+        { width: largeur, backgroundColor: supprime ? PASS_SUPPRIME : bleu.accent, borderRadius: rayon.carte, padding: 18, gap: 14, marginBottom: 16, transform: [{ scale: echelle }] },
         supprime ? null : halo(bleu.accent),
       ]}
     >
@@ -381,16 +389,16 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
       </View>
 
       {supprime ? (
-        <View style={{ backgroundColor: 'rgba(17,17,22,0.12)', borderRadius: 20, paddingVertical: 34, paddingHorizontal: 16, minHeight: 188, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Icone nom="interdit" taille={40} couleur="#666666" />
-          <T taille={fs[4]} poids={700} couleur="#555555" style={{ textAlign: 'center' }}>{'Événement\nsupprimé'}</T>
+        <View style={{ backgroundColor: fixe.blanc, borderRadius: 20, paddingVertical: 34, paddingHorizontal: 16, minHeight: 188, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Icone nom="interdit" taille={40} couleur={fixe.grisSurClair} />
+          <T taille={fs[4]} poids={700} couleur={fixe.basalte} style={{ textAlign: 'center' }}>{'Événement\nsupprimé'}</T>
         </View>
       ) : p.code_qr && !codeQr ? (
         // Un code reçu mais illisible : pas de QR que le scanner refuserait.
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}>
-          <Icone nom="info" taille={44} couleur="#111116" trait={1.75} />
-          <T taille={fs[5]} poids={700} couleur="#111116" interligne={lh.tight} style={{ textAlign: 'center' }}>{'QR indisponible.\nDonne ton nom à l’entrée.'}</T>
-          <T taille={fs[3]} couleur="#55555C" style={{ textAlign: 'center' }}>Le partenaire peut te valider à la main.</T>
+        <View style={{ backgroundColor: fixe.blanc, borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}>
+          <Icone nom="info" taille={44} couleur={fixe.basalte} trait={1.75} />
+          <T taille={fs[5]} poids={700} couleur={fixe.basalte} interligne={lh.tight} style={{ textAlign: 'center' }}>{'QR indisponible.\nDonne ton nom à l’entrée.'}</T>
+          <T taille={fs[3]} couleur={fixe.grisSurClair} style={{ textAlign: 'center' }}>Le partenaire peut te valider à la main.</T>
         </View>
       ) : !p.code_qr ? (
         // Culture et parties : rien à scanner. La carte garde la même
@@ -399,13 +407,13 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
           onPress={() => ouvrirFiche(p)}
           accessibilityRole="button"
           accessibilityLabel="Voir la fiche"
-          style={{ backgroundColor: '#FFFFFF', borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}
+          style={{ backgroundColor: fixe.blanc, borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}
         >
-          <Icone nom={infos.icone} taille={44} couleur="#111116" trait={1.75} />
-          <T taille={fs[5]} poids={700} couleur="#111116" interligne={lh.tight} style={{ textAlign: 'center' }}>
+          <Icone nom={infos.icone} taille={44} couleur={fixe.basalte} trait={1.75} />
+          <T taille={fs[5]} poids={700} couleur={fixe.basalte} interligne={lh.tight} style={{ textAlign: 'center' }}>
             {genre === 'partie' ? 'Terrain réservé.\nRéglé sur place au club.' : 'Tu es inscrit.\nPas de QR à présenter.'}
           </T>
-          <T taille={fs[3]} couleur="#55555C">Voir la fiche</T>
+          <T taille={fs[3]} couleur={fixe.grisSurClair}>Voir la fiche</T>
         </Pressable>
       ) : (
         // Le QR reste toujours sur fond blanc, dans les deux thèmes : c'est
@@ -414,7 +422,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
           onPress={() => setRevele(true)}
           accessibilityRole="button"
           accessibilityLabel={revele ? 'QR code du pass' : 'Afficher le QR code'}
-          style={{ backgroundColor: '#FFFFFF', borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+          style={{ backgroundColor: fixe.blanc, borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
         >
           {revele && codeQr ? (
             <>
@@ -423,8 +431,8 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
             </>
           ) : (
             <View style={{ alignItems: 'center', gap: 12 }}>
-              <Icone nom="qr" taille={44} couleur="#111116" trait={1.75} />
-              <T taille={fs[5]} poids={700} couleur="#111116" interligne={lh.tight} style={{ textAlign: 'center' }}>{'Appuyer\npour afficher.'}</T>
+              <Icone nom="qr" taille={44} couleur={fixe.basalte} trait={1.75} />
+              <T taille={fs[5]} poids={700} couleur={fixe.basalte} interligne={lh.tight} style={{ textAlign: 'center' }}>{'Appuyer\npour afficher.'}</T>
             </View>
           )}
         </Pressable>
@@ -447,7 +455,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <T taille={fs[4]} couleur={secondaire} style={{ marginRight: 'auto' }}>{dateFr(p.date_heure, 'D j M · H\\hi')}</T>
               <Pastille libelle={compteARebours(ts(p.date_heure), maintenant)} icone="horloge" fond={voile} encre={encre} />
-              <Pastille libelle={pastillePrix(p, reduction)} fond="#FFFFFF" encre="#111116" />
+              <Pastille libelle={pastillePrix(p, reduction)} fond={fixe.blanc} encre={fixe.basalte} />
             </View>
           </>
         )}
@@ -462,14 +470,25 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
   const jeton = useJeton();
   const toast = useToast();
   const differer = useDiffere();
+  // Vrai de la confirmation jusqu'au rechargement : un second appui ne
+  // renvoie pas « Tu ne fais pas partie de ce squad ».
+  const [attente, setAttente] = useState(false);
 
   async function quitter() {
+    if (attente) return;
+    // Le créateur ne quitte pas son squad, il le gère (ou le supprime).
+    if (sq.est_createur) {
+      router.navigate('/squads');
+      return;
+    }
     if (!(await confirmer('Veux-tu vraiment quitter ce groupe de sport ?'))) return;
+    setAttente(true);
     try {
       await actions.quitterSquad(jeton, sq.id);
       toast('Groupe quitté !', 'success');
       differer(onQuitte, 1000);
     } catch (e) {
+      setAttente(false);
       toast(e instanceof ErreurApi ? e.message : 'Erreur réseau', 'error');
     }
   }
@@ -481,9 +500,11 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
           <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: sport.texteDoux }}>Session {sq.type}</Text>
           <T taille={17} poids={700} style={{ letterSpacing: -0.02 * 17 }}>{sq.titre}</T>
         </View>
-        <PressableAnime onPress={quitter} accessibilityRole="button" accessibilityLabel="Quitter ce groupe"
-          style={{ width: 44, height: 44, borderRadius: rayon.bouton, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-          <Icone nom="croix" taille={18} couleur={c.noir} />
+        <PressableAnime onPress={quitter} disabled={attente} accessibilityRole="button"
+          accessibilityLabel={sq.est_createur ? 'Gérer mon événement' : 'Quitter ce groupe'}
+          accessibilityState={{ disabled: attente, busy: attente }}
+          style={{ width: 44, height: 44, borderRadius: rayon.bouton, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: attente ? 0.5 : 1 }}>
+          <Icone nom={sq.est_createur ? 'engrenage' : 'croix'} taille={18} couleur={c.noir} />
         </PressableAnime>
       </View>
       <T taille={fs[4]} poids={600}>{dateFr(sq.date_heure, 'D j M · H\\hi')}</T>
@@ -496,16 +517,25 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
   );
 }
 
-/** « 1 pass actif » et la pastille « Agenda ». */
-function EnTeteListe({ titre, droite, style }: { titre: string; droite: string; style?: object }) {
+/**
+ * « 1 pass actif » et la pastille « Agenda ». La pastille a l'air d'un
+ * bouton (flèche) : elle en est un, vers l'onglet qui remplit la liste.
+ */
+function EnTeteListe({ titre, droite, vers, style }: { titre: string; droite: string; vers: '/' | '/squads'; style?: object }) {
   const { c } = useTheme();
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, style]}>
       <TitreSection>{titre}</TitreSection>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: rayon.bouton, backgroundColor: c.blanc }}>
+      <Pressable
+        onPress={() => router.navigate(vers)}
+        accessibilityRole="link"
+        accessibilityLabel={`Ouvrir ${droite}`}
+        hitSlop={2}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: rayon.bouton, backgroundColor: c.blanc }}
+      >
         <T taille={fs[4]} poids={500}>{droite}</T>
         <Icone nom="fleche-b" taille={16} couleur={c.noir} />
-      </View>
+      </Pressable>
     </View>
   );
 }
@@ -551,7 +581,7 @@ function GroupeJour({ groupe, ouvert, onBascule, couleurType }: {
       {ouvert ? groupe.elements.map((p) => (
         <PressableAnime key={clePass(p)} onPress={() => ouvrirFiche(p)} accessibilityRole="button" accessibilityLabel={`${p.titre}, voir la fiche`}
           style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.grisClair }}>
-          <CarreIcone icone={GENRES[genreDe(p)].icone} fond={couleurType(p)} encre="#FFFFFF" taille={36} />
+          <CarreIcone icone={GENRES[genreDe(p)].icone} fond={couleurType(p)} encre={fixe.blanc} taille={36} />
           <View style={{ flex: 1 }}>
             <T taille={fs[4]} poids={700} numberOfLines={1}>{p.etablissement}</T>
             <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{dateFr(p.date_heure, 'H\\hi')} · {p.titre}</T>
@@ -562,6 +592,10 @@ function GroupeJour({ groupe, ouvert, onBascule, couleurType }: {
     </View>
   );
 }
+
+/** Fond d'un pass dont l'événement est supprimé : 6,9:1 sous le texte blanc
+ * (l'ancien gris voilé à 60 % tombait à 1,2:1 sous « Événement supprimé »). */
+const PASS_SUPPRIME = '#5A5A66';
 
 export default function Wallet() {
   const { c } = useTheme();
@@ -579,16 +613,24 @@ export default function Wallet() {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const maintenant = useMinute();
 
+  const toast = useToast();
+  // Des pass déjà affichés restent à l'écran si un rechargement échoue : le QR
+  // doit rester présentable à l'entrée, même quand le serveur flanche.
+  const dejaCharge = useRef(false);
+
   const charger = useCallback(async () => {
     try {
       setErreur(null);
       setDonnees(await api.wallet(jeton));
+      dejaCharge.current = true;
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
+      const message = e instanceof Error ? e.message : 'Chargement impossible.';
+      if (dejaCharge.current) toast(`Mise à jour impossible : ${message}`, 'error');
+      else setErreur(message);
     } finally {
       setRafraichit(false);
     }
-  }, [jeton]);
+  }, [jeton, toast]);
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
@@ -632,7 +674,7 @@ export default function Wallet() {
                 sections.map((s) => (
                   <View key={s.cle} style={{ marginBottom: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                      <CarreIcone icone={s.icone} fond={s.couleur} encre="#FFFFFF" taille={28} />
+                      <CarreIcone icone={s.icone} fond={s.couleur} encre={fixe.blanc} taille={28} />
                       <TitreSection>{s.titre}</TitreSection>
                       <T taille={fs[4]} couleur={c.gris}>{s.passes.length}</T>
                     </View>
@@ -669,7 +711,7 @@ export default function Wallet() {
 
             {passes.length ? (
               <Apparition index={3} style={{ marginTop: 8 }}>
-                <EnTeteListe titre={`${passes.length} pass actif${passes.length > 1 ? 's' : ''}`} droite="Agenda" />
+                <EnTeteListe titre={`${passes.length} pass actif${passes.length > 1 ? 's' : ''}`} droite="Agenda" vers="/" />
                 <View style={{ gap: 10, marginBottom: 16 }}>
                   {jours.map((g, i) => (
                     <GroupeJour key={g.cle} groupe={g} couleurType={couleurType}
@@ -682,7 +724,7 @@ export default function Wallet() {
 
             {squads.length ? (
               <Apparition index={4}>
-                <EnTeteListe titre={`${squads.length} squad${squads.length > 1 ? 's' : ''} prévu${squads.length > 1 ? 's' : ''}`} droite="Sport" />
+                <EnTeteListe titre={`${squads.length} squad${squads.length > 1 ? 's' : ''} prévu${squads.length > 1 ? 's' : ''}`} droite="Sport" vers="/squads" />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={largeurCarte * 0.88 + 12} decelerationRate="fast"
                   style={{ flexGrow: 0, marginHorizontal: -gutter, marginBottom: 16 }} contentContainerStyle={{ gap: 12, paddingHorizontal: gutter }}>
                   {squads.map((sq) => <CarteSquadAgenda key={sq.id} sq={sq} largeur={largeurCarte * 0.88} onQuitte={() => charger()} />)}

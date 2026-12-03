@@ -45,6 +45,44 @@ function suiviSerieQuotidienne(array $parJour, int $jours, ?int $maintenant = nu
 }
 
 /**
+ * La courbe d'inscriptions d'un événement (suivi pro) : un point par jour, du
+ * premier jour d'inscription jusqu'au dernier ou jusqu'à `$jusquAu` s'il est
+ * plus tard, les jours sans inscription à zéro. Sans eux, deux jours éloignés
+ * se suivaient sur l'axe et la montée en charge paraissait régulière.
+ *
+ * Le cumul compte toutes les inscriptions, même celles d'avant les `$max`
+ * derniers jours gardés.
+ *
+ * @param array<string, int> $parJour 'Y-m-d' => inscriptions du jour
+ * @return list<array{jour: string, inscriptions: int, cumul: int}>
+ */
+function suiviCourbeInscriptions(array $parJour, ?string $jusquAu = null, int $max = 60): array
+{
+    if (!$parJour) {
+        return [];
+    }
+    ksort($parJour);
+    $jours = array_keys($parJour);
+    $debut = (int) strtotime((string) $jours[0] . ' 12:00:00');
+    $fin   = (int) strtotime((string) end($jours) . ' 12:00:00');
+    if ($jusquAu !== null) {
+        $fin = max($fin, (int) strtotime(substr($jusquAu, 0, 10) . ' 12:00:00'));
+    }
+
+    $courbe = [];
+    $cumul  = 0;
+    // Midi : un pas de 86 400 s ne saute ni ne double un jour au changement d'heure.
+    for ($t = $debut; $t <= $fin; $t += 86400) {
+        $jour    = date('Y-m-d', $t);
+        $n       = (int) ($parJour[$jour] ?? 0);
+        $cumul  += $n;
+        $courbe[] = ['jour' => $jour, 'inscriptions' => $n, 'cumul' => $cumul];
+    }
+
+    return array_slice($courbe, -max(1, $max));
+}
+
+/**
  * Moyenne d'actifs par heure de la journée (0 à 23), sur une fenêtre de
  * plusieurs jours : c'est ce qui montre les heures de pointe.
  *

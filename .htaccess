@@ -81,6 +81,7 @@ RedirectMatch 404 (?i)/\.(git|svn|hg|env|idea|vscode)(/|$)
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
     # La signature du serveur annonce Apache, sa version et celle de PHP.
     Header always unset X-Powered-By
 </IfModule>

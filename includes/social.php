@@ -83,6 +83,33 @@ function isBlockedBetween(PDO $pdo, int $a, int $b): bool
 }
 
 /**
+ * Un blocage existe-t-il, dans un sens ou dans l'autre, entre $moi et l'un
+ * des $membres d'un groupe (partie, squad) ?
+ *
+ * Le blocage est un outil contre le harcèlement : il doit tenir aussi pour
+ * une rencontre en groupe, pas seulement envers l'organisateur (audit IDOR-3).
+ *
+ * @param int[] $membres
+ */
+function blocageAvecUnMembre(PDO $pdo, int $moi, array $membres): bool
+{
+    $membres = array_values(array_filter(array_map('intval', $membres), static fn (int $m): bool => $m > 0 && $m !== $moi));
+    if (!$membres) {
+        return false;
+    }
+    $trous = implode(',', array_fill(0, count($membres), '?'));
+    $stmt  = $pdo->prepare(
+        "SELECT 1 FROM user_blocks
+          WHERE (blocker_id = ? AND blocked_id IN ($trous))
+             OR (blocked_id = ? AND blocker_id IN ($trous))
+          LIMIT 1"
+    );
+    $stmt->execute(array_merge([$moi], $membres, [$moi], $membres));
+
+    return (bool) $stmt->fetchColumn();
+}
+
+/**
  * Identifiants à masquer à $me : ceux qu'il a bloqués et ceux qui l'ont bloqué.
  * À injecter dans les listes de personnes et dans le fil d'actualité.
  *

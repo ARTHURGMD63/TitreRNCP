@@ -22,6 +22,9 @@ export function Display({ taille = fs[8], interligne = lh.display, couleur, styl
   const { c } = useTheme();
   return (
     <Text
+      // Les grands titres suivent la taille de police du système, mais
+      // plafonnée : au-delà, ils débordaient de l'écran.
+      maxFontSizeMultiplier={1.4}
       {...reste}
       style={[
         { fontFamily: police.display, fontSize: taille, lineHeight: taille * interligne, letterSpacing: lsEm.display * taille, color: couleur ?? c.noir },
@@ -107,7 +110,7 @@ export function TitreEcran({ lignes, avant, surligne, rubrique = 'bleu', taille 
         <Display key={i} taille={taille} interligne={interligne}>{m}</Display>
       ))}
       {pastille ? (
-        <View style={{ backgroundColor: fond, borderRadius: rayon.mini, paddingHorizontal: 10, paddingBottom: 3, height: hauteur + 3, justifyContent: 'center' }}>
+        <View style={{ backgroundColor: fond, borderRadius: rayon.mini, paddingHorizontal: 10, paddingBottom: 3, minHeight: hauteur + 3, justifyContent: 'center', flexShrink: 1 }}>
           <Display taille={taille} interligne={interligne} couleur={fixe.surAccent} numberOfLines={1}>{pastille}</Display>
         </View>
       ) : null}

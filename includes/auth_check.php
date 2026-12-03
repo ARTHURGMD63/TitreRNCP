@@ -215,6 +215,28 @@ function requireAdmin(): void {
         header('Location: ' . accueilSelonType($_SESSION['user_type'] ?? null));
         exit;
     }
+    // Session d'administrateur ouverte sans le code TOTP (ouverte avant que
+    // la double authentification devienne obligatoire) : on la ferme.
+    if (!sessionAdminValide()) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        header('Location: ' . baseUrl('/auth/login.php'));
+        exit;
+    }
+}
+
+/**
+ * La session courante est-elle celle d'un administrateur passé par la double
+ * authentification (audit MET-2) ?
+ *
+ * La marque `deux_facteurs` n'est posée qu'après le code TOTP (auth/login.php)
+ * ou par un jeton d'application, qui n'a pu être délivré qu'après ce code
+ * (apiSessionDepuisJeton()).
+ */
+function sessionAdminValide(): bool {
+    return !empty($_SESSION['user_id'])
+        && ($_SESSION['user_type'] ?? '') === 'admin'
+        && !empty($_SESSION['deux_facteurs']);
 }
 
 /**

@@ -57,19 +57,25 @@ function logErreur(string $message, ?Throwable $e = null, array $contexte = []):
     if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['user_id'])) {
         $contexte['user_id'] = $_SESSION['user_id'];
     }
+    // Le chemin seul : la chaîne de requête porte parfois un secret
+    // (/auth/reset.php?token=…) qui finissait en clair dans le journal sur
+    // disque (audit INF-11).
     if (!empty($_SERVER['REQUEST_URI'])) {
-        $contexte['uri'] = $_SERVER['REQUEST_URI'];
+        $uri = (string) $_SERVER['REQUEST_URI'];
+        $contexte['uri'] = strtok($uri, '?') . (str_contains($uri, '?') ? '?…' : '');
     }
 
     if ($contexte) {
         $parties[] = json_encode($contexte, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
-    error_log(implode(' | ', $parties));
-
     // Copie lisible depuis l'application admin (includes/journal_erreurs.php).
     // Ne lève jamais, ne fait rien sans connexion ni table.
     require_once __DIR__ . '/journal_erreurs.php';
+
+    // Adresses e-mail masquées sur disque comme en base (audit INF-11).
+    error_log(journalMasquer(implode(' | ', $parties)));
+
     journalDepuisLog($message, $e, $contexte);
 }
 

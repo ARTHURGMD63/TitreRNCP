@@ -19,6 +19,7 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { htmlBillet, nomFichierBillet, qrSvg, type PassBillet, type TitulaireBillet } from './billetModele';
+import { effacerBilletsPdf } from './horsLigne';
 
 type ModuleQr = { create(texte: string, options: { errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H' }): { modules: { size: number; data: ArrayLike<number> } } };
 // qrcode n'a pas de types ; c'est la bibliothèque qu'utilise déjà react-native-qrcode-svg.
@@ -47,9 +48,15 @@ async function polices(): Promise<Polices> {
   } catch {
     // La police du système fera l'affaire.
   }
-  policesEnCache = sortie;
+  // Un premier essai raté (stockage plein, lecture refusée) ne condamne pas
+  // tous les billets suivants à la police du système : on ne garde que ce
+  // qui a été lu.
+  if (Object.keys(sortie).length > 0) policesEnCache = sortie;
   return sortie;
 }
+
+/** Une erreur dont le message, en français, peut s'afficher tel quel. */
+export class ErreurBillet extends Error {}
 
 /**
  * Crée le billet PDF du pass et ouvre la feuille de partage pour
@@ -62,6 +69,11 @@ export async function telechargerBillet(pass: PassBillet, titulaire: TitulaireBi
     await Print.printAsync({ html: htmlBillet({ pass, titulaire, qrSvg: qr, genereLe: new Date() }) });
     return;
   }
+
+  // Les billets générés plus tôt ne restent pas dans le cache (audit MOB-3).
+  // Pas d'effacement juste après le partage : sur Android, l'application
+  // choisie lit le fichier après la fermeture de la feuille de partage.
+  effacerBilletsPdf();
 
   const html = htmlBillet({ pass, titulaire, qrSvg: qr, genereLe: new Date(), polices: await polices() });
   const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842, margins: { top: 0, right: 0, bottom: 0, left: 0 } });
@@ -79,6 +91,6 @@ export async function telechargerBillet(pass: PassBillet, titulaire: TitulaireBi
     // Le nom au hasard reste utilisable.
   }
 
-  if (!(await Sharing.isAvailableAsync())) throw new Error('Le partage de fichiers n’est pas disponible sur ce téléphone.');
+  if (!(await Sharing.isAvailableAsync())) throw new ErreurBillet('Le partage de fichiers n’est pas disponible sur ce téléphone.');
   await Sharing.shareAsync(fichier, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Ton billet Outsee' });
 }

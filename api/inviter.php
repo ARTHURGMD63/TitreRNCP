@@ -16,6 +16,9 @@ require_once __DIR__ . '/../includes/culture.php';
 require_once __DIR__ . '/../includes/evenements_temps.php';
 require_once __DIR__ . '/../includes/evenements_suppression.php';
 require_once __DIR__ . '/../includes/age_minimum.php';
+require_once __DIR__ . '/../includes/comptes.php';
+require_once __DIR__ . '/../includes/sports.php';
+require_once __DIR__ . '/../includes/social.php';
 header('Content-Type: application/json');
 
 // Ecriture : POST obligatoire, jeton CSRF et origine verifies.
@@ -47,8 +50,12 @@ function cibleValide(PDO $pdo, string $type, int $id): ?array
                       WHERE i.evenement_id = e.id AND i.statut != 'annule') AS nb
                FROM evenements e
               WHERE e.id = ? AND " . sqlEvenementNonAnnule('e') . "
-                AND " . sqlClotureInscriptions('e') . " > '" . date('Y-m-d H:i:s') . "'"
+                AND " . sqlClotureInscriptions('e') . " > '" . date('Y-m-d H:i:s') . "'
+                AND EXISTS (SELECT 1 FROM etablissements et
+                             WHERE et.id = e.etablissement_id AND " . sqlEtablissementVisible('et') . ")"
         );
+        // Pas pour un BDE dont la validation a été refusée : même règle que
+        // l'inscription directe (api/inscrire.php, audit MET-3).
         // Inscriptions closes (clôture de l'établissement ou début, v38) :
         // une invitation n'ouvre pas de porte dérobée.
     } elseif ($type === 'culture') {
@@ -128,7 +135,12 @@ if ($action === 'send') {
     }
 
     $infos = cibleValide($pdo, $type, $cible);
-    if (!$infos) {
+    // On n'invite qu'à un squad qu'on voit soi-même (public, le sien, un dont
+    // on est membre ou dont on suit le créateur). Sans ce contrôle, n'importe
+    // quel identifiant de squad « abonnés seulement » s'envoyait à un ami,
+    // dont l'acceptation le faisait entrer et rendait le squad visible
+    // (audit IDOR-1).
+    if (!$infos || ($type === 'squad' && !squadVisiblePour($pdo, $cible, $moi))) {
         echo json_encode(['success' => false, 'message' => "Cette sortie n'est plus disponible"]);
         exit;
     }
@@ -218,6 +230,23 @@ if ($action === 'accept') {
         $pdo->prepare("SELECT id FROM $table WHERE id = ? FOR UPDATE")->execute([$cibleId]);
 
         $infos = cibleValide($pdo, $invite['type'], $cibleId);
+        // Squad : l'invitant doit toujours le voir (il a pu le quitter, ou le
+        // créateur l'a bloqué depuis l'envoi), et l'invité ne doit pas être
+        // en situation de blocage avec le créateur (audit IDOR-1).
+        if ($infos && $invite['type'] === 'squad') {
+            $stmt = $pdo->prepare('SELECT createur_id FROM squads WHERE id = ?');
+            $stmt->execute([$cibleId]);
+            $createur = (int) $stmt->fetchColumn();
+            // Ni avec l'un des membres déjà inscrits (audit IDOR-3).
+            $stmt = $pdo->prepare('SELECT user_id FROM squad_membres WHERE squad_id = ?');
+            $stmt->execute([$cibleId]);
+            $membres = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            if (!squadVisiblePour($pdo, $cibleId, (int) $invite['from_user_id'])
+                || ($createur !== $moi && isBlockedBetween($pdo, $moi, $createur))
+                || blocageAvecUnMembre($pdo, $moi, $membres)) {
+                $infos = null;
+            }
+        }
         if (!$infos) {
             // L'invitation n'a plus d'objet : on la referme au lieu de la laisser
             // en attente indefiniment dans le profil.
@@ -239,6 +268,22 @@ if ($action === 'accept') {
             $ageMinimum = (int) ($infos['age_minimum'] ?? AGE_MINIMUM_DEFAUT);
             if (!ageMinimumAtteint($naissance !== false ? (string) $naissance : null, (string) $infos['date_heure'], $ageMinimum)) {
                 $refus(ageMinimumMessage($ageMinimum));
+            }
+
+            // Plafond de pass à venir (ETU-11), compté sous le verrou de la
+            // ligne de l'étudiant comme dans api/inscrire.php. Sans lui, se
+            // faire inviter à cinquante soirées les réservait toutes
+            // (audit MET-3).
+            $pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$moi]);
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM inscriptions i
+                   JOIN evenements e ON e.id = i.evenement_id
+                  WHERE i.user_id = ? AND i.statut = 'inscrit' AND i.evenement_id <> ?
+                    AND e.fin_effective >= ?"
+            );
+            $stmt->execute([$moi, $cibleId, date('Y-m-d H:i:s')]);
+            if (inscriptionPlafondAtteint((int) $stmt->fetchColumn())) {
+                $refus('Tu as déjà ' . INSCRIPTIONS_A_VENIR_MAX . ' pass à venir : annule-en un pour accepter celui-ci.');
             }
         }
 

@@ -29,6 +29,7 @@ import { T } from '../../composants/Texte';
 import { useJeton, useSession } from '../../session';
 import { fs, gutter, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
+import { preparerPhoto } from '../../photoEnvoi';
 
 export default function ModifierProfil() {
   const { c } = useTheme();
@@ -90,8 +91,8 @@ export default function ModifierProfil() {
       interets.forEach((i) => f.append('interets[]', i));
       if (retirer) f.append('supprimer_photo', '1');
       if (photo && !retirer) {
-        const nom = photo.fileName ?? 'photo.jpg';
-        f.append('photo', { uri: photo.uri, name: nom, type: photo.mimeType ?? 'image/jpeg' } as unknown as Blob);
+        // Avatar : 800 px suffisent (le serveur le ramène à 400).
+        f.append('photo', (await preparerPhoto(photo, 800)) as unknown as Blob);
       }
       const rep = await api.enregistrerProfil(jeton, f);
       mettreAJour(rep.utilisateur);
@@ -159,7 +160,7 @@ export default function ModifierProfil() {
               <T numberOfLines={1} taille={fs[4]} couleur={photo ? c.grisFonce : c.gris} style={{ marginTop: 8 }}>
                 {photo ? photo.fileName ?? 'photo.jpg' : 'Aucune image choisie'}
               </T>
-              <T taille={fs[4]} couleur={c.gris}>JPG, PNG ou WebP — 2 Mo maximum.</T>
+              <T taille={fs[4]} couleur={c.gris}>JPG, PNG ou WebP. La photo est réduite avant l’envoi.</T>
               {moi.photo_url ? (
                 <Case coche={retirer} onChange={(v) => { setRetirer(v); if (v) setPhoto(null); }} style={{ marginTop: 4 }}>Retirer ma photo</Case>
               ) : null}

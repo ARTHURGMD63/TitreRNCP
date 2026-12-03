@@ -24,8 +24,9 @@ import { Mono, T, TitreEcran, TitreSection } from '../../composants/Texte';
 import { InvitationsCollaboration } from '../../composants/InvitationsCollaboration';
 import { UsageMois } from '../../composants/UsageMois';
 import { dateFr } from '../../format';
+import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
-import { espace, fs, halo, rayon, sans, taille } from '../../theme';
+import { espace, fixe, fs, halo, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 /** Une couleur par école dans « Qui vient ce soir ? ». */
@@ -56,6 +57,8 @@ export default function TableauDeBordPartenaire() {
   const [donnees, setDonnees] = useState<ReponseDashboardPartenaire | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
+  // Les entrées de la soirée : 50 lignes, puis « Voir plus ».
+  const [plafondCheckins, setPlafondCheckins] = useState(PAS_LISTE);
 
   const charger = useCallback(async () => {
     try {
@@ -119,18 +122,20 @@ export default function TableauDeBordPartenaire() {
               <View style={[{ backgroundColor: bleu.accent, borderRadius: rayon.carte, padding: 14, gap: 14, marginBottom: 16 }, halo(bleu.accent)]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: bleu.surAccent2 }}>Prochaine soirée</Text>
-                  <Pastille libelle={dateFr(evenement.date_heure, 'D j M · H\\hi')} fond="#FFFFFF" encre="#111116" />
+                  <Pastille libelle={dateFr(evenement.date_heure, 'D j M · H\\hi')} fond={fixe.blanc} encre={fixe.basalte} />
                 </View>
-                <Text style={{ fontFamily: sans(700), fontSize: taille.titreCarte, lineHeight: taille.titreCarte * 1.15, letterSpacing: -0.03 * taille.titreCarte, color: '#FFFFFF' }}>{evenement.titre}</Text>
+                <Text style={{ fontFamily: sans(700), fontSize: taille.titreCarte, lineHeight: taille.titreCarte * 1.15, letterSpacing: -0.03 * taille.titreCarte, color: fixe.blanc }}>{evenement.titre}</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[
-                    { l: 'Inscrits', v: stats.inscrits, format: (n: number) => String(Math.round(n)) },
+                    // Tous ceux qui ont un pass, déjà entrés compris : `inscrits`
+                    // seul retombait à 0 quand tout le monde était entré.
+                    { l: 'Inscrits', v: stats.total, format: (n: number) => String(Math.round(n)) },
                     { l: 'Check-in', v: stats.checkin, format: (n: number) => String(Math.round(n)) },
                     { l: 'Présence', v: stats.taux_presence ?? 0, format: (n: number) => `${Math.round(n)} %` },
                   ].map((s, i) => (
                     <View key={s.l} style={{ flex: 1, borderRadius: rayon.bouton, padding: 12, backgroundColor: 'rgba(255,255,255,0.16)', gap: 2 }}>
                       <Compteur valeur={s.v} format={s.format} delai={i * 120}
-                        style={{ fontFamily: sans(700), fontSize: 20, color: '#FFFFFF', fontVariant: ['tabular-nums'] }} />
+                        style={{ fontFamily: sans(700), fontSize: 20, color: fixe.blanc, fontVariant: ['tabular-nums'] }} />
                       <T taille={fs[4]} couleur={bleu.surAccent2}>{s.l}</T>
                     </View>
                   ))}
@@ -175,11 +180,16 @@ export default function TableauDeBordPartenaire() {
             {stats.checkins.length ? (
               <Apparition index={5}>
                 <CarteRefonte style={{ gap: 4 }}>
-                  <TitreSection style={{ marginBottom: 4 }}>Check-in · {stats.checkins.length}</TitreSection>
-                  {stats.checkins.map((p, i) => (
+                  {/* Le compte exact : la liste, elle, s'arrête aux 200 dernières entrées. */}
+                  <TitreSection style={{ marginBottom: 4 }}>Check-in · {Math.max(stats.checkin, stats.checkins.length)}</TitreSection>
+                  {tranche(stats.checkins, plafondCheckins).visibles.map((p, i, visibles) => (
                     <LignePersonneSalle key={p.id} prenom={p.prenom} nom={p.nom} ecole={p.ecole} promo={p.promo} photo={p.photo_url}
-                      heure={p.checkin_le ? p.checkin_le.slice(11, 16).replace(':', 'h') : null} dernier={i === stats.checkins.length - 1} />
+                      heure={p.checkin_le ? p.checkin_le.slice(11, 16).replace(':', 'h') : null} dernier={i === visibles.length - 1} />
                   ))}
+                  {stats.checkins.length > plafondCheckins ? (
+                    <Bouton libelle={libelleVoirPlus(stats.checkins.length - plafondCheckins)} variante="contour" plein
+                      onPress={() => setPlafondCheckins((p) => plafondSuivant(p, stats.checkins.length))} style={{ marginTop: 8 }} />
+                  ) : null}
                 </CarteRefonte>
               </Apparition>
             ) : null}

@@ -21,8 +21,9 @@ import { T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
 import { useJeton } from '../../session';
-import { espace, fs, rayon } from '../../theme';
+import { espace, fixe, fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
+import { preparerPhoto } from '../../photoEnvoi';
 
 export default function PhotosPartenaire() {
   const { c } = useTheme();
@@ -64,7 +65,7 @@ export default function PhotosPartenaire() {
     setEnvoi(true);
     try {
       const f = new FormData();
-      f.append('photo', { uri: photo.uri, name: photo.fileName ?? 'photo.jpg', type: photo.mimeType ?? 'image/jpeg' } as unknown as Blob);
+      f.append('photo', (await preparerPhoto(photo, 1600)) as unknown as Blob);
       const rep = await api.partenaireAjouterPhoto(jeton, f);
       setDonnees((d) => (d ? { ...d, photos: [...d.photos, rep.photo] } : d));
       toast('Photo ajoutée.', 'success');
@@ -144,8 +145,8 @@ export default function PhotosPartenaire() {
                   {p.url ? <Image source={{ uri: p.url }} style={{ width: '100%', height: '100%' }} /> : null}
                   {i === 0 ? (
                     <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: c.rouge, borderRadius: rayon.mini, paddingHorizontal: 9, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <Icone nom="etoile" taille={12} couleur="#FFFFFF" />
-                      <T taille={fs[2]} poids={700} couleur="#FFFFFF">Couverture</T>
+                      <Icone nom="etoile" taille={12} couleur={fixe.blanc} />
+                      <T taille={fs[2]} poids={700} couleur={fixe.blanc}>Couverture</T>
                     </View>
                   ) : null}
                   <Pressable

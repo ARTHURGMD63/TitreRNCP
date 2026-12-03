@@ -37,6 +37,11 @@ tags:
     visible: Léa Dubois
     timeout: 10000
 - tapOn: Valider
+# Une entrée validée ne s'annule pas : l'application demande confirmation.
+- extendedWaitUntil:
+    visible: Valider l'entrée de Léa Dubois.*
+    timeout: 5000
+- tapOn: OK
 - extendedWaitUntil:
     visible: Léa Dubois validé·e
     timeout: 10000

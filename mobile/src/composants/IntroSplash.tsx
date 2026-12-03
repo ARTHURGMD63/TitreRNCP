@@ -21,7 +21,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import { Anneaux } from './Marque';
 import { fixe, fs, police } from '../theme';
@@ -36,7 +36,9 @@ export function IntroSplash({ onTermine }: { onTermine: () => void }) {
   const [vFondu] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    const suite = Animated.sequence([
+    let suite: Animated.CompositeAnimation | null = null;
+    let fini = false;
+    const complete = Animated.sequence([
       // Les anneaux arrivent en ressort : un léger rebond au-delà de leur
       // taille finale, pas un simple fondu — c'est lui qui porte l'effet.
       Animated.spring(vAnneaux, { toValue: 1, friction: 5, tension: 65, useNativeDriver: true }),
@@ -44,8 +46,21 @@ export function IntroSplash({ onTermine }: { onTermine: () => void }) {
       Animated.delay(350),
       Animated.timing(vFondu, { toValue: 0, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
     ]);
-    suite.start(({ finished }) => { if (finished) onTermine(); });
-    return () => suite.stop();
+    // « Réduire les animations » : ni ressort, ni rotation, ni glissement —
+    // la marque apparaît posée, puis un simple fondu.
+    const sobre = Animated.sequence([
+      Animated.delay(450),
+      Animated.timing(vFondu, { toValue: 0, duration: 250, useNativeDriver: true }),
+    ]);
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduit) => {
+        if (fini) return;
+        if (reduit) { vAnneaux.setValue(1); vTexte.setValue(1); }
+        suite = reduit ? sobre : complete;
+        suite.start(({ finished }) => { if (finished) onTermine(); });
+      });
+    return () => { fini = true; suite?.stop(); };
   }, [vAnneaux, vTexte, vFondu, onTermine]);
 
   const anneauxOpacite = vAnneaux.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -58,7 +73,13 @@ export function IntroSplash({ onTermine }: { onTermine: () => void }) {
   const texteDecalage = vTexte.interpolate({ inputRange: [0, 1], outputRange: [14, 0], extrapolate: 'clamp' });
 
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: fixe.basalte, opacity: vFondu }]}>
+    // Le calque capte les touches tant qu'il est là : opaque, il cachait un
+    // écran qui, lui, recevait les appuis à l'aveugle.
+    <Animated.View
+      pointerEvents="auto"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[StyleSheet.absoluteFill, { backgroundColor: fixe.basalte, opacity: vFondu }]}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 0.5 * TAILLE }}>
         <Animated.View style={{ opacity: anneauxOpacite, transform: [{ scale: anneauxEchelle }, { rotate: anneauxRotation }] }}>
           <Anneaux hauteur={LOGO} />

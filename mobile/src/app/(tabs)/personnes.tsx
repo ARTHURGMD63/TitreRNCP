@@ -25,13 +25,13 @@ import { Icone } from '../../composants/Icone';
 import { CarteSuggestion, LARGEUR_SUGGESTION, LignePersonne } from '../../composants/Social';
 import { T, TitreEcran, TitreSection } from '../../composants/Texte';
 import { useJeton } from '../../session';
-import { espace, fs, gutter, lh, rayon } from '../../theme';
+import { espace, fixe, fs, gutter, lh, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 export default function Personnes() {
   const { c } = useTheme();
   const jeton = useJeton();
-  const params = useLocalSearchParams<{ interest?: string }>();
+  const params = useLocalSearchParams<{ interest?: string; n?: string }>();
 
   const [rechercheOuverte, setRechercheOuverte] = useState(false);
   const [saisie, setSaisie] = useState('');
@@ -52,9 +52,12 @@ export default function Personnes() {
   // Une étiquette #intérêt tapée depuis un autre écran change de cible sans
   // remonter le composant (même onglet, juste un nouveau paramètre) : sans
   // ce suivi, le second tap sur une étiquette différente n'avait aucun effet.
-  const [interetVu, setInteretVu] = useState(params.interest);
-  if (params.interest !== interetVu) {
-    setInteretVu(params.interest);
+  // `n` change à chaque toucher depuis Moi : le même intérêt touché deux
+  // fois réapplique le filtre (l'onglet masqué n'est jamais démonté).
+  const lien = `${params.interest ?? ''}|${params.n ?? ''}`;
+  const [interetVu, setInteretVu] = useState(lien);
+  if (lien !== interetVu) {
+    setInteretVu(lien);
     if (params.interest !== undefined) { setInteret(params.interest); setPage(1); }
   }
 
@@ -238,7 +241,7 @@ function EtatVidePersonnes({ filtre }: { filtre: boolean }) {
         <View style={{ position: 'absolute', right: 0, top: 22, width: 64, height: 64, borderRadius: 32, backgroundColor: '#F9C6D3' }} />
         <View style={{ position: 'absolute', left: 43, top: 0, width: 84, height: 84, borderRadius: 42, backgroundColor: '#C7DCFF', borderWidth: 3, borderColor: c.blanc }} />
         <View style={{ position: 'absolute', left: 63, top: 60, width: 44, height: 44, borderRadius: 14, backgroundColor: bleu.accent, borderWidth: 3, borderColor: c.blanc, alignItems: 'center', justifyContent: 'center' }}>
-          <Icone nom="loupe" taille={20} couleur="#FFFFFF" trait={2.5} />
+          <Icone nom="loupe" taille={20} couleur={fixe.blanc} trait={2.5} />
         </View>
       </View>
       <T taille={22} poids={700} interligne={lh.tight} style={{ textAlign: 'center', letterSpacing: -0.03 * 22, marginBottom: 8 }}>

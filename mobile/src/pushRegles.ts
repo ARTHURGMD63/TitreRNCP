@@ -15,6 +15,8 @@ const ROUTES_AUTORISEES: RegExp[] = [
   /^\/notifications$/,
   /^\/abonnement$/,
   /^\/wallet$/,
+  // Les erreurs serveur, envoyées aux seuls administrateurs (includes/journal_erreurs.php).
+  /^\/erreurs$/,
   /^\/(evenement|culture|creneau|etudiant)\/\d{1,9}$/,
 ];
 

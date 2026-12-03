@@ -10,8 +10,9 @@
  *       (code_dev seulement en développement) ;
  *   200 { verification: false, telephone } : l'envoi de SMS n'est pas
  *       configuré, l'inscription se fera sans code ;
- *   409 telephone_pris, 422 telephone, 429 code_recent / trop_de_tentatives,
- *   502 envoi.
+ *   422 telephone, 429 code_recent / trop_de_tentatives, 502 envoi.
+ *   Jamais de 409 : un numéro déjà pris reçoit la même réponse qu'un numéro
+ *   libre (audit AUTH-1) ; le doublon est signalé après la saisie du code.
  *
  * Plafonds : cinq demandes par heure et par adresse IP, trois par heure et
  * par numéro. Chaque SMS coûte : sans eux, un script viderait le crédit.
@@ -29,10 +30,13 @@ $telephone = telephoneNormaliser(is_scalar($corps['telephone'] ?? null) ? (strin
 if ($telephone === null) {
     apiErreur('Saisis un numéro de mobile français (06 ou 07).', 422, 'telephone');
 }
-if (telephonePris($pdo, $telephone)) {
-    apiErreur('Ce numéro est déjà utilisé par un autre compte.', 409, 'telephone_pris');
-}
 
+// RÉPONSE NEUTRE (audit AUTH-1). Ce point est anonyme : répondre ici
+// « numéro déjà utilisé » permettait à n'importe qui de savoir, sans limite,
+// si un numéro de mobile avait un compte Outsee. Le code part donc de la
+// même façon que le numéro soit libre ou non ; le doublon n'est signalé
+// qu'une fois le code SMS saisi (api/v1/inscription.php), c'est-à-dire au
+// seul titulaire du numéro.
 if (!telephoneVerificationRequise()) {
     apiReponse(['success' => true, 'verification' => false, 'telephone' => $telephone]);
 }
