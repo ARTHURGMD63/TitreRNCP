@@ -56,5 +56,10 @@
     "test": "node --no-warnings --test \"tests/*.test.ts\"",
     "e2e": "maestro test .maestro"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.10"
+    }
+  }
 }
