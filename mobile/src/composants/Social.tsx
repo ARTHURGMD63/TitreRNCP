@@ -133,8 +133,8 @@ export function LignePersonne({ p, etat, interetsCommuns = [], squadsCommuns = 0
           {squadsCommuns > 0 ? (
             <Pulsation>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: fixe.squadCommun, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 8 }}>
-                <Icone nom="eclair" taille={12} couleur="#111116" />
-                <T taille={fs[2]} poids={600} couleur="#111116">Squad commun</T>
+                <Icone nom="eclair" taille={12} couleur={fixe.basalte} />
+                <T taille={fs[2]} poids={600} couleur={fixe.basalte}>Squad commun</T>
               </View>
             </Pulsation>
           ) : null}

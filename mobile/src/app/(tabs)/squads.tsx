@@ -42,7 +42,7 @@ import { confirmer } from '../../confirmer';
 import { court, dateFr } from '../../format';
 import { libelleVisibilite, niveauCompatible } from '../../regles';
 import { useJeton, useSession } from '../../session';
-import { couleursCategorie, espace, fs, gutter, hauteurBouton, rayon, sans, taille } from '../../theme';
+import { couleursCategorie, espace, fixe, fs, gutter, hauteurBouton, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 type Rubrique = 'parties' | 'terrains' | 'clubs' | 'abonnements';
@@ -168,10 +168,10 @@ function CarteSquad({ s, onGerer }: { s: Squad; onGerer: () => void }) {
           : s.deja_membre
             ? cta('Inscrit', { backgroundColor: c.surface2 }, c.grisFonce, { disabled: true, icone: 'check' })
             : rejoint
-              ? cta(null, { backgroundColor: sport.accent }, '#FFFFFF', { disabled: true, icone: 'check' })
+              ? cta(null, { backgroundColor: sport.accent }, fixe.blanc, { disabled: true, icone: 'check' })
               : complet
                 ? cta('Complet', { backgroundColor: c.surface2 }, c.grisFonce, { disabled: true })
-                : cta('Rejoindre', { backgroundColor: sport.accent }, '#FFFFFF', { onPress: rejoindre, disabled: attente, chargement: attente })}
+                : cta('Rejoindre', { backgroundColor: sport.accent }, fixe.blanc, { onPress: rejoindre, disabled: attente, chargement: attente })}
       </View>
     </View>
   );

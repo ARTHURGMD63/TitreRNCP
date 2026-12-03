@@ -30,7 +30,7 @@ import { confirmer } from '../../confirmer';
 import { dateFr } from '../../format';
 import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
-import { espace, fs, hauteurBouton, rayon, sans, taille } from '../../theme';
+import { espace, fixe, fs, hauteurBouton, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 const LIBELLES_TYPE: Record<string, string> = { bar: 'Bar', boite: 'Boîte', resto: 'Resto', afterwork: 'Afterwork', sport: 'Sport' };
@@ -165,7 +165,7 @@ function CarteEvenementPartenaire({ ev, onSupprime }: { ev: EvenementPartenaire;
         <Action libelle="Suivi" icone="activite" fond={bleu.doux} encre={bleu.texteDoux}
           onPress={() => router.push({ pathname: '/evenement-suivi', params: { id: String(ev.id) } })} />
         {ev.statut !== 'passe' && !annule ? (
-          <Action libelle="Scanner" icone="qr" fond={bleu.accent} encre="#FFFFFF"
+          <Action libelle="Scanner" icone="qr" fond={bleu.accent} encre={fixe.blanc}
             onPress={() => router.push({ pathname: '/scan', params: { evenementId: String(ev.id) } })} />
         ) : null}
         {/* Terminé : il ne se modifie plus (le redater le republiait hors quota). */}

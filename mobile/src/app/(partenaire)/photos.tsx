@@ -21,7 +21,7 @@ import { T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
 import { useJeton } from '../../session';
-import { espace, fs, rayon } from '../../theme';
+import { espace, fixe, fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 import { preparerPhoto } from '../../photoEnvoi';
 
@@ -145,8 +145,8 @@ export default function PhotosPartenaire() {
                   {p.url ? <Image source={{ uri: p.url }} style={{ width: '100%', height: '100%' }} /> : null}
                   {i === 0 ? (
                     <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: c.rouge, borderRadius: rayon.mini, paddingHorizontal: 9, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <Icone nom="etoile" taille={12} couleur="#FFFFFF" />
-                      <T taille={fs[2]} poids={700} couleur="#FFFFFF">Couverture</T>
+                      <Icone nom="etoile" taille={12} couleur={fixe.blanc} />
+                      <T taille={fs[2]} poids={700} couleur={fixe.blanc}>Couverture</T>
                     </View>
                   ) : null}
                   <Pressable

@@ -55,7 +55,7 @@ import { LIBELLES_TYPE } from '../../catalogue';
 import { dateFr } from '../../format';
 import { libelleInscrits, libellesAffluence, palierAffluence } from '../../regles';
 import { useJeton } from '../../session';
-import { encreSur, fs, rayon, sans, taille, type Couleurs, type Mode } from '../../theme';
+import { type Couleurs, encreSur, fixe, fs, type Mode, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 import { useMouvementReduit } from '../../composants/Animations';
 
@@ -115,7 +115,7 @@ const STYLE_NUIT: MapStyleElement[] = [
 function ombreCarte(mode: Mode) {
   return mode === 'sombre'
     ? { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.45, shadowRadius: 8, elevation: 5 }
-    : { shadowColor: '#111116', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 5 };
+    : { shadowColor: fixe.basalte, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 5 };
 }
 
 /** La couleur d'un palier d'affluence : dôme, volt, moutarde, puis rose vif. */

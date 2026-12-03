@@ -26,7 +26,7 @@ import { UsageMois } from '../../composants/UsageMois';
 import { dateFr } from '../../format';
 import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
-import { espace, fs, halo, rayon, sans, taille } from '../../theme';
+import { espace, fixe, fs, halo, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 /** Une couleur par école dans « Qui vient ce soir ? ». */
@@ -122,9 +122,9 @@ export default function TableauDeBordPartenaire() {
               <View style={[{ backgroundColor: bleu.accent, borderRadius: rayon.carte, padding: 14, gap: 14, marginBottom: 16 }, halo(bleu.accent)]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: bleu.surAccent2 }}>Prochaine soirée</Text>
-                  <Pastille libelle={dateFr(evenement.date_heure, 'D j M · H\\hi')} fond="#FFFFFF" encre="#111116" />
+                  <Pastille libelle={dateFr(evenement.date_heure, 'D j M · H\\hi')} fond={fixe.blanc} encre={fixe.basalte} />
                 </View>
-                <Text style={{ fontFamily: sans(700), fontSize: taille.titreCarte, lineHeight: taille.titreCarte * 1.15, letterSpacing: -0.03 * taille.titreCarte, color: '#FFFFFF' }}>{evenement.titre}</Text>
+                <Text style={{ fontFamily: sans(700), fontSize: taille.titreCarte, lineHeight: taille.titreCarte * 1.15, letterSpacing: -0.03 * taille.titreCarte, color: fixe.blanc }}>{evenement.titre}</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[
                     // Tous ceux qui ont un pass, déjà entrés compris : `inscrits`
@@ -135,7 +135,7 @@ export default function TableauDeBordPartenaire() {
                   ].map((s, i) => (
                     <View key={s.l} style={{ flex: 1, borderRadius: rayon.bouton, padding: 12, backgroundColor: 'rgba(255,255,255,0.16)', gap: 2 }}>
                       <Compteur valeur={s.v} format={s.format} delai={i * 120}
-                        style={{ fontFamily: sans(700), fontSize: 20, color: '#FFFFFF', fontVariant: ['tabular-nums'] }} />
+                        style={{ fontFamily: sans(700), fontSize: 20, color: fixe.blanc, fontVariant: ['tabular-nums'] }} />
                       <T taille={fs[4]} couleur={bleu.surAccent2}>{s.l}</T>
                     </View>
                   ))}

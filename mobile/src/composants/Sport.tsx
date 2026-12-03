@@ -18,7 +18,7 @@ import type { Creneau, EvenementSport, JoueurCreneau } from '../api';
 import { FORMATS_SPORT, NIVEAUX_SQUAD, SPORTS } from '../catalogue';
 import { dateFr, majuscules } from '../format';
 import { formatEuros, libellePlaces, prixParJoueur } from '../regles';
-import { espace, fs, hauteurBouton, rayon, sans, taille, teintes } from '../theme';
+import { espace, fixe, fs, hauteurBouton, rayon, sans, taille, teintes } from '../theme';
 import { useTheme } from '../useTheme';
 import { PressableAnime } from './Animations';
 import { BoutonAction, Pastille, teinteAvatar } from './Design';
@@ -100,8 +100,8 @@ export function ActionCarte({ libelle, onPress, plein = true, icone }: { libelle
         plein ? { backgroundColor: sport.accent } : { backgroundColor: c.surface2 },
       ]}
     >
-      {icone ? <Icone nom={icone} taille={14} couleur={plein ? '#FFFFFF' : c.grisFonce} trait={2.5} /> : null}
-      <Text style={{ fontFamily: sans(600), fontSize: fs[4], color: plein ? '#FFFFFF' : c.grisFonce }}>{libelle}</Text>
+      {icone ? <Icone nom={icone} taille={14} couleur={plein ? fixe.blanc : c.grisFonce} trait={2.5} /> : null}
+      <Text style={{ fontFamily: sans(600), fontSize: fs[4], color: plein ? fixe.blanc : c.grisFonce }}>{libelle}</Text>
     </PressableAnime>
   );
 }

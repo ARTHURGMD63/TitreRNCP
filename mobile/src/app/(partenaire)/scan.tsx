@@ -327,17 +327,17 @@ function ScanPass() {
             <Text style={{ fontFamily: sans(700), fontSize: fs[3], letterSpacing: 0.06 * fs[3], color: STYLES_RESULTAT[resultat.genre].encre }}>{STYLES_RESULTAT[resultat.genre].titre}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Avatar photo={resultat.personne.photo_url} prenom={resultat.personne.prenom} taille={72} fond="#FFFFFF" />
+            <Avatar photo={resultat.personne.photo_url} prenom={resultat.personne.prenom} taille={72} fond={fixe.blanc} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontFamily: sans(700), fontSize: fs[6], color: fixe.basalte }}>{resultat.personne.prenom} {resultat.personne.nom}</Text>
               {ligneNaissance(resultat.personne) ? (
                 <Text testID="scan-naissance" style={{ fontFamily: sans(700), fontSize: fs[5], color: fixe.basalte }}>{ligneNaissance(resultat.personne)}</Text>
               ) : null}
-              <Text style={{ fontFamily: sans(500), fontSize: fs[4], color: '#4A4A55' }}>
+              <Text style={{ fontFamily: sans(500), fontSize: fs[4], color: fixe.grisFonceSurClair }}>
                 {resultat.personne.ecole ?? '—'}{resultat.personne.promo ? ' · ' + resultat.personne.promo : ''}
               </Text>
               {resultat.personne.numero_billet ? (
-                <Text style={{ fontFamily: sans(600), fontSize: fs[3], color: '#4A4A55' }}>Billet {resultat.personne.numero_billet}</Text>
+                <Text style={{ fontFamily: sans(600), fontSize: fs[3], color: fixe.grisFonceSurClair }}>Billet {resultat.personne.numero_billet}</Text>
               ) : null}
             </View>
           </View>
@@ -375,7 +375,7 @@ function ScanPass() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < visibles.length - 1 ? 1 : 0, borderBottomColor: c.grisClair }}
             >
               <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: p.present ? c.succes : 'transparent', borderWidth: p.present ? 0 : 2, borderColor: c.line2 }}>
-                {p.present ? <Icone nom="check" taille={15} couleur="#FFFFFF" /> : null}
+                {p.present ? <Icone nom="check" taille={15} couleur={fixe.blanc} /> : null}
               </View>
               <Avatar photo={p.photo_url} prenom={p.prenom} taille={38} fond={teinteAvatar(p.prenom + p.id)} />
               <View style={{ flex: 1 }}>

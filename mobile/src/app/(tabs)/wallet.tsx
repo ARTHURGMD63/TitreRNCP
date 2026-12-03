@@ -244,7 +244,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
   return (
     <View style={{ width: largeur, backgroundColor: c.blanc, borderRadius: rayon.carte, overflow: 'hidden', marginBottom: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: teinte.doux }}>
-        <CarreIcone icone={infos.icone} fond={teinte.accent} encre="#FFFFFF" taille={40} />
+        <CarreIcone icone={infos.icone} fond={teinte.accent} encre={fixe.blanc} taille={40} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: sans(700), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: teinte.texteDoux }}>
             {infos.surtitre} · {index + 1}/{total}
@@ -268,7 +268,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
       <View style={{ padding: 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <View style={{ width: 64, borderRadius: rayon.tuile, backgroundColor: teinte.accent, alignItems: 'center', paddingVertical: 10 }}>
-            <Text style={{ fontFamily: sans(700), fontSize: 26, lineHeight: 28, letterSpacing: -0.03 * 26, color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: sans(700), fontSize: 26, lineHeight: 28, letterSpacing: -0.03 * 26, color: fixe.blanc, fontVariant: ['tabular-nums'] }}>
               {dateFr(p.date_heure, 'j')}
             </Text>
             <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: teinte.surAccent2 }}>
@@ -295,7 +295,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
 
         {qr && codeQr ? (
           <View style={{ gap: 10 }}>
-            <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, paddingVertical: 18, alignItems: 'center' }}>
+            <View style={{ backgroundColor: fixe.blanc, borderRadius: 20, paddingVertical: 18, alignItems: 'center' }}>
               <QRCode value={codeQr} size={176} color={fixe.qrSombre} backgroundColor={fixe.qrClair} ecl="H" />
             </View>
             {billet.disponible ? <BoutonBillet onPress={billet.telecharger} attente={billet.attente} fond={teinte.doux} encre={teinte.texteDoux} /> : null}
@@ -309,7 +309,7 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
             accessibilityLabel="Voir la fiche"
             style={{ flex: 1, minHeight: hauteurBouton.normal, borderRadius: rayon.bouton, backgroundColor: teinte.accent, alignItems: 'center', justifyContent: 'center' }}
           >
-            <T taille={fs[4]} poids={700} couleur="#FFFFFF">Voir la fiche</T>
+            <T taille={fs[4]} poids={700} couleur={fixe.blanc}>Voir la fiche</T>
           </PressableAnime>
           {codeQr ? (
             <PressableAnime
@@ -349,7 +349,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
   }, [reduit, echelle]);
 
   const supprime = p.evenement_supprime;
-  const encre = '#FFFFFF';
+  const encre = fixe.blanc;
   const secondaire = supprime ? 'rgba(255,255,255,0.85)' : bleu.surAccent2;
   const voile = 'rgba(255,255,255,0.18)';
   const reduction = p.reduction ?? 0;
@@ -389,16 +389,16 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
       </View>
 
       {supprime ? (
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, paddingVertical: 34, paddingHorizontal: 16, minHeight: 188, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Icone nom="interdit" taille={40} couleur="#55555C" />
-          <T taille={fs[4]} poids={700} couleur="#111116" style={{ textAlign: 'center' }}>{'Événement\nsupprimé'}</T>
+        <View style={{ backgroundColor: fixe.blanc, borderRadius: 20, paddingVertical: 34, paddingHorizontal: 16, minHeight: 188, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Icone nom="interdit" taille={40} couleur={fixe.grisSurClair} />
+          <T taille={fs[4]} poids={700} couleur={fixe.basalte} style={{ textAlign: 'center' }}>{'Événement\nsupprimé'}</T>
         </View>
       ) : p.code_qr && !codeQr ? (
         // Un code reçu mais illisible : pas de QR que le scanner refuserait.
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}>
-          <Icone nom="info" taille={44} couleur="#111116" trait={1.75} />
-          <T taille={fs[5]} poids={700} couleur="#111116" interligne={lh.tight} style={{ textAlign: 'center' }}>{'QR indisponible.\nDonne ton nom à l’entrée.'}</T>
-          <T taille={fs[3]} couleur="#55555C" style={{ textAlign: 'center' }}>Le partenaire peut te valider à la main.</T>
+        <View style={{ backgroundColor: fixe.blanc, borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}>
+          <Icone nom="info" taille={44} couleur={fixe.basalte} trait={1.75} />
+          <T taille={fs[5]} poids={700} couleur={fixe.basalte} interligne={lh.tight} style={{ textAlign: 'center' }}>{'QR indisponible.\nDonne ton nom à l’entrée.'}</T>
+          <T taille={fs[3]} couleur={fixe.grisSurClair} style={{ textAlign: 'center' }}>Le partenaire peut te valider à la main.</T>
         </View>
       ) : !p.code_qr ? (
         // Culture et parties : rien à scanner. La carte garde la même
@@ -407,13 +407,13 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
           onPress={() => ouvrirFiche(p)}
           accessibilityRole="button"
           accessibilityLabel="Voir la fiche"
-          style={{ backgroundColor: '#FFFFFF', borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}
+          style={{ backgroundColor: fixe.blanc, borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 }}
         >
-          <Icone nom={infos.icone} taille={44} couleur="#111116" trait={1.75} />
-          <T taille={fs[5]} poids={700} couleur="#111116" interligne={lh.tight} style={{ textAlign: 'center' }}>
+          <Icone nom={infos.icone} taille={44} couleur={fixe.basalte} trait={1.75} />
+          <T taille={fs[5]} poids={700} couleur={fixe.basalte} interligne={lh.tight} style={{ textAlign: 'center' }}>
             {genre === 'partie' ? 'Terrain réservé.\nRéglé sur place au club.' : 'Tu es inscrit.\nPas de QR à présenter.'}
           </T>
-          <T taille={fs[3]} couleur="#55555C">Voir la fiche</T>
+          <T taille={fs[3]} couleur={fixe.grisSurClair}>Voir la fiche</T>
         </Pressable>
       ) : (
         // Le QR reste toujours sur fond blanc, dans les deux thèmes : c'est
@@ -422,7 +422,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
           onPress={() => setRevele(true)}
           accessibilityRole="button"
           accessibilityLabel={revele ? 'QR code du pass' : 'Afficher le QR code'}
-          style={{ backgroundColor: '#FFFFFF', borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+          style={{ backgroundColor: fixe.blanc, borderRadius: 20, height: HAUTEUR_QR, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
         >
           {revele && codeQr ? (
             <>
@@ -431,8 +431,8 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
             </>
           ) : (
             <View style={{ alignItems: 'center', gap: 12 }}>
-              <Icone nom="qr" taille={44} couleur="#111116" trait={1.75} />
-              <T taille={fs[5]} poids={700} couleur="#111116" interligne={lh.tight} style={{ textAlign: 'center' }}>{'Appuyer\npour afficher.'}</T>
+              <Icone nom="qr" taille={44} couleur={fixe.basalte} trait={1.75} />
+              <T taille={fs[5]} poids={700} couleur={fixe.basalte} interligne={lh.tight} style={{ textAlign: 'center' }}>{'Appuyer\npour afficher.'}</T>
             </View>
           )}
         </Pressable>
@@ -455,7 +455,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <T taille={fs[4]} couleur={secondaire} style={{ marginRight: 'auto' }}>{dateFr(p.date_heure, 'D j M · H\\hi')}</T>
               <Pastille libelle={compteARebours(ts(p.date_heure), maintenant)} icone="horloge" fond={voile} encre={encre} />
-              <Pastille libelle={pastillePrix(p, reduction)} fond="#FFFFFF" encre="#111116" />
+              <Pastille libelle={pastillePrix(p, reduction)} fond={fixe.blanc} encre={fixe.basalte} />
             </View>
           </>
         )}
@@ -581,7 +581,7 @@ function GroupeJour({ groupe, ouvert, onBascule, couleurType }: {
       {ouvert ? groupe.elements.map((p) => (
         <PressableAnime key={clePass(p)} onPress={() => ouvrirFiche(p)} accessibilityRole="button" accessibilityLabel={`${p.titre}, voir la fiche`}
           style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.grisClair }}>
-          <CarreIcone icone={GENRES[genreDe(p)].icone} fond={couleurType(p)} encre="#FFFFFF" taille={36} />
+          <CarreIcone icone={GENRES[genreDe(p)].icone} fond={couleurType(p)} encre={fixe.blanc} taille={36} />
           <View style={{ flex: 1 }}>
             <T taille={fs[4]} poids={700} numberOfLines={1}>{p.etablissement}</T>
             <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{dateFr(p.date_heure, 'H\\hi')} · {p.titre}</T>
@@ -674,7 +674,7 @@ export default function Wallet() {
                 sections.map((s) => (
                   <View key={s.cle} style={{ marginBottom: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                      <CarreIcone icone={s.icone} fond={s.couleur} encre="#FFFFFF" taille={28} />
+                      <CarreIcone icone={s.icone} fond={s.couleur} encre={fixe.blanc} taille={28} />
                       <TitreSection>{s.titre}</TitreSection>
                       <T taille={fs[4]} couleur={c.gris}>{s.passes.length}</T>
                     </View>

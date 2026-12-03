@@ -29,7 +29,7 @@ import { nombre } from '../../format';
 import { formatEuros } from '../../regles';
 import { ecrireALEquipe } from '../../contact';
 import { useJeton, useSession } from '../../session';
-import { couleurCss, encreSur, fs, halo, hauteurBouton, lh, mono, police, rayon, sans } from '../../theme';
+import { couleurCss, encreSur, fixe, fs, halo, hauteurBouton, lh, mono, police, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 function CarteProfil({ children, style }: { children: React.ReactNode; style?: object }) {
@@ -126,9 +126,9 @@ export default function Moi() {
         <Apparition index={1}>
           <View style={[{ backgroundColor: bleu.accent, borderRadius: rayon.carte, padding: 14, gap: 12, marginBottom: 16 }, halo(bleu.accent)]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Avatar photo={moi.photo_url} prenom={moi.prenom} taille={60} fond="#FFFFFF" />
+              <Avatar photo={moi.photo_url} prenom={moi.prenom} taille={60} fond={fixe.blanc} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: sans(700), fontSize: 20, lineHeight: 20 * 1.15, letterSpacing: -0.035 * 20, color: '#FFFFFF' }}>
+                <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: sans(700), fontSize: 20, lineHeight: 20 * 1.15, letterSpacing: -0.035 * 20, color: fixe.blanc }}>
                   {moi.prenom} {moi.nom}
                 </Text>
                 <T taille={fs[4]} couleur={bleu.surAccent2} style={{ marginTop: 4 }}>{moi.ecole ?? '—'} · {moi.promo ?? '—'}</T>
@@ -146,7 +146,7 @@ export default function Moi() {
                   accessibilityLabel={`${x.n} ${x.l}`}
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, minHeight: 46, paddingVertical: 12, paddingHorizontal: 16, borderRadius: rayon.bouton, backgroundColor: 'rgba(255,255,255,0.16)' }}
                 >
-                  <Compteur valeur={x.n} delai={i * 120} style={{ fontFamily: sans(700), fontSize: 19, color: '#FFFFFF', fontVariant: ['tabular-nums'] }} />
+                  <Compteur valeur={x.n} delai={i * 120} style={{ fontFamily: sans(700), fontSize: 19, color: fixe.blanc, fontVariant: ['tabular-nums'] }} />
                   <T taille={fs[4]} couleur={bleu.surAccent2}>{x.l}</T>
                 </PressableAnime>
               ))}
@@ -194,7 +194,7 @@ export default function Moi() {
         <CarteProfil>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: bleu.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Display taille={fs[6]} couleur="#FFFFFF">{xp.niveau}</Display>
+              <Display taille={fs[6]} couleur={fixe.blanc}>{xp.niveau}</Display>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
@@ -238,16 +238,16 @@ export default function Moi() {
               {preference === 'systeme' ? <Icone nom="check" taille={14} couleur={c.noir} trait={2.5} /> : null}
             </Pressable>
             <Pressable onPress={() => choisir('clair')} accessibilityRole="radio" accessibilityState={{ checked: preference === 'clair' }}
-              style={{ flex: 1, minHeight: hauteurBouton.normal, paddingHorizontal: 6, borderRadius: rayon.bouton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#F2F2F5', borderWidth: 2, borderColor: preference === 'clair' ? bleu.accent : '#D4D4DC' }}>
-              <Icone nom="soleil-petit" taille={15} couleur="#111116" />
-              <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[4], color: '#111116' }}>Clair</Text>
-              {preference === 'clair' ? <Icone nom="check" taille={14} couleur={'#111116'} trait={2.5} /> : null}
+              style={{ flex: 1, minHeight: hauteurBouton.normal, paddingHorizontal: 6, borderRadius: rayon.bouton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: fixe.craie, borderWidth: 2, borderColor: preference === 'clair' ? bleu.accent : '#D4D4DC' }}>
+              <Icone nom="soleil-petit" taille={15} couleur={fixe.basalte} />
+              <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[4], color: fixe.basalte }}>Clair</Text>
+              {preference === 'clair' ? <Icone nom="check" taille={14} couleur={fixe.basalte} trait={2.5} /> : null}
             </Pressable>
             <Pressable onPress={() => choisir('sombre')} accessibilityRole="radio" accessibilityState={{ checked: preference === 'sombre' }}
               style={{ flex: 1, minHeight: hauteurBouton.normal, paddingHorizontal: 6, borderRadius: rayon.bouton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#0E0E12', borderWidth: 2, borderColor: preference === 'sombre' ? bleu.accent : '#3A3A44' }}>
-              <Icone nom="lune" taille={15} couleur="#F2F2F5" />
-              <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[4], color: '#F2F2F5' }}>Sombre</Text>
-              {preference === 'sombre' ? <Icone nom="check" taille={14} couleur={'#F2F2F5'} trait={2.5} /> : null}
+              <Icone nom="lune" taille={15} couleur={fixe.craie} />
+              <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[4], color: fixe.craie }}>Sombre</Text>
+              {preference === 'sombre' ? <Icone nom="check" taille={14} couleur={fixe.craie} trait={2.5} /> : null}
             </Pressable>
           </View>
         </CarteProfil>

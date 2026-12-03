@@ -39,6 +39,14 @@ export const fixe = {
   /** --sur-media : texte clair posé sur une photo. */
   surMedia: '#FFFFFF',
   /**
+   * Les surfaces qui ne suivent pas le thème (panneau blanc du pass, carte
+   * de résultat du scan, aperçus « Clair » et « Sombre ») : leurs couleurs
+   * sont nommées ici plutôt qu'écrites en dur dans les écrans (audit U14).
+   */
+  blanc: '#FFFFFF',
+  grisSurClair: '#55555C',
+  grisFonceSurClair: '#4A4A55',
+  /**
    * Le bleu du logo, #1D55F0 (refonte du 2026-11-16, qui remplace le
    * Pantone 2728 C #0047BB). C'est aussi l'accent de l'interface (le jeton
    * `rouge`, nom historique). Dans les rubriques Sport et Culture, le logo

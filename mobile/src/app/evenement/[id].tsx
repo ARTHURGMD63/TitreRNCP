@@ -337,7 +337,7 @@ export default function FicheEvenement() {
           />
           {/* Le filigrane : l'icône du type de lieu, très grande, coupée par le bord. */}
           <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -36, bottom: -28, opacity: 0.14 }}>
-            <Icone nom={(e.sport ? 'balle' : ICONES_TYPE[e.etablissement.type]) ?? 'calendrier'} taille={210} couleur="#FFFFFF" trait={1.5} />
+            <Icone nom={(e.sport ? 'balle' : ICONES_TYPE[e.etablissement.type]) ?? 'calendrier'} taille={210} couleur={fixe.blanc} trait={1.5} />
           </View>
           {contenuHero}
         </View>

@@ -157,7 +157,7 @@ const DIAPOS: Diapo[] = [
           <Mono couleur={fixe.surAccent} style={{ marginBottom: 4 }}>outsee pass</Mono>
           <Display taille={fs[5]} couleur={fixe.surAccent} style={{ marginBottom: 6 }}>{prenom}</Display>
           <T taille={fs[1]} poids={600} couleur="rgba(17,17,22,0.75)">Happy Hour · Ce soir</T>
-          <View style={{ marginTop: 10, backgroundColor: '#FFFFFF', height: 48, width: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ marginTop: 10, backgroundColor: fixe.blanc, height: 48, width: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
             <Icone nom="qr" taille={32} couleur={fixe.basalte} trait={1.5} />
           </View>
         </View>

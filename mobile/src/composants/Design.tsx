@@ -84,8 +84,8 @@ export function EnTeteApp({ rubrique = 'bleu', onRecherche, rechercheOuverte, on
             hitSlop={1}
             style={{ height: 42, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: rayon.sm, backgroundColor: teinte.accent }}
           >
-            <Icone nom={action.icone} taille={18} couleur="#FFFFFF" trait={2.5} />
-            <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: '#FFFFFF' }}>{action.libelle}</Text>
+            <Icone nom={action.icone} taille={18} couleur={fixe.blanc} trait={2.5} />
+            <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: fixe.blanc }}>{action.libelle}</Text>
           </PressableAnime>
         ) : null}
         {onRecherche ? <BoutonIcone icone="loupe" libelle="Rechercher" onPress={onRecherche} etendu={!!rechercheOuverte} /> : null}
@@ -175,10 +175,10 @@ export function BoutonAction({ libelle, onPress, icone = 'chevron-d', surAccent,
   let encre = c.surEncre;
   let carre = c.surEncre;
   let encreCarre = c.noir;
-  if (surAccent) { fond = '#FFFFFF'; encre = accent; carre = accent; encreCarre = '#FFFFFF'; }
+  if (surAccent) { fond = fixe.blanc; encre = accent; carre = accent; encreCarre = fixe.blanc; }
   if (fait) {
-    if (surAccent) { fond = '#FFFFFF'; encre = accent; carre = accent; encreCarre = '#FFFFFF'; }
-    else { fond = accent; encre = '#FFFFFF'; carre = '#FFFFFF'; encreCarre = accent; }
+    if (surAccent) { fond = fixe.blanc; encre = accent; carre = accent; encreCarre = fixe.blanc; }
+    else { fond = accent; encre = fixe.blanc; carre = fixe.blanc; encreCarre = accent; }
   }
   const inactif = desactive || chargement;
   const attenue = desactive && !fait && !chargement;
@@ -232,7 +232,7 @@ export function BoutonContour({ libelle, icone, onPress, surAccent, iconeSeule, 
   style?: StyleProp<ViewStyle>;
 }) {
   const { c } = useTheme();
-  const encre = desactive ? c.grisFonce : surAccent ? '#FFFFFF' : c.noir;
+  const encre = desactive ? c.grisFonce : surAccent ? fixe.blanc : c.noir;
   const hauteur = iconeSeule ? hauteurBouton.fin : hauteurBouton.normal;
   return (
     <PressableAnime
@@ -314,7 +314,7 @@ export function QuiYVa({ prenoms, nb, surAccent, fond, personnes, taille = 20 }:
   const { c } = useTheme();
   if (!nb || !prenoms.length) return null;
   const autres = nb - 1;
-  const encre = surAccent ? '#FFFFFF' : c.noir;
+  const encre = surAccent ? fixe.blanc : c.noir;
   const visages = personnes?.length
     ? personnes.slice(0, 3).map((p) => ({ cle: String(p.id), prenom: p.prenom, photo: p.photo_url }))
     : prenoms.slice(0, 3).map((p, i) => ({ cle: `${p}${i}`, prenom: p }));
@@ -386,7 +386,7 @@ export function Tuile({ icone, libelle, compteur, actif, onPress, accentCompteur
         <Icone nom={icone} taille={20} couleur={encre} />
         {compteur !== undefined ? (
           <View style={{ minWidth: 28, height: 24, paddingHorizontal: 7, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: actif ? accentCompteur ?? c.rouge : accentCompteur ? `${accentCompteur}22` : c.surface2 }}>
-            <Text style={{ fontFamily: sans(700), fontSize: fs[3], color: actif ? '#FFFFFF' : accentCompteur ?? c.noir }}>{compteur}</Text>
+            <Text style={{ fontFamily: sans(700), fontSize: fs[3], color: actif ? fixe.blanc : accentCompteur ?? c.noir }}>{compteur}</Text>
           </View>
         ) : droite ? <Icone nom={droite} taille={20} couleur={encre} /> : null}
       </View>
@@ -461,7 +461,7 @@ export function PanneauFiltres<K extends string>({ visible, onClose, section, op
         accessibilityRole="button"
         style={{ minHeight: hauteurBouton.plein, borderRadius: rayon.bouton, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Text style={{ fontFamily: sans(700), fontSize: fs[5] + 1, color: '#FFFFFF' }}>Appliquer</Text>
+        <Text style={{ fontFamily: sans(700), fontSize: fs[5] + 1, color: fixe.blanc }}>Appliquer</Text>
       </PressableAnime>
     </Feuille>
   );

@@ -151,7 +151,7 @@ Statut :
 | U11 | Moi, Apparence | Le thème choisi n'est signalé que par la couleur. | F | WCAG 1.4.1. | Coche sur l'option active, rôles `radio` et `radiogroup`. | Corrigé |
 | U12 | Transverse | Une dizaine de Pressable sans `accessibilityRole`. | F | — | Rôles et libellés ajoutés partout où ils manquaient (podium, cartes, feuilles, graphique, notifications, amis de la fiche culture). Hors pro et admin, plus aucun Pressable sans rôle. | Corrigé |
 | U13 | Pilule | 40 pt. | F | — | Voir D13. | Corrigé |
-| U14 | Transverse | Couleurs codées en dur hors thème (surtout du blanc sur aplat). | F | — | Les cas fautifs (U1, U9) sont corrigés. | Partiel |
+| U14 | Transverse | Couleurs codées en dur hors thème (surtout du blanc sur aplat). | F | — | Cas fautifs corrigés (U1, U9). Les couleurs restantes sont voulues (surfaces qui ne suivent pas le thème : panneau du pass, résultat du scan, aperçus de thème) : elles passent par des jetons nommés de `fixe` (`blanc`, `basalte`, `craie`, `grisSurClair`, `grisFonceSurClair`), 93 littéraux remplacés sans changement visuel. | Corrigé |
 
 ### Observation sans correction (règle métier)
 
@@ -237,14 +237,14 @@ Aucune régression constatée dans le périmètre exécuté.
 | Boutons testés | Tous à la lecture du code ; une quinzaine en exécution réelle |
 | Fonctionnalités testées | Connexion, inscription, Explorer, Sport, Pass, Moi, espace pro, admin (lecture du code et API) |
 | Bugs détectés | 65 distincts (66 constats, 1 doublon) |
-| Bugs corrigés | 64 entièrement (dont 2 à confirmer sur appareil : S6, U5), 1 partiellement (U14) |
-| Bugs restants | 0 ouvert ; U14 partiel (couleurs fixes restantes, voulues sur aplat) |
+| Bugs corrigés | 65 (dont 2 à confirmer sur appareil : S6, U5) |
+| Bugs restants | Aucun dans le code ; vérifications sur appareil à faire |
 | Tests réussis | 152 / 152 unitaires, typecheck, lint, 6 / 6 API, 11 / 11 PHPUnit ciblés |
 | Tests échoués | 0 (hors versions de paquets déjà en retard, signalées par `expo-doctor`) |
 | Régressions | Aucune constatée |
 | Optimisations réalisées | 25 |
 
-**État général : VALIDATION PARTIELLE.** Tous les constats sont corrigés sauf U14 (partiel). Mais rien n'a tourné sur un vrai téléphone : clavier (iOS et Android), caméra, VoiceOver, grande police, redimensionnement photo, push et rejeu de la déconnexion hors ligne restent à vérifier sur appareil.
+**État général : VALIDATION PARTIELLE.** Tous les constats sont corrigés. Mais rien n'a tourné sur un vrai téléphone : clavier (iOS et Android), caméra, VoiceOver, grande police, redimensionnement photo, push et rejeu de la déconnexion hors ligne restent à vérifier sur appareil.
 
 ### Ajout demandé : les amis sur les cartes Explorer
 

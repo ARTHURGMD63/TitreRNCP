@@ -22,7 +22,7 @@ import {
 } from '../notifications';
 import type { EtatPermission } from '../pushRegles';
 import { useJeton, useSession } from '../session';
-import { fs, lh, rayon } from '../theme';
+import { fixe, fs, lh, rayon } from '../theme';
 import { useTheme } from '../useTheme';
 import { Bouton } from './Bouton';
 import { CarreIcone } from './Design';
@@ -208,7 +208,7 @@ export function ReglagesNotifications() {
                 disabled={!cat.modifiable || enregistre === cat.code}
                 onValueChange={(v) => void basculer(cat, v)}
                 trackColor={{ false: c.line2, true: c.rouge }}
-                thumbColor="#FFFFFF"
+                thumbColor={fixe.blanc}
                 accessibilityLabel={cat.libelle}
               />
             </View>

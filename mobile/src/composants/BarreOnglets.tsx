@@ -130,7 +130,7 @@ export function BarreOnglets({ state, navigation, onglets = ONGLETS, parent = PA
       >
         {onglets.map((o, i) => {
           const estActif = o.route === actif;
-          const encre = estActif ? '#111116' : fixe.barreIcone;
+          const encre = estActif ? fixe.basalte : fixe.barreIcone;
           return (
             <React.Fragment key={o.route}>
             {actionCentrale && i === milieu ? (
@@ -156,7 +156,7 @@ export function BarreOnglets({ state, navigation, onglets = ONGLETS, parent = PA
                   if (!evenement?.defaultPrevented) navigation.navigate(o.route);
                 }
               }}
-              style={{ flex: 1, height: 50, marginHorizontal: 2, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: estActif ? '#FFFFFF' : 'transparent' }}
+              style={{ flex: 1, height: 50, marginHorizontal: 2, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: estActif ? fixe.blanc : 'transparent' }}
             >
               <Icone nom={o.icone} taille={20} couleur={encre} />
               <Text

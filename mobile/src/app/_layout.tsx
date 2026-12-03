@@ -37,6 +37,7 @@ import { PropositionNotifications } from '../composants/ReglagesNotifications';
 import { surMiseAJourRequise } from '../api';
 import { configurerNotifications, ecouterOuvertures } from '../notifications';
 import { installerSuiviErreurs, signalerErreurRattrapee } from '../suiviErreurs';
+import { fixe } from '../theme';
 
 // Les plantages non rattrapés sont signalés au serveur (anonymement).
 installerSuiviErreurs();
@@ -186,7 +187,7 @@ function Polices({ children }: { children: React.ReactNode }) {
   });
   // Sans ses polices, l'écran s'afficherait une fraction de seconde en
   // police système puis sauterait : l'écran de lancement reste affiché.
-  if (!pretes) return <View style={{ flex: 1, backgroundColor: '#111116' }} />;
+  if (!pretes) return <View style={{ flex: 1, backgroundColor: fixe.basalte }} />;
   return <>{children}</>;
 }
 

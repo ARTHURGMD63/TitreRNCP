@@ -25,7 +25,7 @@ import { heureEntree } from '../../regles';
 import { Icone } from '../../composants/Icone';
 import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
-import { fs, halo, rayon, sans } from '../../theme';
+import { fixe, fs, halo, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 const STATUTS = { passe: 'Passé', complet: 'Complet', actif: 'À venir', annule: 'Annulé' } as const;
@@ -112,7 +112,7 @@ export default function SuiviEvenement() {
               ].map((s, i) => (
                 <View key={s.l} style={{ flex: 1, borderRadius: rayon.bouton, padding: 12, backgroundColor: 'rgba(255,255,255,0.16)', gap: 2 }}>
                   <Compteur valeur={s.v} format={s.format} delai={i * 120}
-                    style={{ fontFamily: sans(700), fontSize: 20, color: '#FFFFFF', fontVariant: ['tabular-nums'] }} />
+                    style={{ fontFamily: sans(700), fontSize: 20, color: fixe.blanc, fontVariant: ['tabular-nums'] }} />
                   <T taille={fs[4]} couleur={bleu.surAccent2}>{s.l}</T>
                 </View>
               ))}

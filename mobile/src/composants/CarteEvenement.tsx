@@ -124,7 +124,7 @@ export function PastilleEnCours({ quoi = 'Soirée', surAccent, petite }: { quoi?
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: petite ? 3 : 5, paddingHorizontal: petite ? 8 : 10, borderRadius: petite ? 8 : rayon.sm, backgroundColor: surAccent ? fixe.voileAccent : c.surface2 }}
     >
       <Animated.View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fixe.enCours, opacity: opacite }} />
-      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? '#FFFFFF' : c.noir }}>En cours</Text>
+      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? fixe.blanc : c.noir }}>En cours</Text>
     </View>
   );
 }
@@ -137,7 +137,7 @@ export function PastilleAVenir({ quoi = 'Soirée', surAccent, petite }: { quoi?:
       accessible accessibilityLabel={`${quoi} à venir`}
       style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: petite ? 3 : 5, paddingHorizontal: petite ? 8 : 10, borderRadius: petite ? 8 : rayon.sm, backgroundColor: surAccent ? fixe.voileAccent : c.surface2 }}
     >
-      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? '#FFFFFF' : c.noir }}>À venir</Text>
+      <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? fixe.blanc : c.noir }}>À venir</Text>
     </View>
   );
 }
@@ -194,8 +194,8 @@ function BoutonSuivreLieu({ etabId, suivi, media }: { etabId: number; suivi: boo
   }
 
   const abonne = etat === 'accepted';
-  const fond = abonne ? (media ? '#FFFFFF' : c.noir) : 'transparent';
-  const encre = abonne ? (media ? '#111116' : c.surEncre) : media ? '#FFFFFF' : c.noir;
+  const fond = abonne ? (media ? fixe.blanc : c.noir) : 'transparent';
+  const encre = abonne ? (media ? fixe.basalte : c.surEncre) : media ? fixe.blanc : c.noir;
   const filet = abonne ? fond : media ? fixe.filetMedia : c.line2;
 
   return (
@@ -335,7 +335,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
             <Image source={{ uri: couverture }} onError={() => setPhotoKo(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           ) : (
             <View style={{ position: 'absolute', right: -22, bottom: -34, opacity: 0.22 }}>
-              <Icone nom={ICONES_TYPE[ev.type] ?? 'calendrier'} taille={150} couleur="#FFFFFF" trait={1.5} />
+              <Icone nom={ICONES_TYPE[ev.type] ?? 'calendrier'} taille={150} couleur={fixe.blanc} trait={1.5} />
             </View>
           )}
           <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -343,7 +343,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
               <Pastille libelle={libelleFlash(ts(ev.flash_expiry), maintenant)} icone="eclair" fond="#FFE58A" encre="#633806" style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }} />
             ) : enCours ? <PastilleEnCours petite /> : <PastilleAVenir petite />}
             {ev.style_musique ? (
-              <Pastille icone="musique" libelle={libelleStyle(ev.style_musique)} fond="rgba(17,17,22,0.45)" encre="#FFFFFF" filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />
+              <Pastille icone="musique" libelle={libelleStyle(ev.style_musique)} fond="rgba(17,17,22,0.45)" encre={fixe.blanc} filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />
             ) : null}
           </View>
         </View>

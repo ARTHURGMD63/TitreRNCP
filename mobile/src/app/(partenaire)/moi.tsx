@@ -27,7 +27,7 @@ import { useToast } from '../../composants/Toast';
 import { ecrireALEquipe } from '../../contact';
 import { annoncerTypeEtablissement, memePosition, reprendreChamp } from '../../reglesPro';
 import { useJeton, useSession } from '../../session';
-import { fs, halo, rayon, sans } from '../../theme';
+import { fixe, fs, halo, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 // Clermont-Ferrand par défaut, tant qu'aucune position n'est connue.
@@ -155,16 +155,16 @@ export default function MoiPartenaire() {
         <Apparition index={1}>
           <View style={[{ backgroundColor: bleu.accent, borderRadius: rayon.carte, padding: 14, gap: 10, marginBottom: 16 }, halo(bleu.accent)]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Avatar prenom={nom || compte.prenom} taille={52} fond="#FFFFFF" />
+              <Avatar prenom={nom || compte.prenom} taille={52} fond={fixe.blanc} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: sans(700), fontSize: 19, lineHeight: 19 * 1.15, letterSpacing: -0.035 * 19, color: '#FFFFFF' }}>{nom || 'Mon établissement'}</Text>
+                <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: sans(700), fontSize: 19, lineHeight: 19 * 1.15, letterSpacing: -0.035 * 19, color: fixe.blanc }}>{nom || 'Mon établissement'}</Text>
                 <T taille={fs[4]} couleur={bleu.surAccent2} style={{ marginTop: 2 }}>{compte.prenom} {compte.nom}</T>
               </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Pastille libelle={TYPES.find((t) => t.valeur === type)?.libelle ?? type} fond="rgba(255,255,255,0.18)" encre="#FFFFFF" />
-              {ville ? <Pastille libelle={ville} icone="epingle" fond="rgba(255,255,255,0.18)" encre="#FFFFFF" /> : null}
-              <Pastille libelle={compte.email} fond="rgba(255,255,255,0.18)" encre="#FFFFFF" style={{ flexShrink: 1 }} />
+              <Pastille libelle={TYPES.find((t) => t.valeur === type)?.libelle ?? type} fond="rgba(255,255,255,0.18)" encre={fixe.blanc} />
+              {ville ? <Pastille libelle={ville} icone="epingle" fond="rgba(255,255,255,0.18)" encre={fixe.blanc} /> : null}
+              <Pastille libelle={compte.email} fond="rgba(255,255,255,0.18)" encre={fixe.blanc} style={{ flexShrink: 1 }} />
             </View>
           </View>
         </Apparition>
