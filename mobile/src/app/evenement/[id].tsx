@@ -37,6 +37,7 @@ import { dateFr, heure, majuscules, ts } from '../../format';
 import { useJeton } from '../../session';
 import { couleurs, espace, fixe, fs, gutter, lh, lsEm, mono, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
+import { preparerPhoto } from '../../photoEnvoi';
 
 const MOTIFS_PHOTO = [
   { valeur: 'n_apparait_pas', libelle: "Je ne veux pas apparaître" },
@@ -125,7 +126,7 @@ export default function FicheEvenement() {
     try {
       const f = new FormData();
       f.append('evenement_id', String(id));
-      f.append('photo', { uri: photo.uri, name: photo.fileName ?? 'photo.jpg', type: photo.mimeType ?? 'image/jpeg' } as unknown as Blob);
+      f.append('photo', (await preparerPhoto(photo, 1600)) as unknown as Blob);
       const rep = await api.publierPhotoEvenement(jeton, f);
       // Une seule photo par personne : la nouvelle remplace la sienne dans la
       // liste locale au lieu de s'y ajouter.

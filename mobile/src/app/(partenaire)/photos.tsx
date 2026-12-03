@@ -23,6 +23,7 @@ import { confirmer } from '../../confirmer';
 import { useJeton } from '../../session';
 import { espace, fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
+import { preparerPhoto } from '../../photoEnvoi';
 
 export default function PhotosPartenaire() {
   const { c } = useTheme();
@@ -64,7 +65,7 @@ export default function PhotosPartenaire() {
     setEnvoi(true);
     try {
       const f = new FormData();
-      f.append('photo', { uri: photo.uri, name: photo.fileName ?? 'photo.jpg', type: photo.mimeType ?? 'image/jpeg' } as unknown as Blob);
+      f.append('photo', (await preparerPhoto(photo, 1600)) as unknown as Blob);
       const rep = await api.partenaireAjouterPhoto(jeton, f);
       setDonnees((d) => (d ? { ...d, photos: [...d.photos, rep.photo] } : d));
       toast('Photo ajoutée.', 'success');
