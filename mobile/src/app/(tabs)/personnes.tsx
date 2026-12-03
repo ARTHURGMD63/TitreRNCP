@@ -11,10 +11,10 @@
  */
 
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, Share, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
-import { api, type ReponsePersonnes } from '../../api';
+import { adresseServeur, api, type ReponsePersonnes } from '../../api';
 import { Apparition } from '../../composants/Animations';
 import { BarreRecherche } from '../../composants/BarreRecherche';
 import { Bouton } from '../../composants/Bouton';
@@ -253,9 +253,19 @@ function EtatVidePersonnes({ filtre }: { filtre: boolean }) {
           : 'Ajoute quelques centres d\'intérêt et on te trouve des potes qui sortent comme toi.'}
       </T>
       <Bouton libelle="Compléter mes intérêts" plein accent={bleu.accent} onPress={() => router.push('/profil/modifier' as never)} />
-      {/* TODO design : « Inviter des potes » (bouton contour sous le
-          précédent) attend une invitation à rejoindre l'application ; seule
-          l'invitation à un événement ou à un squad existe aujourd'hui. */}
+      <Bouton libelle="Inviter des potes" variante="contour" icone="partage" plein onPress={inviterDesPotes} style={{ marginTop: 10 }} />
     </View>
   );
+}
+
+/** Partage un lien vers la page du site qui renvoie vers les stores. */
+async function inviterDesPotes() {
+  try {
+    await Share.share({
+      title: 'Outsee',
+      message: `Rejoins-moi sur Outsee pour voir où sortir ce soir : ${adresseServeur()}/application.php`,
+    });
+  } catch {
+    // Partage annulé : rien à signaler.
+  }
 }
