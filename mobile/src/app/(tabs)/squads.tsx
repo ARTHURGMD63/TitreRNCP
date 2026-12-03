@@ -21,14 +21,14 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 
-import { actions, api, ErreurApi, type ReponseSport, type Squad } from '../../api';
+import { actions, api, ErreurApi, type Creneau, type EvenementSport, type ReponseSport, type Squad } from '../../api';
 import { NIVEAUX_SQUAD, SPORTS, TYPES_SQUAD } from '../../catalogue';
 import { Apparition, PressableAnime } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
 import { AvatarsEmpiles, EnTeteApp, Pastille, rangeeChips, Tuile, useRubrique } from '../../composants/Design';
-import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
+import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
 import { Pilule, Separateur } from '../../composants/Elements';
 import { RangeeDefilante } from '../../composants/RangeeDefilante';
 import { Feuille } from '../../composants/Feuille';
@@ -39,6 +39,7 @@ import { CarteCreneau, CarteEvenementSport, VideSport } from '../../composants/S
 import { Display, Mono, T, TitreEcran, TitreSection } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
+import { useChargementAuRetour } from '../../fraicheur';
 import { court, dateFr } from '../../format';
 import { libelleVisibilite, niveauCompatible } from '../../regles';
 import { useJeton, useSession } from '../../session';
@@ -85,9 +86,23 @@ function ouvrirCreneau(id: number) {
   router.push({ pathname: '/creneau/[id]', params: { id: String(id) } });
 }
 
+function ouvrirEvenement(id: number) {
+  router.push({ pathname: '/evenement/[id]', params: { id: String(id) } });
+}
+
+/** Un élément de la liste de la rubrique ouverte. */
+type ElementSport =
+  | { genre: 'creneau'; cle: string; cr: Creneau }
+  | { genre: 'club'; cle: string; ev: EvenementSport }
+  | { genre: 'squad'; cle: string; s: Squad };
+
+function cleSport(e: ElementSport): string {
+  return e.cle;
+}
+
 // ─── Événement d'étudiant (squad) ───────────────────────────────────────────
 
-function CarteSquad({ s, onGerer }: { s: Squad; onGerer: () => void }) {
+const CarteSquad = React.memo(function CarteSquad({ s, onGerer }: { s: Squad; onGerer: (id: number) => void }) {
   const { c } = useTheme();
   const sport = useRubrique('sport');
   const jeton = useJeton();
@@ -164,7 +179,7 @@ function CarteSquad({ s, onGerer }: { s: Squad; onGerer: () => void }) {
         </View>
 
         {s.est_createur
-          ? cta('Gérer', { backgroundColor: 'transparent', borderColor: c.line2 }, c.noir, { onPress: onGerer, icone: 'engrenage' })
+          ? cta('Gérer', { backgroundColor: 'transparent', borderColor: c.line2 }, c.noir, { onPress: () => onGerer(s.id), icone: 'engrenage' })
           : s.deja_membre
             ? cta('Inscrit', { backgroundColor: c.surface2 }, c.grisFonce, { disabled: true, icone: 'check' })
             : rejoint
@@ -175,7 +190,7 @@ function CarteSquad({ s, onGerer }: { s: Squad; onGerer: () => void }) {
       </View>
     </View>
   );
-}
+});
 
 // ─── Écran ──────────────────────────────────────────────────────────────────
 
@@ -224,7 +239,8 @@ export default function Sport() {
     }
   }, [jeton, sport, distance, toast]);
 
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
+  // Au retour : rechargé après une écriture (rejoindre, créer) ou passé une minute.
+  useChargementAuRetour(charger);
 
   const sports = [{ code: '', libelle: 'Tout' }, ...(donnees?.sports ?? Object.entries(SPORTS).map(([code, libelle]) => ({ code, libelle })))];
   // Le niveau trie les parties et les événements d'étudiants (les deux en
@@ -246,26 +262,24 @@ export default function Sport() {
     abonnements: squads.length,
   };
 
-  return (
-    <Ecran
-      rafraichit={rafraichit}
-      onRafraichir={() => { setRafraichit(true); void charger(); }}
-      horsDefilement={
-        <>
-          <FeuilleCreation visible={creation} onClose={() => setCreation(false)} onCree={(m) => { toast(m, 'success'); setCreation(false); setRubrique('abonnements'); void charger(); }} />
-          <FeuilleGestion squadId={gestion} onClose={() => { setGestion(null); if (gestionModifiee.current) { gestionModifiee.current = false; void charger(); } }} onModifie={() => { gestionModifiee.current = true; }} onSupprime={() => { setGestion(null); void charger(); }} />
-          <FiltresSport
-            visible={panneau}
-            onClose={() => setPanneau(false)}
-            niveaux={NIVEAUX}
-            niveau={niveau}
-            distance={distance}
-            onAppliquer={(n, d) => { setNiveau(n); setDistance(d); }}
-            accent={accent.accent}
-          />
-        </>
-      }
-    >
+  // Seule la rubrique ouverte passe dans la liste virtualisée : une centaine
+  // de créneaux ne sont plus rendus d'un coup.
+  const elements: ElementSport[] = !donnees ? [] : rubrique === 'parties'
+    ? parties.map((cr) => ({ genre: 'creneau', cle: `p${cr.id}`, cr }))
+    : rubrique === 'terrains'
+      ? donnees.libres.map((cr) => ({ genre: 'creneau', cle: `l${cr.id}`, cr }))
+      : rubrique === 'clubs'
+        ? donnees.evenements.map((ev) => ({ genre: 'club', cle: `c${ev.id}`, ev }))
+        : squads.map((sq) => ({ genre: 'squad', cle: `s${sq.id}`, s: sq }));
+
+  const rendu = useCallback((e: ElementSport) => (
+    e.genre === 'creneau' ? <CarteCreneau cr={e.cr} onPress={() => ouvrirCreneau(e.cr.id)} />
+      : e.genre === 'club' ? <CarteEvenementSport ev={e.ev} onPress={() => ouvrirEvenement(e.ev.id)} />
+        : <CarteSquad s={e.s} onGerer={setGestion} />
+  ), []);
+
+  const entete = (
+    <>
       <EnTete style={{ paddingBottom: 4 }}>
         <Apparition index={0}>
           <EnTeteApp
@@ -332,59 +346,64 @@ export default function Sport() {
         </RangeeDefilante>
       </Apparition>
 
-      <Contenu>
-        {erreur ? <Erreur message={erreur} onReessayer={charger} /> : donnees === null ? <Chargement /> : (
+      {!erreur && donnees && donnees.mes_parties.length > 0 ? (
+        <Contenu style={{ paddingBottom: 0 }}>
           <Apparition index={4}>
-            {donnees.mes_parties.length > 0 ? (
-              <>
-                <TitreSection style={{ marginBottom: 12 }}>Mes parties</TitreSection>
-                {donnees.mes_parties.map((p) => (
-                  <CarteCreneau key={`m${p.id}`} cr={p} onPress={() => ouvrirCreneau(p.id)} />
-                ))}
-                <View style={{ height: 8 }} />
-              </>
-            ) : null}
-
-            {rubrique === 'parties' ? (
-              <>
-                {parties.map((p) => <CarteCreneau key={p.id} cr={p} onPress={() => ouvrirCreneau(p.id)} />)}
-                {parties.length === 0 ? (
-                  <VideSport titre={`Aucune partie à compléter${niveau !== 'tous' ? ' à ce niveau' : ''}${horsZone}.`} texte="Réserve un terrain libre et ouvre les places restantes : d'autres viendront compléter." />
-                ) : null}
-              </>
-            ) : null}
-
-            {rubrique === 'terrains' ? (
-              <>
-                {donnees.libres.map((p) => <CarteCreneau key={p.id} cr={p} onPress={() => ouvrirCreneau(p.id)} />)}
-                {donnees.libres.length === 0 ? <VideSport titre={`Aucun terrain libre${horsZone}.`} texte="Les clubs n'ont pas encore mis de créneaux en ligne." /> : null}
-              </>
-            ) : null}
-
-            {rubrique === 'clubs' ? (
-              <>
-                {donnees.evenements.map((ev) => (
-                  <CarteEvenementSport key={ev.id} ev={ev} onPress={() => router.push({ pathname: '/evenement/[id]', params: { id: String(ev.id) } })} />
-                ))}
-                {donnees.evenements.length === 0 ? <VideSport titre={`Aucun événement de club${horsZone}.`} texte="Tournois, stages et initiations apparaîtront ici." /> : null}
-              </>
-            ) : null}
-
-            {rubrique === 'abonnements' ? (
-              <>
-                {squads.map((s) => <CarteSquad key={s.id} s={s} onGerer={() => setGestion(s.id)} />)}
-                {squads.length === 0 ? (
-                  <VideSport
-                    titre={niveau !== 'tous' && donnees.squads.length > 0 ? 'Rien à ce niveau chez tes abonnements.' : 'Rien chez tes abonnements.'}
-                    texte="Tu vois ici les événements des personnes qui ont accepté que tu les suives."
-                  />
-                ) : null}
-              </>
-            ) : null}
+            <TitreSection style={{ marginBottom: 12 }}>Mes parties</TitreSection>
+            {donnees.mes_parties.map((p) => (
+              <CarteCreneau key={`m${p.id}`} cr={p} onPress={() => ouvrirCreneau(p.id)} />
+            ))}
+            <View style={{ height: 8 }} />
           </Apparition>
-        )}
-      </Contenu>
-    </Ecran>
+        </Contenu>
+      ) : <View style={{ height: 16 }} />}
+    </>
+  );
+
+  const vide = erreur ? <Contenu><Erreur message={erreur} onReessayer={charger} /></Contenu> : donnees === null ? <Contenu><Chargement /></Contenu> : (
+    <Contenu style={{ paddingTop: 0 }}>
+      {rubrique === 'parties' ? (
+        <VideSport titre={`Aucune partie à compléter${niveau !== 'tous' ? ' à ce niveau' : ''}${horsZone}.`} texte="Réserve un terrain libre et ouvre les places restantes : d'autres viendront compléter." />
+      ) : rubrique === 'terrains' ? (
+        <VideSport titre={`Aucun terrain libre${horsZone}.`} texte="Les clubs n'ont pas encore mis de créneaux en ligne." />
+      ) : rubrique === 'clubs' ? (
+        <VideSport titre={`Aucun événement de club${horsZone}.`} texte="Tournois, stages et initiations apparaîtront ici." />
+      ) : (
+        <VideSport
+          titre={niveau !== 'tous' && donnees.squads.length > 0 ? 'Rien à ce niveau chez tes abonnements.' : 'Rien chez tes abonnements.'}
+          texte="Tu vois ici les événements des personnes qui ont accepté que tu les suives."
+        />
+      )}
+    </Contenu>
+  );
+
+  return (
+    <EcranListe
+      donnees={erreur ? [] : elements}
+      rendu={rendu}
+      cle={cleSport}
+      gouttiere
+      entete={entete}
+      vide={vide}
+      pied={<View style={{ height: 24 }} />}
+      rafraichit={rafraichit}
+      onRafraichir={() => { setRafraichit(true); void charger(); }}
+      horsDefilement={
+        <>
+          <FeuilleCreation visible={creation} onClose={() => setCreation(false)} onCree={(m) => { toast(m, 'success'); setCreation(false); setRubrique('abonnements'); void charger(); }} />
+          <FeuilleGestion squadId={gestion} onClose={() => { setGestion(null); if (gestionModifiee.current) { gestionModifiee.current = false; void charger(); } }} onModifie={() => { gestionModifiee.current = true; }} onSupprime={() => { setGestion(null); void charger(); }} />
+          <FiltresSport
+            visible={panneau}
+            onClose={() => setPanneau(false)}
+            niveaux={NIVEAUX}
+            niveau={niveau}
+            distance={distance}
+            onAppliquer={(n, d) => { setNiveau(n); setDistance(d); }}
+            accent={accent.accent}
+          />
+        </>
+      }
+    />
   );
 }
 

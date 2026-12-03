@@ -13,8 +13,9 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 
+import { useChargementAuRetour } from '../../fraicheur';
 import { api, type Badge, type ReponseMoi } from '../../api';
 import { PAGES_LEGALES } from '../../legal';
 import { Apparition, Compteur, PressableAnime } from '../../composants/Animations';
@@ -99,7 +100,7 @@ export default function Moi() {
     }
   }, [jeton, toast]);
 
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
+  useChargementAuRetour(charger);
 
   const modifier = () => router.push('/profil/modifier' as never);
 

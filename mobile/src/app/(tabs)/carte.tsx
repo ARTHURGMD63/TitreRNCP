@@ -39,9 +39,10 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import MapView, { Marker, PROVIDER_DEFAULT, type MapStyleElement, type Region } from 'react-native-maps';
 import * as Location from 'expo-location';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useChargementAuRetour } from '../../fraicheur';
 import { api, ErreurApi, type Evenement } from '../../api';
 import { Bouton } from '../../composants/Bouton';
 import { reserveBarre } from '../../composants/BarreOnglets';
@@ -266,7 +267,11 @@ function RepereSoiree({ evenement, actif, nomVisible, onPress }: {
   evenement: Evenement; actif: boolean; nomVisible: boolean; onPress: (e: Evenement) => void;
 }) {
   const { mode } = useTheme();
-  const reduit = useMouvementReduit();
+  // Android (Google Maps) dessine chaque repère en image : un halo animé
+  // l'obligeait à redessiner cette image en continu, soit du processeur et
+  // de la batterie pour un simple effet. Le halo y reste donc immobile,
+  // comme en mouvement réduit. Apple Maps (iOS) affiche la vue telle quelle.
+  const reduit = useMouvementReduit() || Platform.OS === 'android';
   const inscrits = evenement.places.inscrits;
   const redessin = useRedessin(`${mode}|${actif}|${nomVisible}|${inscrits}|${evenement.titre}|${reduit}`);
   return (
@@ -277,8 +282,9 @@ function RepereSoiree({ evenement, actif, nomVisible, onPress }: {
       zIndex={actif ? 10 : palierAffluence(inscrits)}
       onPress={() => onPress(evenement)}
       stopPropagation
-      // Le halo d'une soirée en cours bouge sans arrêt : elle seule reste suivie.
-      // Immobile en mouvement réduit : plus de redessin continu non plus.
+      // Le halo d'une soirée en cours bouge sans arrêt (iOS) : elle seule
+      // reste suivie. Immobile sur Android et en mouvement réduit : plus de
+      // redessin continu.
       tracksViewChanges={redessin || (evenement.en_cours && !reduit)}
       accessibilityLabel={etiquetteEvenement(evenement)}
     >
@@ -428,7 +434,7 @@ export default function CarteEvenements() {
     }
   }, [jeton]);
 
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
+  useChargementAuRetour(charger);
 
   // Les soirées situables, d'ouest en est : c'est l'ordre du carrousel, pour
   // que glisser vers la droite déplace aussi la carte vers la droite. Deux

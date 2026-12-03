@@ -17,7 +17,7 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 
 import { api, type CibleInvitation, type Evenement, type Notification } from '../../api';
 import { Bouton } from '../../composants/Bouton';
@@ -25,7 +25,7 @@ import { CarteEvenement, enregistrerStyles } from '../../composants/CarteEveneme
 import { Apparition } from '../../composants/Animations';
 import { BarreRecherche } from '../../composants/BarreRecherche';
 import { EnTeteApp, PanneauFiltres, rangeeChips, Tuile, useRubrique } from '../../composants/Design';
-import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
+import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
 import { LienFleche, Pilule } from '../../composants/Elements';
 import { RangeeDefilante } from '../../composants/RangeeDefilante';
 import { Feuille } from '../../composants/Feuille';
@@ -34,6 +34,8 @@ import { ElementNotification, FeuilleInvitation, FermerFeuille, NotificationsVid
 import { Display, T, TitreEcran } from '../../composants/Texte';
 import { ICONES_TYPE } from '../../catalogue';
 import { ts } from '../../format';
+import { useChargementAuRetour } from '../../fraicheur';
+import { ajouterSansDoublon } from '../../listes';
 import { useJeton } from '../../session';
 import { couleursCategorie, espace, fs, gutter, lh, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -62,7 +64,9 @@ export default function Hub() {
 
   const [type, setType] = useState('all');
   const [musique, setMusique] = useState('');
-  const [pageE, setPageE] = useState(1);
+  // Pages déjà affichées : la suite se demande seule (?tranche=1), un
+  // rechargement redemande tout d'un coup (liste cumulée).
+  const pageE = useRef(1);
   const [evenements, setEvenements] = useState<Evenement[] | null>(null);
   const [styles, setStyles] = useState<{ code: string; libelle: string }[]>([]);
   const [resteE, setResteE] = useState(false);
@@ -84,7 +88,7 @@ export default function Hub() {
     const numero = ++derniere.current;
     try {
       setErreur(null);
-      const r = await api.evenements(jeton, { type, musique, q, pe: pageE });
+      const r = await api.evenements(jeton, { type, musique, q, pe: pageE.current });
       if (numero !== derniere.current) return;
       enregistrerStyles(r.filtres.styles_musique);
       setStyles(r.filtres.styles_musique);
@@ -99,24 +103,49 @@ export default function Hub() {
         setCherche(false);
       }
     }
-  }, [jeton, type, musique, q, pageE]);
+  }, [jeton, type, musique, q]);
 
-  // Rechargé à chaque retour sur l'onglet, et non plus au seul montage : un
-  // pass annulé depuis l'onglet Pass laissait la carte afficher « Inscrit ».
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
-  useFocusEffect(useCallback(() => { void chargerNotifs(); }, [chargerNotifs]));
+  // La page suivante seule, collée à la suite : chaque « Voir plus » ne
+  // retélécharge plus toute la liste.
+  const chargerSuite = useCallback(async () => {
+    if (chargeSuite) return;
+    setChargeSuite(true);
+    const numero = ++derniere.current;
+    const page = pageE.current + 1;
+    try {
+      const r = await api.evenements(jeton, { type, musique, q, pe: page, tranche: 1 });
+      if (numero !== derniere.current) return;
+      pageE.current = page;
+      setEvenements((liste) => ajouterSansDoublon(liste ?? [], r.evenements));
+      setResteE(r.pagination.a_suivre);
+    } catch (e) {
+      if (numero === derniere.current) setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
+    } finally {
+      if (numero === derniere.current) setChargeSuite(false);
+    }
+  }, [jeton, type, musique, q, chargeSuite]);
+
+  // Au retour sur l'onglet : rechargé si un pass a pu changer (une écriture
+  // depuis, par exemple un pass annulé dans l'onglet Pass) ou passé une
+  // minute, et non plus à chaque changement d'onglet.
+  useChargementAuRetour(charger);
+  useChargementAuRetour(chargerNotifs);
+
+  // Une seule fonction pour toutes les cartes : la carte mémoïsée ne se
+  // redessine pas à chaque rendu du fil.
+  const inviter = useCallback((e: Evenement) => setInvitation({ type: 'event', id: e.id, nom: e.titre }), []);
 
   const filtreActif = type !== 'all' || musique !== '' || q !== '';
 
-  const choisirType = (t: string) => { setType(t); setPageE(1); setEvenements(null); };
-  const choisirMusique = (m: string) => { setMusique(m); setPageE(1); setEvenements(null); };
+  const choisirType = (t: string) => { setType(t); pageE.current = 1; setEvenements(null); };
+  const choisirMusique = (m: string) => { setMusique(m); pageE.current = 1; setEvenements(null); };
   // La liste déjà affichée reste à l'écran pendant la recherche : pas de
   // clignotement à chaque lettre, seule la loupe tourne.
   const chercher = (terme: string) => {
     if (terme === q) return;
     setCherche(true);
     setQ(terme);
-    setPageE(1);
+    pageE.current = 1;
   };
   // Fermer la recherche la retire : la liste ne reste pas filtrée en cachette.
   const basculerRecherche = () => {
@@ -129,8 +158,125 @@ export default function Hub() {
   const [instant] = useState(() => Date.now() / 1000);
   const premiereFlash = evenements?.find((e) => e.is_flash && ts(e.flash_expiry) > instant)?.id;
 
+  // Ce qui précède les cartes, ce qui s'affiche sans carte, et la suite.
+  const entete = (
+    <>
+      <EnTete style={{ paddingBottom: 4 }}>
+        <Apparition index={0}>
+          <EnTeteApp
+            onRecherche={basculerRecherche}
+            rechercheOuverte={rechercheOuverte}
+            onNotifications={() => { setCloche(true); void chargerNotifs(); }}
+            nonLues={!!notifs?.a_traiter}
+          />
+        </Apparition>
+        <Apparition index={1}>
+          <TitreEcran avant="Les bons plans" surligne="du moment." style={{ marginBottom: 16 }} />
+        </Apparition>
+
+        {rechercheOuverte ? (
+          <View style={{ marginBottom: 16 }}>
+            <BarreRecherche
+              valeur={saisie}
+              onChange={setSaisie}
+              onChercher={chercher}
+              chargement={cherche}
+              placeholder="Une soirée, un lieu, un bar..."
+              accessibilityLabel="Chercher une soirée ou un lieu"
+            />
+          </View>
+        ) : null}
+      </EnTete>
+
+      <Apparition index={2}>
+        <RangeeDefilante style={{ marginBottom: 20 }} contentContainerStyle={rangeeChips}>
+          {/* La musique est passée dans le panneau Filtres ; la chip le
+              signale quand un style est choisi. */}
+          <Pilule
+            libelle={musique ? 'Filtres · 1' : 'Filtres'}
+            icone="reglages"
+            contour
+            actif={false}
+            onPress={() => setPanneau(true)}
+            accessibilityLabel={musique ? `Filtres, musique : ${styles.find((st) => st.code === musique)?.libelle ?? musique}` : 'Filtres'}
+          />
+          {TYPES.filter((t) => t.code !== 'pour-moi').map((t) => (
+            <Pilule
+              key={t.code}
+              libelle={t.libelle}
+              actif={type === t.code}
+              onPress={() => choisirType(t.code)}
+              icone={ICONES_TYPE[t.code]}
+              carre={couleursCategorie[t.code]}
+            />
+          ))}
+        </RangeeDefilante>
+      </Apparition>
+
+      {/* Comme les rubriques de Sport : deux tuiles. « Pour moi » est le
+          même filtre qu'avant (le retoucher revient à « Tout ») ; « Carte »
+          reste une action qui ouvre la carte. */}
+      <Apparition index={3}>
+        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: gutter, marginBottom: 20 }}>
+          <Tuile
+            icone="etoile-fine"
+            libelle="Pour moi"
+            actif={type === 'pour-moi'}
+            onPress={() => choisirType(type === 'pour-moi' ? 'all' : 'pour-moi')}
+            style={{ flex: 1 }}
+          />
+          <Tuile icone="epingle" libelle="Carte" droite="chevron-d" onPress={() => router.push('/carte')} style={{ flex: 1 }} />
+        </View>
+      </Apparition>
+    </>
+  );
+
+  const vide = erreur ? <Erreur message={erreur} onReessayer={charger} /> : evenements === null ? <Chargement /> : (
+    <Contenu>
+      <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, ...espace.vide, alignItems: 'center', marginBottom: espace.entreCartes }}>
+        <View style={{ marginBottom: 14 }}><Icone nom={filtreActif ? 'loupe' : 'vide'} taille={24} couleur={c.gris} /></View>
+        <Display taille={fs[6]} interligne={lh.tight} style={{ marginBottom: 6, textAlign: 'center', letterSpacing: -0.02 * fs[6] }}>
+          {filtreActif ? 'Aucun résultat' : 'Rien de prévu pour le moment'}
+        </Display>
+        <T taille={fs[3]} poids={500} couleur={c.grisFonce} interligne={lh.snug} style={{ textAlign: 'center', maxWidth: 290 }}>
+          {filtreActif
+            ? (q ? `Rien pour « ${q} ». Vérifie l'orthographe ou essaie un autre mot.` : 'Aucun événement ne correspond à ce filtre. Essaie-en un autre.')
+            : "Les établissements n'ont pas encore publié de soirée près de toi. En attendant, suis des personnes pour voir où elles sortent, ou explore la culture et le sport."}
+        </T>
+        {filtreActif ? (
+          <Bouton libelle="Voir tous les événements" onPress={toutVoir} style={{ marginTop: 20, alignSelf: 'center' }} />
+        ) : (
+          <View style={{ marginTop: 20, gap: 10, alignSelf: 'stretch' }}>
+            <Bouton libelle="Trouver des gens à suivre" icone="personnes" plein onPress={() => router.navigate('/personnes')} />
+            <Bouton libelle="Voir la culture" icone="musee" variante="contour" plein onPress={() => router.navigate('/culture')} />
+          </View>
+        )}
+      </View>
+    </Contenu>
+  );
+
+  const pied = !erreur && evenements?.length && resteE ? (
+    <Contenu>
+      <Bouton libelle="Voir plus d'événements" variante="contour" plein chargement={chargeSuite} onPress={() => { void chargerSuite(); }} style={{ marginTop: 4 }} />
+    </Contenu>
+  ) : <View style={{ height: 24 }} />;
+
+  // Seules les quatre premières cartes entrent en cascade : la suite
+  // apparaît au défilement, une animation par carte n'y apporterait rien.
+  const rendu = useCallback((e: Evenement, i: number) => {
+    const carte = <CarteEvenement ev={e} accent={i === 0} premiere={e.id === premiereFlash} onInviter={inviter} />;
+    return i < 4 ? <Apparition index={4 + i}>{carte}</Apparition> : carte;
+  }, [premiereFlash, inviter]);
+
   return (
-    <Ecran
+    <EcranListe
+      donnees={erreur ? [] : evenements ?? []}
+      rendu={rendu}
+      cle={(e) => String(e.id)}
+      gouttiere
+      entete={entete}
+      vide={vide}
+      pied={pied}
       rafraichit={rafraichit}
       onRafraichir={() => { setRafraichit(true); void charger(); void chargerNotifs(); }}
       horsDefilement={
@@ -179,119 +325,6 @@ export default function Hub() {
           />
         </>
       }
-    >
-      <EnTete style={{ paddingBottom: 4 }}>
-        <Apparition index={0}>
-          <EnTeteApp
-            onRecherche={basculerRecherche}
-            rechercheOuverte={rechercheOuverte}
-            onNotifications={() => { setCloche(true); void chargerNotifs(); }}
-            nonLues={!!notifs?.a_traiter}
-          />
-        </Apparition>
-        <Apparition index={1}>
-          <TitreEcran avant="Les bons plans" surligne="du moment." style={{ marginBottom: 16 }} />
-        </Apparition>
-
-        {rechercheOuverte ? (
-          <View style={{ marginBottom: 16 }}>
-            <BarreRecherche
-              valeur={saisie}
-              onChange={setSaisie}
-              onChercher={chercher}
-              chargement={cherche}
-              placeholder="Une soirée, un lieu, un bar..."
-              accessibilityLabel="Chercher une soirée ou un lieu"
-            />
-          </View>
-        ) : null}
-      </EnTete>
-
-      <View>
-        <Apparition index={2}>
-          <RangeeDefilante style={{ marginBottom: 20 }} contentContainerStyle={rangeeChips}>
-            {/* La musique est passée dans le panneau Filtres ; la chip le
-                signale quand un style est choisi. */}
-            <Pilule
-              libelle={musique ? 'Filtres · 1' : 'Filtres'}
-              icone="reglages"
-              contour
-              actif={false}
-              onPress={() => setPanneau(true)}
-              accessibilityLabel={musique ? `Filtres, musique : ${styles.find((s) => s.code === musique)?.libelle ?? musique}` : 'Filtres'}
-            />
-            {TYPES.filter((t) => t.code !== 'pour-moi').map((t) => (
-              <Pilule
-                key={t.code}
-                libelle={t.libelle}
-                actif={type === t.code}
-                onPress={() => choisirType(t.code)}
-                icone={ICONES_TYPE[t.code]}
-                carre={couleursCategorie[t.code]}
-              />
-            ))}
-          </RangeeDefilante>
-        </Apparition>
-
-        {/* Comme les rubriques de Sport : deux tuiles. « Pour moi » est le
-            même filtre qu'avant (le retoucher revient à « Tout ») ; « Carte »
-            reste une action qui ouvre la carte. */}
-        <Apparition index={3}>
-          <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: gutter, marginBottom: 20 }}>
-            <Tuile
-              icone="etoile-fine"
-              libelle="Pour moi"
-              actif={type === 'pour-moi'}
-              onPress={() => choisirType(type === 'pour-moi' ? 'all' : 'pour-moi')}
-              style={{ flex: 1 }}
-            />
-            <Tuile icone="epingle" libelle="Carte" droite="chevron-d" onPress={() => router.push('/carte')} style={{ flex: 1 }} />
-          </View>
-        </Apparition>
-
-        <Contenu>
-          {erreur ? <Erreur message={erreur} onReessayer={charger} /> : evenements === null ? <Chargement /> : (
-            <>
-              {evenements.length === 0 ? (
-                <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, ...espace.vide, alignItems: 'center', marginBottom: espace.entreCartes }}>
-                  <View style={{ marginBottom: 14 }}><Icone nom={filtreActif ? 'loupe' : 'vide'} taille={24} couleur={c.gris} /></View>
-                  <Display taille={fs[6]} interligne={lh.tight} style={{ marginBottom: 6, textAlign: 'center', letterSpacing: -0.02 * fs[6] }}>
-                    {filtreActif ? 'Aucun résultat' : 'Rien de prévu pour le moment'}
-                  </Display>
-                  <T taille={fs[3]} poids={500} couleur={c.grisFonce} interligne={lh.snug} style={{ textAlign: 'center', maxWidth: 290 }}>
-                    {filtreActif
-                      ? (q ? `Rien pour « ${q} ». Vérifie l'orthographe ou essaie un autre mot.` : 'Aucun événement ne correspond à ce filtre. Essaie-en un autre.')
-                      : "Les établissements n'ont pas encore publié de soirée près de toi. En attendant, suis des personnes pour voir où elles sortent, ou explore la culture et le sport."}
-                  </T>
-                  {filtreActif ? (
-                    <Bouton libelle="Voir tous les événements" onPress={toutVoir} style={{ marginTop: 20, alignSelf: 'center' }} />
-                  ) : (
-                    <View style={{ marginTop: 20, gap: 10, alignSelf: 'stretch' }}>
-                      <Bouton libelle="Trouver des gens à suivre" icone="personnes" plein onPress={() => router.navigate('/personnes')} />
-                      <Bouton libelle="Voir la culture" icone="musee" variante="contour" plein onPress={() => router.navigate('/culture')} />
-                    </View>
-                  )}
-                </View>
-              ) : null}
-
-              {evenements.map((e, i) => (
-                <Apparition key={e.id} index={4 + Math.min(i, 3)}>
-                  <CarteEvenement
-                    ev={e}
-                    accent={i === 0}
-                    premiere={e.id === premiereFlash}
-                    onInviter={() => setInvitation({ type: 'event', id: e.id, nom: e.titre })}
-                  />
-                </Apparition>
-              ))}
-
-              {resteE ? (
-                <Bouton libelle="Voir plus d'événements" variante="contour" plein chargement={chargeSuite} onPress={() => { setChargeSuite(true); setPageE((p) => p + 1); }} style={{ marginTop: 4 }} />
-              ) : null}
-            </>
-          )}
-        </Contenu>
-      </View>
-    </Ecran>
+    />
   );
 }

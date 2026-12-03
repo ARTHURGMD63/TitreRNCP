@@ -95,7 +95,7 @@ export function useInscriptionCulture(ev: { id: number; deja_inscrit: boolean })
  * lieu et ses places sur une ligne ; la description ; « qui y va » ;
  * « Inviter » et « S'inscrire ». La jauge reste dans la fiche.
  */
-export function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementCulture; onInviter: () => void; accent?: boolean }) {
+export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementCulture; onInviter: (ev: EvenementCulture) => void; accent?: boolean }) {
   const { c } = useTheme();
   const violet = useRubrique('culture');
   const { etat, inscrits, inscrire, fete } = useInscriptionCulture(ev);
@@ -149,7 +149,7 @@ export function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementC
 
       {/* Les actions se rangent à droite, à la taille de leur libellé. */}
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 }}>
-        <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={onInviter} surAccent={accent} />
+        <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={() => onInviter(ev)} surAccent={accent} />
         <BoutonAction
           fin
           style={{ minWidth: 124 }}
@@ -165,4 +165,4 @@ export function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementC
       </View>
     </CarteRefonte>
   );
-}
+});

@@ -11,9 +11,10 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, Easing, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, AppState, Easing, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { Photo } from './Photo';
 import { actions, ErreurApi, type Evenement } from '../api';
 import { ICONES_TYPE } from '../catalogue';
 import { dateFr, dureeCourte, heure, ts } from '../format';
@@ -294,7 +295,17 @@ const ORANGE_RARETE = '#FF5424';
  * Prix, réduction, âge minimum, co-organisateurs, note du lieu et clôture
  * des inscriptions vivent dans la fiche de l'événement.
  */
-function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInviter: () => void }) {
+/**
+ * Le décompte d'une offre flash, dans son propre composant : c'est lui seul
+ * qui se redessine chaque seconde, et non la carte entière (photo, jauge,
+ * boutons).
+ */
+function PastilleFlash({ expiry }: { expiry: number }) {
+  const maintenant = useMaintenant(true);
+  return <Pastille libelle={libelleFlash(expiry, maintenant)} icone="eclair" fond="#FFE58A" encre="#633806" style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }} />;
+}
+
+function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInviter: (ev: Evenement) => void }) {
   const { c } = useTheme();
   const bleu = useRubrique('bleu');
   const { etat, libelleErreur, inscrire, fete } = useInscription(ev);
@@ -306,12 +317,14 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
   // Trop jeune le jour de la soirée (age_autorise, v44) : le bouton le dit
   // au lieu de laisser le serveur refuser l'inscription.
   const ageRefuse = ev.age_autorise === false && !ev.deja_inscrit ? ageMinimum(ev) : null;
-  // L'horloge ne tourne que pour l'offre flash, ou pour faire passer d'elle-même
-  // à « En cours » une soirée à laquelle on est inscrit.
+  // Passer de lui-même à « En cours » : une seule minuterie, posée pour
+  // l'heure de début (et non un battement par seconde jusque-là). Le
+  // décompte flash a sa propre horloge (PastilleFlash).
   const debut = ts(ev.date_heure);
-  const maintenant = useMaintenant(flash || (inscrit && !ev.en_cours), flash ? undefined : debut * 1000);
   const fin = ts(ev.fin_effective ?? ev.date_fin ?? null);
-  const enCours = ev.en_cours || (maintenant >= debut * 1000 && (!fin || maintenant <= fin * 1000));
+  const commence = useEchu(debut * 1000);
+  const termine = useEchu(fin ? fin * 1000 : Infinity);
+  const enCours = ev.en_cours || (commence && !termine);
   const ouvrir = () => router.push({ pathname: '/evenement/[id]', params: { id: String(ev.id) } });
 
   const teinte = couleursCategorie[ev.type] ?? bleu.accent;
@@ -332,7 +345,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
       <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={ev.titre} accessibilityHint="Ouvre la fiche de l'événement">
         <View style={{ height: HAUTEUR_MEDIA, backgroundColor: teinte, overflow: 'hidden' }}>
           {couverture && !photoKo ? (
-            <Image source={{ uri: couverture }} onError={() => setPhotoKo(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+            <Photo uri={couverture} onError={() => setPhotoKo(true)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           ) : (
             <View style={{ position: 'absolute', right: -22, bottom: -34, opacity: 0.22 }}>
               <Icone nom={ICONES_TYPE[ev.type] ?? 'calendrier'} taille={150} couleur={fixe.blanc} trait={1.5} />
@@ -340,7 +353,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
           )}
           <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
             {flash && ev.flash_expiry ? (
-              <Pastille libelle={libelleFlash(ts(ev.flash_expiry), maintenant)} icone="eclair" fond="#FFE58A" encre="#633806" style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }} />
+              <PastilleFlash expiry={ts(ev.flash_expiry)} />
             ) : enCours ? <PastilleEnCours petite /> : <PastilleAVenir petite />}
             {ev.style_musique ? (
               <Pastille icone="musique" libelle={libelleStyle(ev.style_musique)} fond="rgba(17,17,22,0.45)" encre={fixe.blanc} filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />
@@ -395,7 +408,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
 
         {/* Les actions, à la taille de leur libellé, rangées à droite. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-          <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={onInviter} />
+          <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={() => onInviter(ev)} />
           <BoutonAction
             fin
             {...libelleBoutonCarte({ inscrit, complet, closes, ageRefuse, libelleErreur })}
@@ -432,10 +445,14 @@ export function nomsCollaborateurs(liste: { nom: string }[]) {
  * @param accent   Conservé pour les appelants : toutes les cartes ont la même allure.
  * @param premiere Conservé pour les appelants ; le compte à rebours est dans la fiche.
  */
-export function CarteEvenement({ ev, premiere: _premiere, accent: _accent = false, onInviter }: { ev: Evenement; premiere: boolean; accent?: boolean; onInviter: () => void }) {
+export const CarteEvenement = React.memo(function CarteEvenement({ ev, premiere: _premiere, accent: _accent = false, onInviter }: {
+  ev: Evenement; premiere: boolean; accent?: boolean;
+  /** Reçoit l'événement : l'écran passe une seule fonction stable, et la carte mémoïsée ne se redessine pas à chaque rendu du fil. */
+  onInviter: (ev: Evenement) => void;
+}) {
   const [instant] = useState(() => Date.now() / 1000);
   const flash = ev.is_flash && ts(ev.flash_expiry) > instant;
   return <Carte ev={ev} flash={flash} onInviter={onInviter} />;
-}
+});
 
 export { BoutonSuivreLieu };

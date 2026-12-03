@@ -18,6 +18,7 @@ import Constants from 'expo-constants';
 
 import { cleLecture, copieAutorisee, memoriser, relire, signaler } from './horsLigne';
 import type { PageLegale } from './legal';
+import { noterEcriture } from './listes';
 
 /**
  * L'adresse du serveur.
@@ -129,6 +130,8 @@ type Options = {
 };
 
 async function requete<T>(url: string, { methode = 'GET', corps, formulaire, jeton }: Options, messageDefaut: string): Promise<T> {
+  // Une écriture rend périmés les écrans déjà chargés (fraicheur.ts).
+  if (methode !== 'GET') noterEcriture();
   const entetes: Record<string, string> = { Accept: 'application/json' };
   if (VERSION_APP) entetes['X-App-Version'] = VERSION_APP;
   if (corps !== undefined) entetes['Content-Type'] = 'application/json';
@@ -1090,12 +1093,13 @@ export const api = {
     appelApi<{ categories: CategoriePush[] }>('push.php', { methode: 'POST', jeton, corps: { action: 'preference', categorie, actif } }),
   moi: (jeton: string) => appelApi<{ utilisateur: Profil }>('me.php', { jeton }),
 
-  evenements: (jeton: string, params?: { type?: string; musique?: string; q?: string; pe?: number }) =>
+  /** `tranche: 1` : la page seule, à coller à la suite (sinon la liste cumulée). */
+  evenements: (jeton: string, params?: { type?: string; musique?: string; q?: string; pe?: number; tranche?: 1 }) =>
     appelApi<ReponseEvenements>('evenements.php', { jeton, params }),
   evenement: (jeton: string, id: number) => appelApi<{ evenement: EvenementDetail }>('evenement.php', { jeton, params: { id } }),
   notifications: (jeton: string) => appelApi<{ a_traiter: number; items: Notification[] }>('notifications.php', { jeton }),
   marquerLues: (jeton: string) => appelApi<{ success: boolean }>('notifications.php', { methode: 'POST', jeton }),
-  personnes: (jeton: string, params: { q?: string; ecole?: string; interest?: string; p?: number }) =>
+  personnes: (jeton: string, params: { q?: string; ecole?: string; interest?: string; p?: number; tranche?: 1 }) =>
     appelApi<ReponsePersonnes>('personnes.php', { jeton, params }),
   etudiant: (jeton: string, id: number) => appelApi<{ etudiant: Etudiant }>('etudiant.php', { jeton, params: { id } }),
   wallet: (jeton: string, page?: number) => appelApi<ReponseWallet>('wallet.php', { jeton, params: { h: page } }),
@@ -1106,7 +1110,7 @@ export const api = {
   enregistrerProfil: (jeton: string, formulaire: FormData) =>
     appelApi<{ message: string | null; erreur_photo: string | null; utilisateur: Profil }>('profil.php', { methode: 'POST', formulaire, jeton }),
   classement: (jeton: string, portee: string) => appelApi<ReponseClassement>('classement.php', { jeton, params: { portee } }),
-  abonnements: (jeton: string, params: { type: string; q?: string; p?: number }) =>
+  abonnements: (jeton: string, params: { type: string; q?: string; p?: number; tranche?: 1 }) =>
     appelApi<ReponseAbonnements>('abonnements.php', { jeton, params }),
   blocages: (jeton: string) => appelApi<ReponseBlocages>('blocages.php', { jeton }),
   avis: (jeton: string, eventId: number) => appelApi<ReponseAvis>('avis.php', { jeton, params: { event_id: eventId } }),
@@ -1213,7 +1217,7 @@ export const api = {
   clubSupprimerCreneau: (jeton: string, id: number) =>
     appelApi<Ok>('club_creneaux.php', { methode: 'POST', jeton, corps: { action: 'supprimer', id } }),
   // ── Espace Culture ──
-  culture: (jeton: string, params?: { categorie?: string; pe?: number }) =>
+  culture: (jeton: string, params?: { categorie?: string; pe?: number; tranche?: 1 }) =>
     appelApi<ReponseCulture>('culture.php', { jeton, params }),
   cultureEvenement: (jeton: string, id: number) =>
     appelApi<{ evenement: EvenementCultureDetail }>('culture_evenement.php', { jeton, params: { id } }),

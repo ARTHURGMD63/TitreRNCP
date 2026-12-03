@@ -12,18 +12,20 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
-import { adresseServeur, api, type ReponsePersonnes } from '../../api';
+import { adresseServeur, api, type ProfilAnnuaire, type ReponsePersonnes } from '../../api';
 import { Apparition } from '../../composants/Animations';
 import { BarreRecherche } from '../../composants/BarreRecherche';
 import { Bouton } from '../../composants/Bouton';
 import { EnTeteApp, useRubrique } from '../../composants/Design';
-import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
+import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
 import { Selecteur } from '../../composants/Formulaire';
 import { Icone } from '../../composants/Icone';
 import { CarteSuggestion, LARGEUR_SUGGESTION, LignePersonne } from '../../composants/Social';
 import { T, TitreEcran, TitreSection } from '../../composants/Texte';
+import { useChargementAuRetour } from '../../fraicheur';
+import { ajouterSansDoublon } from '../../listes';
 import { useJeton } from '../../session';
 import { espace, fixe, fs, gutter, lh, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -42,7 +44,11 @@ export default function Personnes() {
 
   const [ecole, setEcole] = useState('');
   const [interet, setInteret] = useState(params.interest ?? '');
-  const [page, setPage] = useState(1);
+  // Pages affichées : la suite arrive seule (?tranche=1) et s'ajoute ; un
+  // rechargement redemande tout d'un coup (liste cumulée).
+  const page = useRef(1);
+  // Un filtre qui change repart de la première page.
+  const filtresVus = useRef('');
   const [annuaire, setAnnuaire] = useState<ReponsePersonnes | null>(null);
 
   const [erreur, setErreur] = useState<string | null>(null);
@@ -58,14 +64,16 @@ export default function Personnes() {
   const [interetVu, setInteretVu] = useState(lien);
   if (lien !== interetVu) {
     setInteretVu(lien);
-    if (params.interest !== undefined) { setInteret(params.interest); setPage(1); }
+    if (params.interest !== undefined) { setInteret(params.interest); }
   }
 
   const charger = useCallback(async () => {
     const numero = ++derniere.current;
+    const filtres = JSON.stringify([q, ecole, interet]);
+    if (filtres !== filtresVus.current) { filtresVus.current = filtres; page.current = 1; }
     try {
       setErreur(null);
-      const r = await api.personnes(jeton, { q, ecole, interest: interet, p: page });
+      const r = await api.personnes(jeton, { q, ecole, interest: interet, p: page.current });
       if (numero === derniere.current) setAnnuaire(r);
     } catch (e) {
       if (numero === derniere.current) setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
@@ -76,9 +84,33 @@ export default function Personnes() {
         setCherche(false);
       }
     }
-  }, [jeton, q, ecole, interet, page]);
+  }, [jeton, q, ecole, interet]);
 
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
+  const chargerSuite = useCallback(async () => {
+    if (chargeSuite) return;
+    setChargeSuite(true);
+    const numero = ++derniere.current;
+    const suivante = page.current + 1;
+    try {
+      const r = await api.personnes(jeton, { q, ecole, interest: interet, p: suivante, tranche: 1 });
+      if (numero !== derniere.current) return;
+      page.current = suivante;
+      // Les suggestions et les filtres de la première page restent.
+      setAnnuaire((a) => a && { ...a, profils: ajouterSansDoublon(a.profils, r.profils), pagination: r.pagination });
+    } catch (e) {
+      if (numero === derniere.current) setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
+    } finally {
+      if (numero === derniere.current) setChargeSuite(false);
+    }
+  }, [jeton, q, ecole, interet, chargeSuite]);
+
+  // Au retour : rechargé après une écriture (un abonnement) ou passé une minute.
+  useChargementAuRetour(charger);
+
+  const rendu = useCallback((p: ProfilAnnuaire, i: number) => {
+    const ligne = <LignePersonne p={p} etat={p.etat_suivi} interetsCommuns={p.interets_communs} squadsCommuns={p.squads_communs} score={p.score} />;
+    return <View style={{ marginBottom: 8 }}>{i < 5 ? <Apparition index={4 + i}>{ligne}</Apparition> : ligne}</View>;
+  }, []);
 
   const f = annuaire?.filtres;
 
@@ -86,7 +118,7 @@ export default function Personnes() {
     if (terme === q) return;
     setCherche(true);
     setQ(terme);
-    setPage(1);
+   
   };
   // Fermer la recherche la retire : l'annuaire ne reste pas filtré en cachette.
   const basculerRecherche = () => {
@@ -95,8 +127,8 @@ export default function Personnes() {
   };
   const filtreInteretActif = interet !== '';
 
-  return (
-    <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(); }}>
+  const entete = (
+    <>
       <EnTete style={{ paddingBottom: 4 }}>
         <Apparition index={0}>
           <EnTeteApp
@@ -123,7 +155,7 @@ export default function Personnes() {
         ) : null}
       </EnTete>
 
-      <Contenu style={{ paddingTop: 0 }}>
+      <Contenu style={{ paddingTop: 0, paddingBottom: 0 }}>
         <Apparition index={2}>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
           <Selecteur
@@ -131,7 +163,7 @@ export default function Personnes() {
             style={{ flex: 1 }}
             titre="École"
             valeur={ecole}
-            onChange={(v) => { setEcole(v); setPage(1); }}
+            onChange={(v) => { setEcole(v); }}
             options={[{ valeur: '', libelle: 'Toutes les écoles' }, ...(f?.ecoles ?? []).map((e) => ({ valeur: e, libelle: e }))]}
           />
           {f && f.catalogue.length ? (
@@ -140,7 +172,7 @@ export default function Personnes() {
               style={{ flex: 1 }}
               titre="Intérêts"
               valeur={f.comme_moi ? f.valeur_comme_moi : interet}
-              onChange={(v) => { setInteret(v); setPage(1); }}
+              onChange={(v) => { setInteret(v); }}
               options={[
                 { valeur: '', libelle: 'Tous les intérêts' },
                 ...(f.mes_interets.length ? [{ valeur: f.valeur_comme_moi, libelle: 'Comme moi' }] : []),
@@ -173,56 +205,63 @@ export default function Personnes() {
               taille={fs[4]}
               poids={700}
               couleur={c.surRougeClair}
-              onPress={() => { setSaisie(''); setQ(''); setRechercheOuverte(false); setEcole(''); setInteret(''); setPage(1); }}
+              onPress={() => { setSaisie(''); setQ(''); setRechercheOuverte(false); setEcole(''); setInteret(''); }}
             >
               Réinitialiser
             </T>
           </View>
         ) : null}
 
-        {erreur ? <Erreur message={erreur} onReessayer={charger} /> : annuaire === null ? <Chargement /> : (
-          <>
-            {annuaire.suggestions.length ? (
-              <Apparition index={3} style={{ marginBottom: 16 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <TitreSection>À suivre</TitreSection>
-                  <T taille={fs[3]} couleur={c.gris}>D&apos;après tes goûts</T>
-                </View>
-                {/* Le carrousel déborde jusqu'au bord de l'écran : la dernière
-                    carte coupée dit qu'il y en a d'autres. */}
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={LARGEUR_SUGGESTION + 8} decelerationRate="fast"
-                  style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingBottom: 4 }}>
-                  {annuaire.suggestions.map((s) => (
-                    <CarteSuggestion
-                      key={s.id}
-                      p={s}
-                      motif={s.interets_communs.length ? '#' + s.interets_communs.slice(0, 2).join(' #') : s.squads_communs > 0 ? 'Squad en commun' : 'Même école'}
-                    />
-                  ))}
-                </ScrollView>
-              </Apparition>
-            ) : null}
-
-            <View style={{ gap: 8 }}>
-              {annuaire.profils.map((p, i) => (
-                <Apparition key={p.id} index={4 + Math.min(i, 4)}>
-                  <LignePersonne p={p} etat={p.etat_suivi} interetsCommuns={p.interets_communs} squadsCommuns={p.squads_communs} score={p.score} />
-                </Apparition>
-              ))}
-              {annuaire.profils.length === 0 ? (
-                <Apparition index={3}>
-                  <EtatVidePersonnes filtre={!!(ecole || filtreInteretActif || q)} />
-                </Apparition>
-              ) : null}
+        {!erreur && annuaire && annuaire.suggestions.length ? (
+          <Apparition index={3} style={{ marginBottom: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+              <TitreSection>À suivre</TitreSection>
+              <T taille={fs[3]} couleur={c.gris}>D&apos;après tes goûts</T>
             </View>
-
-            {annuaire.pagination.a_suivre ? (
-              <Bouton libelle="Voir plus de profils" variante="contour" plein chargement={chargeSuite} onPress={() => { setChargeSuite(true); setPage((p) => p + 1); }} style={{ marginTop: 14 }} />
-            ) : null}
-          </>
-        )}
+            {/* Le carrousel déborde jusqu'au bord de l'écran : la dernière
+                carte coupée dit qu'il y en a d'autres. */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={LARGEUR_SUGGESTION + 8} decelerationRate="fast"
+              style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingBottom: 4 }}>
+              {annuaire.suggestions.map((sg) => (
+                <CarteSuggestion
+                  key={sg.id}
+                  p={sg}
+                  motif={sg.interets_communs.length ? '#' + sg.interets_communs.slice(0, 2).join(' #') : sg.squads_communs > 0 ? 'Squad en commun' : 'Même école'}
+                />
+              ))}
+            </ScrollView>
+          </Apparition>
+        ) : null}
       </Contenu>
-    </Ecran>
+    </>
+  );
+
+  const vide = erreur ? <Erreur message={erreur} onReessayer={charger} /> : annuaire === null ? <Chargement /> : (
+    <Contenu>
+      <Apparition index={3}>
+        <EtatVidePersonnes filtre={!!(ecole || filtreInteretActif || q)} />
+      </Apparition>
+    </Contenu>
+  );
+
+  const pied = !erreur && annuaire?.profils.length && annuaire.pagination.a_suivre ? (
+    <Contenu>
+      <Bouton libelle="Voir plus de profils" variante="contour" plein chargement={chargeSuite} onPress={() => { void chargerSuite(); }} style={{ marginTop: 6 }} />
+    </Contenu>
+  ) : <View style={{ height: 24 }} />;
+
+  return (
+    <EcranListe
+      donnees={erreur ? [] : annuaire?.profils ?? []}
+      rendu={rendu}
+      cle={(p) => String(p.id)}
+      gouttiere
+      entete={entete}
+      vide={vide}
+      pied={pied}
+      rafraichit={rafraichit}
+      onRafraichir={() => { setRafraichit(true); void charger(); }}
+    />
   );
 }
 
