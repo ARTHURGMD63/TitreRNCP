@@ -2,8 +2,9 @@
 /**
  * GET  /api/v1/partenaire_profil.php — les infos de l'établissement et du
  *      compte connecté (écran « Moi » de l'espace partenaire).
- * POST /api/v1/partenaire_profil.php {nom, type, ville, adresse} — les
- *      modifier.
+ * POST /api/v1/partenaire_profil.php {nom, type, ville, adresse, ambiance?} —
+ *      les modifier. `ambiance` (v48) : thème du bar ou cuisine du resto,
+ *      chaîne vide pour l'effacer ; absente, elle ne change pas.
  *
  * Rien d'équivalent sur le site aujourd'hui (le nom/type/adresse de
  * l'établissement ne se règlent qu'à l'inscription, auth/register.php) :
@@ -15,6 +16,7 @@
 require_once __DIR__ . '/_socle.php';
 require_once __DIR__ . '/../../includes/geocodage.php';
 require_once __DIR__ . '/../../includes/comptes.php';
+require_once __DIR__ . '/../../includes/ambiances.php';
 
 $u   = apiPartenaire($pdo);
 $uid = (int) $u['id'];
@@ -50,6 +52,11 @@ if ($methode === 'POST') {
         $erreurs[] = 'Le type de ton compte est lié à ta formule et ne peut plus changer. Écris-nous si ton activité a changé.';
     }
     if ($ville === '') $erreurs[] = 'La ville est obligatoire.';
+    $ambianceFournie = array_key_exists('ambiance', $corps);
+    $ambiance = $ambianceFournie ? trim((string) ($corps['ambiance'] ?? '')) : '';
+    if ($ambiance !== '' && !ambianceValidePour($type, $ambiance)) {
+        $erreurs[] = 'Ambiance invalide pour ce type de lieu.';
+    }
 
     if ($erreurs) {
         apiReponse(['success' => false, 'message' => implode(' ', $erreurs), 'erreurs' => $erreurs], 422);
@@ -83,6 +90,12 @@ if ($methode === 'POST') {
         }
     }
 
+    // L'ambiance suit le type : un bar devenu resto perd son thème de bar.
+    if ($ambianceFournie || !ambianceValidePour($type, $etab['ambiance'] ?? null)) {
+        $pdo->prepare('UPDATE etablissements SET ambiance=? WHERE id=? AND user_id=?')
+            ->execute([$ambiance !== '' ? $ambiance : null, (int) $etab['id'], $uid]);
+    }
+
     apiReponse([
         'success' => true,
         'message' => $revalidation
@@ -103,7 +116,11 @@ apiReponse([
         'verification'    => (string) $etab['verification'],
         'ville'     => (string) ($etab['ville'] ?? ''),
         'adresse'   => (string) ($etab['adresse'] ?? ''),
+        'ambiance'  => !empty($etab['ambiance']) ? (string) $etab['ambiance'] : null,
         'latitude'  => $etab['latitude'] !== null ? (float) $etab['latitude'] : null,
         'longitude' => $etab['longitude'] !== null ? (float) $etab['longitude'] : null,
     ],
+    // Les catalogues d'ambiance (v48), pour le sélecteur de l'écran.
+    'themes_bar'  => ambiancesPourApi(themesBar()),
+    'types_resto' => ambiancesPourApi(typesResto()),
 ]);

@@ -55,7 +55,7 @@ function LigneCreneau({ cr, onToucher }: { cr: Creneau; onToucher: () => void })
     ? 'Libre'
     : annule
       ? 'Annulé'
-      : `Réservé par ${cr.organisateur?.prenom ?? 'un joueur'} · ${cr.places.prises}/${cr.places.total}${cr.ouvert && cr.places.restantes > 0 ? ' · ouverte' : ''}`;
+      : `Réservé par ${cr.organisateur?.prenom ?? 'un joueur'}, ${cr.places.prises}/${cr.places.total}${cr.ouvert && cr.places.restantes > 0 ? ', ouverte' : ''}`;
   const couleur = libre ? c.gris : annule ? c.danger : sport.texteDoux;
   return (
     <Pressable
@@ -211,10 +211,10 @@ export default function Terrains() {
               <Icone nom="crayon" taille={16} couleur={c.gris} />
             </View>
             <T taille={fs[4]} couleur={c.gris}>
-              {libelleSport(t.sport)} · {t.joueurs} joueurs · {t.duree_min} min · {formatEuros(t.prix)}{t.actif ? '' : ' · désactivé'}
+              {libelleSport(t.sport)}, {t.joueurs} joueurs, {t.duree_min} min, {formatEuros(t.prix)}{t.actif ? '' : ', désactivé'}
             </T>
             <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 2 }}>
-              {t.creneaux_libres} libre{t.creneaux_libres > 1 ? 's' : ''} · {t.creneaux_reserves} réservé{t.creneaux_reserves > 1 ? 's' : ''} à venir
+              {t.creneaux_libres} libre{t.creneaux_libres > 1 ? 's' : ''}, {t.creneaux_reserves} réservé{t.creneaux_reserves > 1 ? 's' : ''} à venir
             </T>
             </View>
           </PressableAnime>

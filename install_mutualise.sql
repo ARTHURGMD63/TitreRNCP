@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS etablissements (
     ville VARCHAR(100) DEFAULT 'Clermont-Ferrand',
     latitude DECIMAL(10,7) DEFAULT NULL,
     longitude DECIMAL(10,7) DEFAULT NULL,
+    -- Thème du bar ou cuisine du resto (v48), catalogue includes/ambiances.php.
+    ambiance VARCHAR(20) NULL DEFAULT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -377,11 +379,11 @@ INSERT IGNORE INTO badges (code, nom, description, icon, couleur) VALUES
 ('first_event',   'Premier pas',      'Ton tout premier event',      'trophee',   'var(--rouge)'),
 ('five_events',   'Régulier',         '5 events à ton actif',        'flamme',    'var(--orange)'),
 ('ten_events',    'Noctambule',       '10 events validés',           'lune',      'var(--bleu)'),
-('first_squad',   'Team player',      'Rejoint ta première squad',   'drapeau',   'var(--lime)'),
-('five_squads',   'Social butterfly', '5 squads rejointes',          'papillon',  'var(--rouge)'),
+('first_squad',   'Sportif',          'Ta première partie de sport', 'drapeau',   'var(--lime)'),
+('five_squads',   'Esprit d''équipe', '5 parties de sport jouées',   'papillon',  'var(--rouge)'),
 ('first_follow',  'Connecté',         'Suivi ta première personne',  'personnes', 'var(--bleu)'),
 ('reviewer',      'Critique',         'Laissé ton premier avis',     'oiseau',    'var(--orange)'),
-('early_bird',    'Early bird',       'Inscrit 7j avant un event',   'etoile',    'var(--lime)'),
+('early_bird',    'Prévoyant',        'Inscrit 7 jours avant',       'etoile',    'var(--lime)'),
 ('saver_50',      'Économe',          '50€ économisés au total',     'piece',     'var(--rouge)');
 
 -- ─────────────────────  DONNÉES DE DÉMONSTRATION  ─────────────────────
@@ -1550,4 +1552,4 @@ UPDATE evenements SET fin_effective = COALESCE(date_fin, DATE_ADD(date_heure, IN
 
 INSERT IGNORE INTO schema_migrations (version) VALUES
 ('v4'), ('v5'), ('v6'), ('v7'), ('v8'), ('v9'),
-('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45'), ('v46'), ('v47');
+('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45'), ('v46'), ('v47'), ('v48');

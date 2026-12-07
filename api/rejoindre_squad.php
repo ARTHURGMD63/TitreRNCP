@@ -18,7 +18,7 @@ $input = json_decode(file_get_contents('php://input'), true);
 $squad_id = $input['squad_id'] ?? 0;
 
 if (!$squad_id) {
-    echo json_encode(['success' => false, 'message' => 'Squad invalide']);
+    echo json_encode(['success' => false, 'message' => 'Partie invalide.']);
     exit;
 }
 
@@ -34,7 +34,7 @@ if ($squad && !squadVisiblePour($pdo, (int) $squad_id, (int) $_SESSION['user_id'
 }
 
 if (!$squad) {
-    echo json_encode(['success' => false, 'message' => 'Squad introuvable']);
+    echo json_encode(['success' => false, 'message' => 'Partie introuvable.']);
     exit;
 }
 
@@ -62,7 +62,7 @@ try {
     $stmt->execute([$squad_id]);
     if (blocageAvecUnMembre($pdo, (int) $_SESSION['user_id'], $stmt->fetchAll(PDO::FETCH_COLUMN))) {
         $pdo->rollBack();
-        echo json_encode(['success' => false, 'message' => 'Squad introuvable']);
+        echo json_encode(['success' => false, 'message' => 'Partie introuvable.']);
         exit;
     }
 

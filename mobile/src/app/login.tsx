@@ -77,7 +77,7 @@ export default function Connexion() {
           testID="connexion-email"
           value={email}
           onChangeText={setEmail}
-          placeholder="arthur@uca.fr"
+          placeholder="prenom@ecole.fr"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}

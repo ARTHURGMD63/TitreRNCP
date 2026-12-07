@@ -29,17 +29,6 @@ type Diapo = {
   visuel: (c: Couleurs, prenom: string) => React.ReactNode;
 };
 
-function Stat({ num, label, bas, colonne }: { num: string; label: string; bas?: boolean; colonne?: boolean }) {
-  const fond = bas ? fixe.craie : fixe.basalte;
-  const encre = bas ? fixe.basalte : fixe.craie;
-  return (
-    <View style={{ position: 'absolute', ...(bas ? { bottom: 20, right: 20 } : { top: 20, left: 20 }), backgroundColor: fond, borderRadius: rayon.md, paddingVertical: 10, paddingHorizontal: colonne ? 14 : 16, gap: colonne ? 2 : 0 }}>
-      <Display taille={fs[6]} couleur={encre} interligne={lh.display}>{num}</Display>
-      <Text style={{ fontFamily: sans(600), fontSize: fs[2], lineHeight: fs[2] * lh.snug, color: encre, opacity: 0.8 }}>{label}</Text>
-    </View>
-  );
-}
-
 function CarteMaquette({ c, tag, titre, meta, badge, badgeFond, decale }: { c: Couleurs; tag: string; titre: string; meta: string; badge: string; badgeFond?: string; decale?: boolean }) {
   return (
     <View style={{ width: 210, backgroundColor: c.bg, borderRadius: rayon.md, borderWidth: 1, borderColor: c.grisClair, paddingVertical: 14, paddingHorizontal: 16, ...(decale ? { transform: [{ translateX: 24 }], opacity: 0.7 } : null) }}>
@@ -96,13 +85,9 @@ const DIAPOS: Diapo[] = [
     couleurTag: (c) => c.surRougeClair,
     titre: ['La vie étudiante\nà prix ', 'réduit.', ''],
     desc: 'Bars, boîtes, restos — accède aux meilleures sorties de ta ville avec des réductions exclusives réservées aux étudiants.',
-    visuel: () => (
-      <>
-        <Stat num="-50%" label={'sur tes\nsorties'} />
-        <AnneauxAccueil />
-        <Stat num="100%" label={'étudiant\ngratuit'} bas />
-      </>
-    ),
+    // Sans chiffres : « -50 % » et « 100 % » n'étaient adossés à rien
+    // (relecture de lancement du 7 décembre 2026).
+    visuel: () => <AnneauxAccueil />,
   },
   {
     fond: (c) => c.blanc,
@@ -112,24 +97,18 @@ const DIAPOS: Diapo[] = [
     desc: "Découvre les événements près de chez toi, inscris-toi en un tap et reçois ton pass numérique directement dans l'app.",
     visuel: (c) => (
       <View style={{ gap: 12, alignItems: 'center' }}>
-        <CarteMaquette c={c} tag="Bar · Ce soir" titre="Happy Hour" meta="Le Bec qui Pique — 18h" badge="-50% · Flash" />
-        <CarteMaquette c={c} tag="Boîte · Vendredi" titre="Soirée Étudiante" meta="Le Baromètre — 23h" badge="Entrée gratuite" badgeFond={c.bleu} decale />
+        <CarteMaquette c={c} tag="Bar, ce soir" titre="Happy Hour" meta="Un bar du centre, 18h" badge="-20% en flash" />
+        <CarteMaquette c={c} tag="Boîte, vendredi" titre="Soirée Étudiante" meta="Une boîte étudiante, 23h" badge="Entrée gratuite" badgeFond={c.bleu} decale />
       </View>
     ),
   },
   {
     fond: (c) => c.bleu,
-    tag: 'Squads',
+    tag: 'Sport',
     couleurTag: (c) => c.surBleuClair,
     titre: ['Bouge avec\nles ', 'bons.', ''],
-    desc: "Running, vélo, muscu… Rejoins un groupe d'étudiants qui partagent tes passions. Ou crée le tien en 30 secondes.",
-    visuel: () => (
-      <>
-        <Stat num="12" label={'squads\nactifs'} colonne />
-        <GrandeIcone><Icone nom="personnes" taille={48} couleur={fixe.basalte} /></GrandeIcone>
-        <Stat num="3" label={'sports\ndispo'} bas colonne />
-      </>
-    ),
+    desc: 'Les matchs et tournois des clubs de ta ville, et des parties entre étudiants : réserve un terrain ou complète une équipe.',
+    visuel: () => <GrandeIcone><Icone nom="balle" taille={48} couleur={fixe.basalte} /></GrandeIcone>,
   },
   {
     fond: (c) => c.orange,
@@ -139,8 +118,8 @@ const DIAPOS: Diapo[] = [
     desc: 'Découvre des étudiants qui partagent tes intérêts, vont aux mêmes événements que toi — et abonne-toi pour rester connecté.',
     visuel: (c) => (
       <View style={{ gap: 12, alignSelf: 'stretch', paddingHorizontal: 28 }}>
-        <CartePersonne c={c} initiale="L" fond={c.bleu} nom="Léa M." meta="SIGMA · M1" tags={['#muscu', '#boites']} />
-        <CartePersonne c={c} initiale="A" fond={c.rouge} nom="Arthur M." meta="UCA · L2" tags={['#running', '#bars']} />
+        <CartePersonne c={c} initiale="L" fond={c.bleu} nom="Léa M." meta="SIGMA, M1" tags={['#muscu', '#boites']} />
+        <CartePersonne c={c} initiale="A" fond={c.rouge} nom="Hugo D." meta="UCA, L2" tags={['#running', '#bars']} />
       </View>
     ),
   },
@@ -156,7 +135,7 @@ const DIAPOS: Diapo[] = [
         <View style={{ width: 210, backgroundColor: c.rouge, borderRadius: rayon.base, paddingVertical: 14, paddingHorizontal: 16 }}>
           <Mono couleur={fixe.surAccent} style={{ marginBottom: 4 }}>outsee pass</Mono>
           <Display taille={fs[5]} couleur={fixe.surAccent} style={{ marginBottom: 6 }}>{prenom}</Display>
-          <T taille={fs[1]} poids={600} couleur="rgba(17,17,22,0.75)">Happy Hour · Ce soir</T>
+          <T taille={fs[1]} poids={600} couleur="rgba(17,17,22,0.75)">Happy Hour, ce soir</T>
           <View style={{ marginTop: 10, backgroundColor: fixe.blanc, height: 48, width: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
             <Icone nom="qr" taille={32} couleur={fixe.basalte} trait={1.5} />
           </View>

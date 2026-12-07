@@ -159,7 +159,7 @@ export default function FicheCreneau() {
         <Mono couleur={sport.texteDoux} style={{ marginBottom: 6 }}>{etiquetteCreneau(cr)}</Mono>
         <Display taille={fs[7]} style={{ marginBottom: 4 }}>{cr.club.nom}</Display>
         <T taille={fs[3]} couleur={c.grisFonce}>
-          {dateFr(cr.debut, 'l j F')} · {dateFr(cr.debut, 'H\\hi')} – {dateFr(cr.fin, 'H\\hi')}
+          {dateFr(cr.debut, 'l j F')}, {dateFr(cr.debut, 'H\\hi')} – {dateFr(cr.fin, 'H\\hi')}
         </T>
         {cr.club.adresse ? <T taille={fs[3]} couleur={c.gris}>{cr.club.adresse}{cr.club.ville ? `, ${cr.club.ville}` : ''}</T> : null}
       </EnTete>
@@ -188,7 +188,7 @@ export default function FicheCreneau() {
         {cr.statut !== 'libre' ? (
           <>
             <Mono accessibilityRole="header" style={{ marginBottom: 12 }}>
-              {cr.ouvert ? `Partie ouverte · ${NIVEAUX_SQUAD[cr.niveau] ?? cr.niveau}` : 'Partie privée'} ·{' '}
+              {cr.ouvert ? `Partie ouverte, niveau ${NIVEAUX_SQUAD[cr.niveau] ?? cr.niveau}` : 'Partie privée'},{' '}
               <Mono couleur={fete > 0 ? sport.accent : undefined}>{libellePlaces(cr.places.restantes)}</Mono>
             </Mono>
             <View style={{ gap: 8, marginBottom: 20 }}>
@@ -262,7 +262,7 @@ export default function FicheCreneau() {
             ) : null}
 
             <Bouton
-              libelle={`Réserver · ${prixParJoueur(cr.prix, cr.places.total)}`}
+              libelle={`Réserver pour ${prixParJoueur(cr.prix, cr.places.total)}`}
               variante="sport"
               plein
               chargement={envoi}
@@ -273,7 +273,7 @@ export default function FicheCreneau() {
 
         {cr.peut_rejoindre ? (
           <Bouton
-            libelle={`Rejoindre la partie · ${prixParJoueur(cr.prix, cr.places.total)}`}
+            libelle={`Rejoindre la partie pour ${prixParJoueur(cr.prix, cr.places.total)}`}
             variante="sport"
             plein
             chargement={envoi}

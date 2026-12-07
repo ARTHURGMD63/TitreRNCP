@@ -142,7 +142,9 @@ function FormulaireEvenementPartenaire() {
       prix: nombreSaisi(prixNormal), reduction: nombreSaisi(reduction),
     };
     const invalide = champNumeriqueInvalide(nombres);
-    if (invalide) { setErreurEnregistrement(invalide); return; }
+    // Le bandeau d'erreur est en haut, le bouton tout en bas : l'erreur est
+    // aussi dite par un toast, sinon un refus passait inaperçu.
+    if (invalide) { setErreurEnregistrement(invalide); toast(invalide, 'error'); return; }
     setEnregistrement(true);
     setErreurEnregistrement(null);
     const collaborateurId = collaborateur?.id ?? null;
@@ -173,7 +175,9 @@ function FormulaireEvenementPartenaire() {
       toast(rep.message ?? 'Enregistré.', 'success');
       router.replace('/evenements');
     } catch (e) {
-      setErreurEnregistrement(e instanceof ErreurApi ? e.message : 'Erreur réseau');
+      const message = e instanceof ErreurApi ? e.message : 'Erreur réseau';
+      setErreurEnregistrement(message);
+      toast(message, 'error');
     } finally {
       setEnregistrement(false);
     }
@@ -233,7 +237,7 @@ function FormulaireEvenementPartenaire() {
                 Tu as publié {donnees.usage.evenements.publies} événements sur les {donnees.usage.evenements.quota} compris dans ta formule ce mois-ci.
               </T>
               <T taille={fs[4]} couleur={c.alerte}>
-                Cette action se gère depuis ton espace établissement.
+                Tu pourras en publier de nouveaux le mois prochain. Une question ? contact@outsee.fr.
               </T>
             </View>
           ) : (
@@ -306,7 +310,7 @@ function FormulaireEvenementPartenaire() {
         <TitreSection style={{ marginBottom: 14 }}>Options avancées</TitreSection>
         {flashImpossible && !isFlash ? (
           <T taille={fs[4]} couleur={c.gris} style={{ marginBottom: 16 }}>
-            Offre flash : non comprise dans ta formule (Fondateur et Premium en incluent une par mois).
+            Offre flash : non comprise dans ta formule.
           </T>
         ) : (
           <Case coche={isFlash} onChange={setIsFlash} style={{ marginBottom: isFlash ? 12 : 20 }}>
@@ -323,7 +327,7 @@ function FormulaireEvenementPartenaire() {
         {verrouille && sponsorActif ? (
           <View style={{ backgroundColor: bleu.doux, borderRadius: rayon.carte, padding: 14, gap: 4, marginBottom: 16 }}>
             <T taille={fs[4]} poids={700} couleur={bleu.texteDoux}>
-              Mise en avant en cours · {donnees.formules_sponsoring.find((f) => f.code === sponsorActif.formule)?.nom}
+              Mise en avant en cours : {donnees.formules_sponsoring.find((f) => f.code === sponsorActif.formule)?.nom}
             </T>
             <ChronoMiseEnAvant
               debut={sponsorActif.debut}
@@ -336,7 +340,7 @@ function FormulaireEvenementPartenaire() {
               remplissage={bleu.accent}
             />
             <T taille={fs[4]} couleur={bleu.texteDoux}>
-              Elle est payée jusque-là : elle ne se change ni ne se retire.
+              Elle reste active jusque-là : elle ne se change ni ne se retire.
             </T>
           </View>
         ) : peutOffrir ? (
@@ -367,7 +371,7 @@ function FormulaireEvenementPartenaire() {
                 <T taille={fs[4]} poids={700} couleur={c.danger}>Cet événement est déjà terminé : il ne peut pas être mis en avant.</T>
               ) : (
                 <T taille={fs[4]} poids={700} couleur={heuresReelles < formuleChoisie.heures ? c.alerte : c.noir}>
-                  Visible en tête jusqu&apos;au {dateFr(finMiseEnAvant, 'l j F · H\\hi')} ({heuresReelles} h
+                  Visible en tête jusqu&apos;au {dateFr(finMiseEnAvant, 'l j F à H\\hi')} ({heuresReelles} h
                   {heuresReelles < formuleChoisie.heures ? ` au lieu de ${formuleChoisie.heures} h : l'événement se termine avant` : ''}).
                 </T>
               )
@@ -376,10 +380,10 @@ function FormulaireEvenementPartenaire() {
               <>
                 <T taille={fs[4]} poids={700} style={{ marginTop: 8 }}>
                   {formuleChoisie.notifications} notification{formuleChoisie.notifications > 1 ? 's' : ''} comprise{formuleChoisie.notifications > 1 ? 's' : ''}
-                  {nbEnvoyees > 0 ? ` · ${nbEnvoyees} déjà envoyée${nbEnvoyees > 1 ? 's' : ''}` : ''}
+                  {nbEnvoyees > 0 ? `, ${nbEnvoyees} déjà envoyée${nbEnvoyees > 1 ? 's' : ''}` : ''}
                 </T>
                 {sponsorActif?.envoyees.map((h) => (
-                  <T key={h} taille={fs[4]} couleur={c.gris}>Envoyée le {dateFr(h, 'l j F · H\\hi')}</T>
+                  <T key={h} taille={fs[4]} couleur={c.gris}>Envoyée le {dateFr(h, 'l j F à H\\hi')}</T>
                 ))}
                 {Array.from({ length: nbNotifs }, (_, i) => (
                   <ChampDate key={i} etiquette={`Notification ${nbEnvoyees + i + 1}`} mode="datetime" valeur={sponsorNotifs[i] ?? null}

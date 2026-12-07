@@ -80,7 +80,7 @@ export default function FinancesAdmin() {
           <T taille={fs[8]} poids={700} couleur={tresorerie.sous_le_plancher ? c.danger : undefined}>{eur(tresorerie.solde)}</T>
           <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 4 }}>
             plancher {eur(tresorerie.plancher)}
-            {tresorerie.autonomie_mois !== null ? ` · ${tresorerie.autonomie_mois.toFixed(1)} mois d'autonomie` : ''}
+            {tresorerie.autonomie_mois !== null ? `, ${tresorerie.autonomie_mois.toFixed(1)} mois d'autonomie` : ''}
           </T>
         </Carte>
 
@@ -126,7 +126,7 @@ export default function FinancesAdmin() {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T taille={fs[4]} poids={600}>{m.libelle}</T>
                   <T taille={fs[2]} couleur={c.gris}>
-                    {dateFr(m.date, 'j M')} · {m.categorie}{m.client ? ' · ' + m.client : ''}{m.statut === 'prevu' ? ' · prévu' : ''}
+                    {dateFr(m.date, 'j M')}, {m.categorie}{m.client ? ', ' + m.client : ''}{m.statut === 'prevu' ? ', prévu' : ''}
                   </T>
                 </View>
                 <T taille={fs[4]} poids={700} couleur={m.sens === 'recette' ? c.succes : c.danger}>

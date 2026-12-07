@@ -57,11 +57,11 @@ export function UsageMois({ usage, offreLibelle, essaiJusquau, club }: {
     <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, padding: 16, gap: 16, marginBottom: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexShrink: 1 }}>
-          <T taille={17} poids={700}>Mon mois · {nomMois}</T>
+          <T taille={17} poids={700}>Mon mois de {nomMois}</T>
           {offreLibelle ? (
             <T taille={fs[4]} couleur={c.gris}>
               Formule {offreLibelle}
-              {essaiJusquau ? ` · offerte jusqu'au ${essaiJusquau.split('-').reverse().join('/')}` : ''}
+              {essaiJusquau ? `, offerte jusqu'au ${essaiJusquau.split('-').reverse().join('/')}` : ''}
             </T>
           ) : null}
         </View>
@@ -111,7 +111,7 @@ export function UsageMois({ usage, offreLibelle, essaiJusquau, club }: {
         {enPlus > 0 ? (
           <T taille={fs[4]} couleur={c.gris}>
             {ev.supplementaires > 0 ? `Événements en supplément : ${ev.supplementaires}` : ''}
-            {ev.supplementaires > 0 && sponsorises > 0 ? ' · ' : ''}
+            {ev.supplementaires > 0 && sponsorises > 0 ? ', ' : ''}
             {sponsorises > 0 ? `Posts sponsorisés : ${sponsorises}` : ''}
           </T>
         ) : (

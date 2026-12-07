@@ -35,6 +35,12 @@ module.exports = ({ config: depart }) => {
     base = { ...base, android: { ...base.android, googleServicesFile: servicesGoogle } };
   }
 
+  // Sans identifiant de projet, aucun jeton push : les notifications ne
+  // marcheraient pas, sans aucune erreur visible (relecture du 7 décembre 2026).
+  if (!idProjet && process.env.EAS_BUILD_PROFILE === 'production') {
+    throw new Error('Identifiant de projet EAS manquant (extra.eas.projectId ou EXPO_PUBLIC_EAS_PROJECT_ID) : les notifications ne fonctionneraient pas.');
+  }
+
   if (!process.env.EXPO_PUBLIC_API_URL && process.env.EAS_BUILD_PROFILE === 'production') {
     throw new Error("EXPO_PUBLIC_API_URL manquante : l'application ne saurait pas où joindre le serveur.");
   }

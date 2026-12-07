@@ -196,7 +196,7 @@ export function FiltresSport<K extends string>({ visible, onClose, niveaux, nive
         accessibilityRole="button"
         style={{ minHeight: hauteurBouton.plein, borderRadius: rayon.md, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Text style={{ fontFamily: sans(700), fontSize: fs[5] + 1, color: fixe.blanc }}>{actifs ? `Appliquer · ${actifs}` : 'Appliquer'}</Text>
+        <Text style={{ fontFamily: sans(700), fontSize: fs[5] + 1, color: fixe.blanc }}>{actifs ? `Appliquer (${actifs})` : 'Appliquer'}</Text>
       </PressableAnime>
     </Feuille>
   );

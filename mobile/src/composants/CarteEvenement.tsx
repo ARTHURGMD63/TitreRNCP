@@ -11,21 +11,21 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, Easing, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { Photo } from './Photo';
 import { actions, ErreurApi, type Evenement } from '../api';
-import { ICONES_TYPE } from '../catalogue';
 import { dateFr, dureeCourte, heure, ts } from '../format';
 import { creerHorloge } from '../horloge';
 import { ageMinimum, libelleApresEchecInscription, libelleBoutonCarte } from '../regles';
 import { useJeton } from '../session';
 import { couleursCategorie, espace, fixe, fs, rayon, sans } from '../theme';
 import { useTheme } from '../useTheme';
-import { PressableAnime, useMouvementReduit } from './Animations';
+import { PressableAnime } from './Animations';
 import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, useRubrique } from './Design';
 import { Jauge } from './Elements';
+import { LigneInscrits } from './Inscrits';
 import { Icone } from './Icone';
 import { T } from './Texte';
 import { useToast } from './Toast';
@@ -90,41 +90,17 @@ function useEchu(ms: number) {
 }
 
 /**
- * Un point qui respire (opacité 1 → 0,4 → 1, en sinus sur 1,8 s), pour dire
- * « ça se passe maintenant ». Le battement linéaire de 1,3 s clignotait
- * plus qu'il ne respirait ; immobile en mouvement réduit.
- */
-function usePouls() {
-  const reduit = useMouvementReduit();
-  const [opacite] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    if (reduit) { opacite.setValue(1); return; }
-    const courbe = Easing.inOut(Easing.sin);
-    const boucle = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacite, { toValue: 0.4, duration: 900, easing: courbe, useNativeDriver: true }),
-        Animated.timing(opacite, { toValue: 1, duration: 900, easing: courbe, useNativeDriver: true }),
-      ])
-    );
-    boucle.start();
-    return () => boucle.stop();
-  }, [opacite, reduit]);
-  return opacite;
-}
-
-/**
- * « En cours » : le point vert respire pour dire « ça se passe
- * maintenant ». Sur une carte accent, la pastille est un voile blanc.
+ * « En cours ». Sur une carte accent, la pastille est un voile blanc.
+ * Le point vert qui respirait est retiré (retour du 4 décembre 2026 : trop
+ * « généré ») ; la pastille reste immobile.
  */
 export function PastilleEnCours({ quoi = 'Soirée', surAccent, petite }: { quoi?: string; surAccent?: boolean; petite?: boolean }) {
   const { c } = useTheme();
-  const opacite = usePouls();
   return (
     <View
       accessible accessibilityLabel={`${quoi} en cours`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: petite ? 3 : 5, paddingHorizontal: petite ? 8 : 10, borderRadius: petite ? 8 : rayon.sm, backgroundColor: surAccent ? fixe.voileAccent : c.surface2 }}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: petite ? 3 : 5, paddingHorizontal: petite ? 8 : 10, borderRadius: petite ? 8 : rayon.sm, backgroundColor: surAccent ? fixe.voileAccent : c.surface2 }}
     >
-      <Animated.View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fixe.enCours, opacity: opacite }} />
       <Text style={{ fontFamily: sans(500), fontSize: petite ? fs[2] : fs[3], color: surAccent ? fixe.blanc : c.noir }}>En cours</Text>
     </View>
   );
@@ -147,7 +123,7 @@ export function PastilleAVenir({ quoi = 'Soirée', surAccent, petite }: { quoi?:
 function libelleFlash(expiry: number, maintenant: number) {
   const diff = expiry * 1000 - maintenant;
   if (diff <= 0) return 'Expiré';
-  return `Flash · ${dureeCourte(diff)}`;
+  return `Flash ${dureeCourte(diff)}`;
 }
 
 /** « dans 1j11h », « dans 2h05 », « dans 12min04s », « EN COURS » (app.js). */
@@ -302,7 +278,7 @@ const ORANGE_RARETE = '#FF5424';
  */
 function PastilleFlash({ expiry }: { expiry: number }) {
   const maintenant = useMaintenant(true);
-  return <Pastille libelle={libelleFlash(expiry, maintenant)} icone="eclair" fond="#FFE58A" encre="#633806" style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }} />;
+  return <Pastille libelle={libelleFlash(expiry, maintenant)} fond={fixe.blanc} encre={fixe.basalte} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }} />;
 }
 
 function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInviter: (ev: Evenement) => void }) {
@@ -341,16 +317,15 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
 
   return (
     <CarteRefonte style={{ padding: 0, gap: 0, borderRadius: rayon.carte, overflow: 'hidden' }}>
-      {/* La photo du lieu, ou l'aplat de la catégorie. */}
+      {/* Retour du 4 décembre 2026 : toute la carte ouvre la fiche, où
+          qu'on appuie. Les boutons (Suivre, Inviter, S'inscrire, inscrits)
+          gardent leur propre action : le Pressable le plus profond l'emporte. */}
       <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={ev.titre} accessibilityHint="Ouvre la fiche de l'événement">
+      {/* La photo du lieu, ou l'aplat de la catégorie. */}
         <View style={{ height: HAUTEUR_MEDIA, backgroundColor: teinte, overflow: 'hidden' }}>
           {couverture && !photoKo ? (
             <Photo uri={couverture} onError={() => setPhotoKo(true)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          ) : (
-            <View style={{ position: 'absolute', right: -22, bottom: -34, opacity: 0.22 }}>
-              <Icone nom={ICONES_TYPE[ev.type] ?? 'calendrier'} taille={150} couleur={fixe.blanc} trait={1.5} />
-            </View>
-          )}
+          ) : null}
           <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
             {flash && ev.flash_expiry ? (
               <PastilleFlash expiry={ts(ev.flash_expiry)} />
@@ -360,7 +335,6 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
             ) : null}
           </View>
         </View>
-      </Pressable>
 
       {/* La date en tuile, à cheval sur la photo. */}
       <View
@@ -379,22 +353,22 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
 
       <View style={{ paddingHorizontal: espace.carte, paddingBottom: espace.carte, paddingTop: TUILE_DATE.hauteur / 2 + 10, gap: 12 }}>
         <View style={{ gap: 6 }}>
-          <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityHint="Ouvre la fiche de l'événement">
+          <View>
             <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE_GRAND, lineHeight: TITRE_GRAND * 1.2, letterSpacing: -0.02 * TITRE_GRAND, color: c.noir }}>{ev.titre}</Text>
-          </Pressable>
+          </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={`${ev.etablissement.nom}, ${plage}`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Icone nom="epingle" taille={14} couleur={c.gris} />
+            {/* Le lieu et l'heure en texte seul : plus de pictogrammes. */}
+            <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}>
               <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 1 }}>{ev.etablissement.nom}</T>
-              <View style={{ width: 4 }} />
-              <Icone nom="horloge" taille={14} couleur={c.gris} />
-              <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 0 }}>{plage}</T>
-            </Pressable>
+              <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 0 }}>{`, ${plage}`}</T>
+            </View>
             <BoutonSuivreLieu etabId={ev.etablissement.id} suivi={ev.etablissement.suivi} />
           </View>
         </View>
 
-        {amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} personnes={ev.amis.personnes} fond={c.blanc} /> : null}
+        {/* Les inscrits visibles (amis d'abord), cliquables ; un ancien
+            serveur sans aperçu garde « Nathan et 3 potes y vont ». */}
+        {ev.inscrits_apercu ? null : amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} personnes={ev.amis.personnes} fond={c.blanc} /> : null}
 
         {rare ? (
           <View style={{ gap: 6 }} accessible accessibilityLabel={`Plus que ${restantes} places`}>
@@ -404,6 +378,10 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
             </View>
             <Jauge pourcentage={pct} piste={c.surface2} remplissage={ORANGE_RARETE} />
           </View>
+        ) : null}
+
+        {ev.inscrits_apercu ? (
+          <LigneInscrits apercu={ev.inscrits_apercu} total={inscrits} evenementId={ev.id} titre={ev.titre} fond={c.blanc} />
         ) : null}
 
         {/* Les actions, à la taille de leur libellé, rangées à droite. */}
@@ -420,6 +398,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
           />
         </View>
       </View>
+      </Pressable>
     </CarteRefonte>
   );
 }

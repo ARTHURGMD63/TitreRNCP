@@ -67,13 +67,13 @@ const CarteEvenementAdmin = React.memo(function CarteEvenementAdmin({ e, onSuppr
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 6 }}>
         <View style={{ flex: 1 }}>
           <T taille={fs[4]} poids={700}>{e.titre}</T>
-          <T taille={fs[2]} couleur={c.gris}>{e.etablissement.nom} · {e.etablissement.ville}</T>
+          <T taille={fs[2]} couleur={c.gris}>{e.etablissement.nom}, {e.etablissement.ville}</T>
         </View>
         <Badge libelle={majuscules(LIBELLES_TYPE[e.type] ?? e.type)} fond={c.surface2} encre={c.grisFonce} filet={c.line2} />
       </View>
 
       <T taille={fs[2]} couleur={c.gris} style={{ marginBottom: 10 }}>
-        {dateFr(e.date_heure, 'D j M Y')} · {e.passe ? 'passée' : 'à venir'}
+        {dateFr(e.date_heure, 'D j M Y')}, {e.passe ? 'passée' : 'à venir'}
       </T>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
@@ -145,7 +145,7 @@ export default function EvenementsAdmin() {
           <EnTete>
             <TitreEcran lignes={['Soirées.']} />
             <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 6 }}>
-              {donnees.evenements.length} affichée{donnees.evenements.length > 1 ? 's' : ''} · {donnees.repere.taux_presence_global !== null ? `${donnees.repere.taux_presence_global.toFixed(1)}% de présence globale` : 'taux global —'}
+              {donnees.evenements.length} affichée{donnees.evenements.length > 1 ? 's' : ''}, {donnees.repere.taux_presence_global !== null ? `${donnees.repere.taux_presence_global.toFixed(1)}% de présence globale` : 'taux global —'}
             </T>
           </EnTete>
           <Contenu style={{ paddingTop: 0, paddingBottom: 0 }}>

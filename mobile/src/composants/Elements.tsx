@@ -28,11 +28,12 @@ import { T } from './Texte';
  * `accent`, `musique` et `couleurTexte` sont acceptés pour les écrans pas
  * encore redessinés (partenaire, admin), sans effet sur le dessin.
  */
-export function Pilule({ libelle, actif, onPress, icone, carre, contour, style, accessibilityLabel }: {
+export function Pilule({ libelle, actif, onPress, icone, contour, style, accessibilityLabel }: {
   libelle: string;
   actif: boolean;
   onPress: () => void;
   icone?: NomIcone;
+  /** Ancien carré de couleur de catégorie : retiré le 2026-12-04, ignoré. */
   carre?: string;
   contour?: boolean;
   accent?: string;
@@ -54,7 +55,7 @@ export function Pilule({ libelle, actif, onPress, icone, carre, contour, style, 
       style={[
         {
           flexDirection: 'row', alignItems: 'center', gap: 8,
-          minHeight: 40, paddingVertical: carre ? 6 : 9, paddingLeft: carre ? 6 : 14, paddingRight: 14,
+          minHeight: 40, paddingVertical: 9, paddingLeft: 14, paddingRight: 14,
           borderRadius: rayon.sm, borderWidth: 1.5,
           borderColor: contour ? c.noir : actif ? c.noir : c.blanc,
           backgroundColor: actif ? c.noir : contour ? 'transparent' : c.blanc,
@@ -62,11 +63,7 @@ export function Pilule({ libelle, actif, onPress, icone, carre, contour, style, 
         style,
       ]}
     >
-      {carre && icone ? (
-        <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: carre, alignItems: 'center', justifyContent: 'center' }}>
-          <Icone nom={icone} taille={15} couleur={fixe.blanc} trait={2} />
-        </View>
-      ) : icone ? (
+      {icone ? (
         <Icone nom={icone} taille={17} couleur={encre} trait={2} />
       ) : null}
       <Text style={{ fontFamily: sans(500), fontSize: fs[4], color: encre }}>{libelle}</Text>

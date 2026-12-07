@@ -23,6 +23,7 @@ import { useTheme } from '../useTheme';
 import { PressableAnime, Pulsation } from './Animations';
 import { teinteAvatar } from './Design';
 import { Avatar, LienFleche } from './Elements';
+import { BarreRecherche } from './BarreRecherche';
 import { Feuille } from './Feuille';
 import { Icone } from './Icone';
 import { Display, Mono, T } from './Texte';
@@ -123,7 +124,7 @@ export const LignePersonne = React.memo(function LignePersonne({ p, etat, intere
           <Avatar photo={p.photo_url} prenom={p.prenom} taille={40} fond={teinteAvatar(p.prenom + p.id)} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontFamily: sans(600), fontSize: 15, letterSpacing: -0.01 * 15, color: c.noir }}>{court(p.prenom, p.nom)}</Text>
-            <T numberOfLines={1} taille={fs[3]} couleur={c.gris}>{p.ecole ?? ''}{p.promo ? ' · ' + p.promo : ''}</T>
+            <T numberOfLines={1} taille={fs[3]} couleur={c.gris}>{p.ecole ?? ''}{p.promo ? ', ' + p.promo : ''}</T>
           </View>
         </Pressable>
         <BoutonSuivre cible={p.id} etatInitial={etat} />
@@ -134,8 +135,7 @@ export const LignePersonne = React.memo(function LignePersonne({ p, etat, intere
           {squadsCommuns > 0 ? (
             <Pulsation>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: fixe.squadCommun, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 8 }}>
-                <Icone nom="eclair" taille={12} couleur={fixe.basalte} />
-                <T taille={fs[2]} poids={600} couleur={fixe.basalte}>Squad commun</T>
+                <T taille={fs[2]} poids={600} couleur={fixe.basalte}>Sport en commun</T>
               </View>
             </Pulsation>
           ) : null}
@@ -288,7 +288,7 @@ export function ElementNotification({ n, onTraitee }: { n: Notification; onTrait
         <Avatar photo={a.acteur.photo_url} prenom={a.acteur.prenom} taille={38} fond={a.cible_type === 'event' ? c.rouge : c.lime} />
         <View style={{ flex: 1, gap: 2 }}>
           <Texte><Gras>{a.acteur.prenom}</Gras> {a.cible_type === 'event' ? 'va à' : 'rejoint'} <Italique>{a.cible_nom}</Italique></Texte>
-          <Date_>{a.lieu} · {n.depuis}</Date_>
+          <Date_>{a.lieu}, {n.depuis}</Date_>
         </View>
       </Pressable>
     );
@@ -303,7 +303,7 @@ export function ElementNotification({ n, onTraitee }: { n: Notification; onTrait
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Texte>{e.promo ? 'À ne pas rater chez' : 'Nouveau chez'} <Gras>{e.lieu}</Gras> : <Italique>{e.titre}</Italique></Texte>
-          <Date_>{e.date} · {n.depuis}{e.promo ? ' · Sponsorisé' : ''}</Date_>
+          <Date_>{e.date}, {n.depuis}{e.promo ? ', sponsorisé' : ''}</Date_>
         </View>
       </Pressable>
     );
@@ -345,6 +345,11 @@ export function FeuilleInvitation({ cible, onClose }: { cible: { type: CibleInvi
   const jeton = useJeton();
   const toast = useToast();
   const [amis, setAmis] = useState<Personne[] | null>(null);
+  // Retour du 4 décembre 2026 : retrouver quelqu'un par son nom plutôt que
+  // de faire défiler toute la liste de ses abonnements.
+  const [saisie, setSaisie] = useState('');
+  const [q, setQ] = useState('');
+  const [cherche, setCherche] = useState(false);
   const [envoyes, setEnvoyes] = useState<Record<number, 'attente' | 'ok'>>({});
   // Comparée par valeur : la fiche Culture recrée l'objet `cible` à chaque
   // rendu (un toast suffit), ce qui vidait les coches « Envoyé » et
@@ -356,16 +361,19 @@ export function FeuilleInvitation({ cible, onClose }: { cible: { type: CibleInvi
   if (cleCible !== cibleVue) {
     setCibleVue(cleCible);
     setEnvoyes({});
+    setSaisie('');
+    setQ('');
   }
 
   useEffect(() => {
     if (!cleCible) return;
     let actif = true;
-    api.abonnements(jeton, { type: 'abonnements', p: 10 })
+    api.abonnements(jeton, { type: 'abonnements', p: 10, q: q || undefined })
       .then((r) => { if (actif) setAmis(r.personnes); })
-      .catch(() => { if (actif) setAmis([]); });
+      .catch(() => { if (actif) setAmis([]); })
+      .finally(() => { if (actif) setCherche(false); });
     return () => { actif = false; };
-  }, [cleCible, jeton]);
+  }, [cleCible, jeton, q]);
 
   async function inviter(ami: Personne) {
     if (!cible) return;
@@ -388,6 +396,18 @@ export function FeuilleInvitation({ cible, onClose }: { cible: { type: CibleInvi
           <Display taille={fs[6]}>{cible?.nom ?? ''}</Display>
         </View>
         <FermerFeuille onPress={onClose} />
+      </View>
+      <View style={{ marginBottom: 14 }}>
+        <BarreRecherche
+          valeur={saisie}
+          onChange={setSaisie}
+          onChercher={(t) => { if (t !== q) { setCherche(true); setQ(t); } }}
+          chargement={cherche}
+          autoFocus={false}
+          bordure
+          placeholder="Chercher une personne"
+          accessibilityLabel="Chercher une personne à inviter"
+        />
       </View>
       <View style={{ gap: 10 }}>
         {(amis ?? []).map((f) => {
@@ -414,7 +434,11 @@ export function FeuilleInvitation({ cible, onClose }: { cible: { type: CibleInvi
             </View>
           );
         })}
-        {amis && amis.length === 0 ? (
+        {amis && amis.length === 0 && q ? (
+          <View style={{ alignItems: 'center', padding: 24 }}>
+            <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center' }}>{`Personne ne correspond à « ${q} » parmi tes abonnements.`}</T>
+          </View>
+        ) : amis && amis.length === 0 ? (
           <View style={{ alignItems: 'center', padding: 24 }}>
             <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center' }}>Tu ne suis personne encore.</T>
             <LienFleche

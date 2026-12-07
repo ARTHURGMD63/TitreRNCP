@@ -300,8 +300,10 @@ export type Evenement = {
   age_autorise?: boolean;
   lieu: string;
   etablissement: { id: number; nom: string; type: string; ville: string; note: number | null; nb_avis: number; suivi: boolean; latitude: number | null; longitude: number | null;
-    /** Photo de couverture du lieu (fil seulement) ; absente d'un ancien serveur. */
-    couverture?: string | null };
+    /** Photo de couverture du lieu ; absente d'un ancien serveur. */
+    couverture?: string | null;
+    /** Thème du bar ou cuisine du resto (v48), fil seulement. */
+    ambiance?: string | null };
   places: { quota: number; inscrits: number; restantes: number | null; complet: boolean };
   reduction: number | null;
   prix_normal: number | null;
@@ -318,7 +320,35 @@ export type Evenement = {
   amis: { prenoms: string[]; nb: number; personnes?: { id: number; prenom: string; photo_url: string | null }[] };
   /** Les établissements qui co-organisent (absent d'un serveur d'avant la v39). */
   collaborateurs?: Collaborateur[];
+  /** Les premiers inscrits visibles, sous la barre des inscrits (absent d'un serveur plus ancien). */
+  inscrits_apercu?: ApercuInscrits;
 };
+
+/**
+ * Les visages sous la barre des inscrits : les premières personnes que
+ * l'étudiant a le droit de voir (compte public ou suivi), amis d'abord, et
+ * leur nombre. Les autres inscrits ne sont que comptés.
+ */
+export type ApercuInscrits = { personnes: { id: number; prenom: string; photo_url: string | null }[]; visibles: number };
+
+/** La liste ouverte en touchant les visages (evenement_inscrits.php). */
+export type ReponseInscrits = {
+  total: number;
+  /** Inscrits au compte privé non suivis : comptés, jamais nommés. */
+  masques: number;
+  personnes: (Personne & { moi: boolean; suivi: boolean })[];
+};
+
+/** Un établissement de l'annuaire (onglet Réseau, partie Établissements). */
+export type EtablissementAnnuaire = {
+  id: number; nom: string; type: string; ville: string;
+  /** Libellé du thème ou de la cuisine (v48), null s'il n'est pas choisi. */
+  ambiance: string | null;
+  couverture: string | null; suivi: boolean; abonnes: number; a_venir: number;
+};
+
+/** Un filtre d'ambiance : thème de bar ou cuisine de resto (v48). */
+export type OptionFiltre = { code: string; libelle: string };
 
 export type EvenementDetail = Omit<Evenement, 'amis' | 'etablissement' | 'places'> & {
   etablissement: Omit<Evenement['etablissement'], 'suivi'> & { adresse: string };
@@ -330,7 +360,11 @@ export type EvenementDetail = Omit<Evenement, 'amis' | 'etablissement' | 'places
 export type ReponseEvenements = {
   evenements: Evenement[];
   pagination: { page: number; a_suivre: boolean };
-  filtres: { type: string; musique: string; styles_musique: { code: string; libelle: string }[] };
+  filtres: {
+    type: string; musique: string; styles_musique: OptionFiltre[];
+    /** v48, absents d'un serveur plus ancien. */
+    ambiance?: string; themes_bar?: OptionFiltre[]; types_resto?: OptionFiltre[];
+  };
 };
 
 /** Un événement de l'espace Culture (api/v1/culture.php) : mis en avant par la ville. */
@@ -353,6 +387,8 @@ export type EvenementCulture = {
   en_cours: boolean;
   deja_inscrit: boolean;
   amis: { prenoms: string[]; nb: number };
+  /** Les premiers inscrits visibles (absent d'un serveur plus ancien). */
+  inscrits_apercu?: ApercuInscrits;
 };
 
 export type EvenementCultureDetail = EvenementCulture & { termine: boolean; amis_detail: Personne[] };
@@ -1057,6 +1093,9 @@ export const api = {
    * Supprime le compte (étudiant) ou en fait la demande (partenaire).
    * `supprime` : le compte n'existe plus ; `demande` : transmise à l'équipe.
    */
+  /** Toutes les données du compte, en JSON (RGPD, droits d'accès et de portabilité). */
+  mesDonnees: (jeton: string) =>
+    appelApi<{ success: true; donnees: Record<string, unknown> }>('mes_donnees.php', { jeton }),
   supprimerCompte: (jeton: string, motDePasse: string) =>
     appelApi<{ success: true; supprime: boolean; demande?: boolean }>('supprimer_compte.php', { methode: 'POST', jeton, corps: { mot_de_passe: motDePasse } }),
   /** Change le mot de passe ; les autres appareils sont déconnectés. */
@@ -1094,8 +1133,14 @@ export const api = {
   moi: (jeton: string) => appelApi<{ utilisateur: Profil }>('me.php', { jeton }),
 
   /** `tranche: 1` : la page seule, à coller à la suite (sinon la liste cumulée). */
-  evenements: (jeton: string, params?: { type?: string; musique?: string; q?: string; pe?: number; tranche?: 1 }) =>
+  /** `type: 'sport'` (et `discipline`) : les événements de club, pour l'espace Clubs de Sport. */
+  evenements: (jeton: string, params?: { type?: string; musique?: string; ambiance?: string; discipline?: string; q?: string; pe?: number; tranche?: 1 }) =>
     appelApi<ReponseEvenements>('evenements.php', { jeton, params }),
+  etablissements: (jeton: string, params: { q?: string; suivis?: 1; p?: number; tranche?: 1 }) =>
+    appelApi<{ etablissements: EtablissementAnnuaire[]; pagination: { page: number; a_suivre: boolean } }>('etablissements.php', { jeton, params }),
+  /** Qui est inscrit (seulement les personnes visibles) ; `culture` pour l'espace Culture. */
+  inscrits: (jeton: string, id: number, source: 'soiree' | 'culture' = 'soiree') =>
+    appelApi<ReponseInscrits>('evenement_inscrits.php', { jeton, params: { id, source: source === 'culture' ? 'culture' : undefined } }),
   evenement: (jeton: string, id: number) => appelApi<{ evenement: EvenementDetail }>('evenement.php', { jeton, params: { id } }),
   notifications: (jeton: string) => appelApi<{ a_traiter: number; items: Notification[] }>('notifications.php', { jeton }),
   marquerLues: (jeton: string) => appelApi<{ success: boolean }>('notifications.php', { methode: 'POST', jeton }),
@@ -1165,10 +1210,10 @@ export const api = {
   adminErreurAction: (jeton: string, corps: { action: 'resoudre' | 'rouvrir'; id: number } | { action: 'resoudre_tout'; source?: 'serveur' | 'app' }) =>
     appelApi<Ok & { resolues?: number }>('admin_erreurs.php', { methode: 'POST', jeton, corps }),
   partenaireProfil: (jeton: string) =>
-    appelApi<{ success: true; compte: { prenom: string; nom: string; email: string }; etablissement: { nom: string; type: string; type_modifiable: boolean; verification: string; ville: string; adresse: string; latitude: number | null; longitude: number | null } }>(
+    appelApi<{ success: true; compte: { prenom: string; nom: string; email: string }; etablissement: { nom: string; type: string; type_modifiable: boolean; verification: string; ville: string; adresse: string; ambiance?: string | null; latitude: number | null; longitude: number | null }; themes_bar?: OptionFiltre[]; types_resto?: OptionFiltre[] }>(
       'partenaire_profil.php', { jeton }
     ),
-  partenaireEnregistrerProfil: (jeton: string, corps: { nom: string; type: string; ville: string; adresse: string; latitude?: number; longitude?: number }) =>
+  partenaireEnregistrerProfil: (jeton: string, corps: { nom: string; type: string; ville: string; adresse: string; ambiance?: string; latitude?: number; longitude?: number }) =>
     appelApi<Ok>('partenaire_profil.php', { methode: 'POST', jeton, corps }),
   partenaireAbonnement: (jeton: string) =>
     appelApi<{ success: true } & ReponseAbonnementPartenaire>('partenaire_abonnement.php', { jeton }),
@@ -1217,7 +1262,7 @@ export const api = {
   clubSupprimerCreneau: (jeton: string, id: number) =>
     appelApi<Ok>('club_creneaux.php', { methode: 'POST', jeton, corps: { action: 'supprimer', id } }),
   // ── Espace Culture ──
-  culture: (jeton: string, params?: { categorie?: string; pe?: number; tranche?: 1 }) =>
+  culture: (jeton: string, params?: { categorie?: string; q?: string; pe?: number; tranche?: 1 }) =>
     appelApi<ReponseCulture>('culture.php', { jeton, params }),
   cultureEvenement: (jeton: string, id: number) =>
     appelApi<{ evenement: EvenementCultureDetail }>('culture_evenement.php', { jeton, params: { id } }),

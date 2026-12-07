@@ -86,7 +86,7 @@ function CarteSignalement({ s, traitable, onTraite }: { s: Signalement; traitabl
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: c.grisClair, gap: 12 }}>
         <View style={{ flex: 1 }}>
           <T taille={fs[2]} couleur={c.gris}>
-            Signalé par {s.signale_par} · {dateFr(s.created_at, 'j M Y')}
+            Signalé par {s.signale_par}, {dateFr(s.created_at, 'j M Y')}
             {s.traite_par ? `\nTraité par ${s.traite_par} le ${s.traite_le ? dateFr(s.traite_le, 'j M Y') : ''}` : ''}
           </T>
         </View>

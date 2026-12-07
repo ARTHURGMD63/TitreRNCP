@@ -184,7 +184,7 @@ export default function Inscription() {
           <Champ style={{ flex: 1 }} etiquette="Nom" value={nom} onChangeText={setNom} placeholder="Martin" autoComplete="family-name" textContentType="familyName" />
         </View>
 
-        <Champ etiquette="Email" value={email} onChangeText={setEmail} placeholder="arthur@uca.fr" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" />
+        <Champ etiquette="Email" value={email} onChangeText={setEmail} placeholder="prenom@ecole.fr" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" />
         {etudiant ? (
           <Champ
             etiquette="Téléphone mobile"

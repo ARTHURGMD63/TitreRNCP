@@ -48,7 +48,7 @@ type Personne = PersonneScannee;
 type Resultat = { genre: 'valide' | 'refuse' | 'deja'; personne: Personne; message: string };
 
 const STYLES_RESULTAT = {
-  valide: { fond: '#E3F6EC', bord: '#1E9E5A', encre: '#137A44', icone: 'valide', titre: 'ENTRÉE VALIDÉE' },
+  valide: { fond: '#E3EAFF', bord: '#1D55F0', encre: '#1A47C8', icone: 'valide', titre: 'ENTRÉE VALIDÉE' },
   refuse: { fond: '#FFE3E8', bord: '#D21F3C', encre: '#A3132B', icone: 'interdit', titre: 'ENTRÉE REFUSÉE' },
   deja: { fond: '#FFF1DC', bord: '#E08A00', encre: '#9A5B00', icone: 'horloge', titre: 'DÉJÀ SCANNÉ' },
 } as const;
@@ -125,7 +125,7 @@ function ScanPass() {
     if (idEvenement === null || validationEnCours !== null) return;
     // Une entrée validée ne s'annule pas : dans une liste serrée, à la porte,
     // on vérifie le nom avant d'enregistrer.
-    const ecole = [invite.ecole, invite.promo].filter(Boolean).join(' · ');
+    const ecole = [invite.ecole, invite.promo].filter(Boolean).join(', ');
     if (!(await confirmer(`Valider l'entrée de ${invite.prenom} ${invite.nom}${ecole ? ` (${ecole})` : ''} ?`))) return;
     setValidationEnCours(invite.inscription_id);
     try {
@@ -334,7 +334,7 @@ function ScanPass() {
                 <Text testID="scan-naissance" style={{ fontFamily: sans(700), fontSize: fs[5], color: fixe.basalte }}>{ligneNaissance(resultat.personne)}</Text>
               ) : null}
               <Text style={{ fontFamily: sans(500), fontSize: fs[4], color: fixe.grisFonceSurClair }}>
-                {resultat.personne.ecole ?? '—'}{resultat.personne.promo ? ' · ' + resultat.personne.promo : ''}
+                {resultat.personne.ecole ?? '—'}{resultat.personne.promo ? ', ' + resultat.personne.promo : ''}
               </Text>
               {resultat.personne.numero_billet ? (
                 <Text style={{ fontFamily: sans(600), fontSize: fs[3], color: fixe.grisFonceSurClair }}>Billet {resultat.personne.numero_billet}</Text>
@@ -410,7 +410,7 @@ function ScanPass() {
               <Avatar photo={invite.photo_url} prenom={invite.prenom} taille={40} fond={teinteAvatar(invite.prenom + invite.inscription_id)} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir }}>{invite.prenom} {invite.nom}</Text>
-                <Text style={{ fontFamily: sans(400), fontSize: fs[4], color: c.gris }}>{invite.ecole ?? '—'}{invite.promo ? ' · ' + invite.promo : ''}</Text>
+                <Text style={{ fontFamily: sans(400), fontSize: fs[4], color: c.gris }}>{invite.ecole ?? '—'}{invite.promo ? ', ' + invite.promo : ''}</Text>
               </View>
               <Bouton
                 libelle="Valider"
@@ -450,7 +450,7 @@ const LigneInscrit = React.memo(function LigneInscrit({ p, derniere, enCours, on
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir }}>{p.prenom} {p.nom}</Text>
         <Text style={{ fontFamily: sans(400), fontSize: fs[3], color: p.present ? c.succes : c.gris }}>
-          {p.present ? (heureEntree(p.checkin_le) ?? 'Entré·e') : `${p.ecole ?? '—'}${p.promo ? ' · ' + p.promo : ''}`}
+          {p.present ? (heureEntree(p.checkin_le) ?? 'Entré·e') : `${p.ecole ?? '—'}${p.promo ? ', ' + p.promo : ''}`}
         </Text>
       </View>
       {!p.present ? (

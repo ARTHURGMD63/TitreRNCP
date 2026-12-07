@@ -12,14 +12,14 @@ import { Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import MapView, { Marker, PROVIDER_DEFAULT, type MapPressEvent } from 'react-native-maps';
 
-import { ErreurApi, api } from '../../api';
+import { ErreurApi, api, type OptionFiltre } from '../../api';
 import { Apparition, PressableAnime } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
 import { CarreIcone, EnTeteApp, Pastille, useRubrique } from '../../composants/Design';
 import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
 import { Avatar, Encart } from '../../composants/Elements';
 import { Icone, type NomIcone } from '../../composants/Icone';
-import { Champ, Selecteur } from '../../composants/Formulaire';
+import { Champ, Selecteur, type Option } from '../../composants/Formulaire';
 import { T, TitreSection } from '../../composants/Texte';
 import { TYPES_ETABLISSEMENT } from '../../catalogue';
 import { PAGES_LEGALES } from '../../legal';
@@ -37,7 +37,7 @@ const TYPES = TYPES_ETABLISSEMENT;
 
 type Position = { latitude: number; longitude: number };
 /** Les champs modifiables de la fiche, tels que le serveur les connaît. */
-type Fiche = { nom: string; type: string; ville: string; adresse: string; position: Position | null };
+type Fiche = { nom: string; type: string; ville: string; adresse: string; ambiance: string; position: Position | null };
 
 /** Un raccourci : carré d'icône, libellé, chevron. */
 function Raccourci({ icone, libelle, detail, onPress }: { icone: NomIcone; libelle: string; detail: string; onPress: () => void }) {
@@ -74,6 +74,10 @@ export default function MoiPartenaire() {
   const [typeModifiable, setTypeModifiable] = useState(true);
   const [ville, setVille] = useState('');
   const [adresse, setAdresse] = useState('');
+  // Le thème d'un bar ou la cuisine d'un resto (v48) : c'est le filtre
+  // qu'un étudiant choisit dans Explorer (retour du 4 décembre 2026).
+  const [ambiance, setAmbiance] = useState('');
+  const [catalogues, setCatalogues] = useState<{ bar: Option[]; resto: Option[] }>({ bar: [], resto: [] });
   const [position, setPosition] = useState<Position | null>(null);
   // La fiche telle que le serveur la connaît (dernier chargement ou dernier
   // enregistrement réussi). Le rechargement au retour sur l'écran ne remplace
@@ -88,7 +92,7 @@ export default function MoiPartenaire() {
       const rep = await api.partenaireProfil(jeton);
       const et = rep.etablissement;
       const serveur: Fiche = {
-        nom: et.nom, type: et.type, ville: et.ville, adresse: et.adresse,
+        nom: et.nom, type: et.type, ville: et.ville, adresse: et.adresse, ambiance: et.ambiance ?? '',
         position: et.latitude !== null && et.longitude !== null ? { latitude: et.latitude, longitude: et.longitude } : null,
       };
       const avant = reference.current ?? undefined;
@@ -99,6 +103,9 @@ export default function MoiPartenaire() {
       setTypeModifiable(et.type_modifiable);
       setVille((v) => reprendreChamp(serveur.ville, v, avant?.ville));
       setAdresse((v) => reprendreChamp(serveur.adresse, v, avant?.adresse));
+      setAmbiance((v) => reprendreChamp(serveur.ambiance, v, avant?.ambiance));
+      const versOptions = (l?: OptionFiltre[]) => (l ?? []).map((o) => ({ valeur: o.code, libelle: o.libelle }));
+      setCatalogues({ bar: versOptions(rep.themes_bar), resto: versOptions(rep.types_resto) });
       setPosition((v) => reprendreChamp(serveur.position, v, avant?.position, memePosition));
       // Les onglets (Terrains pour un club) suivent le type enregistré.
       annoncerTypeEtablissement(serveur.type);
@@ -109,6 +116,8 @@ export default function MoiPartenaire() {
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
+  const optionsAmbiance = type === 'bar' ? catalogues.bar : type === 'resto' ? catalogues.resto : [];
+
   function placerEpingle(e: MapPressEvent) {
     setPosition(e.nativeEvent.coordinate);
   }
@@ -117,10 +126,12 @@ export default function MoiPartenaire() {
     setEnregistrement(true);
     setErreurEnregistrement(null);
     setSucces(null);
-    const envoyee: Fiche = { nom, type, ville, adresse, position };
+    // Un bar devenu resto ne garde pas son thème de bar.
+    const ambianceEnvoyee = optionsAmbiance.some((o) => o.valeur === ambiance) ? ambiance : '';
+    const envoyee: Fiche = { nom, type, ville, adresse, ambiance: ambianceEnvoyee, position };
     try {
       const rep = await api.partenaireEnregistrerProfil(jeton, {
-        nom, type, ville, adresse,
+        nom, type, ville, adresse, ambiance: ambianceEnvoyee,
         ...(position ? { latitude: position.latitude, longitude: position.longitude } : {}),
       });
       // Enregistrée : c'est désormais la fiche du serveur, le prochain
@@ -163,7 +174,7 @@ export default function MoiPartenaire() {
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Pastille libelle={TYPES.find((t) => t.valeur === type)?.libelle ?? type} fond="rgba(255,255,255,0.18)" encre={fixe.blanc} />
-              {ville ? <Pastille libelle={ville} icone="epingle" fond="rgba(255,255,255,0.18)" encre={fixe.blanc} /> : null}
+              {ville ? <Pastille libelle={ville} fond="rgba(255,255,255,0.18)" encre={fixe.blanc} /> : null}
               <Pastille libelle={compte.email} fond="rgba(255,255,255,0.18)" encre={fixe.blanc} style={{ flexShrink: 1 }} />
             </View>
           </View>
@@ -187,6 +198,14 @@ export default function MoiPartenaire() {
               </T>
             </View>
           )}
+          {optionsAmbiance.length > 0 ? (
+            <Selecteur
+              etiquette={type === 'bar' ? 'Thème du bar' : 'Type de cuisine'}
+              valeur={optionsAmbiance.some((o) => o.valeur === ambiance) ? ambiance : ''}
+              onChange={setAmbiance}
+              options={[{ valeur: '', libelle: 'Non précisé' }, ...optionsAmbiance]}
+            />
+          ) : null}
           <Champ etiquette="Ville" value={ville} onChangeText={setVille} />
           <Champ etiquette="Adresse" value={adresse} onChangeText={setAdresse} placeholder="Numéro et rue" />
 

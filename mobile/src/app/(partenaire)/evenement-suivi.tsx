@@ -91,7 +91,7 @@ export default function SuiviEvenement() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
           <BoutonRetour vers="/evenements" libelle="Retour à mes événements" />
         </View>
-        <Mono style={{ marginBottom: 8 }}>{dateFr(ev.date_heure, 'l j F · H\\hi')}{ev.lieu ? ` · ${ev.lieu}` : ''}</Mono>
+        <Mono style={{ marginBottom: 8 }}>{dateFr(ev.date_heure, 'l j F à H\\hi')}{ev.lieu ? `, ${ev.lieu}` : ''}</Mono>
         <TitreEcran avant="Suivi de" surligne={`${ev.titre}.`} style={{ marginBottom: 12 }} />
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
           <Pastille libelle={STATUTS[ev.statut]} fond={ev.statut === 'actif' ? c.succesClair : c.surface2} encre={ev.statut === 'actif' ? c.succes : c.gris} />
@@ -132,7 +132,7 @@ export default function SuiviEvenement() {
                 <T taille={fs[4]} poids={700}>{ch.inscrits}{ch.quota > 0 ? ` / ${ch.quota}` : ''} places</T>
                 <T taille={fs[4]} couleur={c.gris}>
                   {ch.taux_remplissage !== null ? `${ch.taux_remplissage} % rempli` : 'Entrée libre'}
-                  {ch.places_restantes !== null ? ` · ${ch.places_restantes} restantes` : ''}
+                  {ch.places_restantes !== null ? `, ${ch.places_restantes} restantes` : ''}
                 </T>
               </View>
               <Jauge pourcentage={ch.taux_remplissage ?? 0} piste={c.surface2} remplissage={bleu.accent} hauteur={8} />
@@ -152,7 +152,7 @@ export default function SuiviEvenement() {
         <Apparition index={3}>
           <CarteRefonte>
             <View>
-              <Mono>Depuis la publication · {dateFr(ev.publie_le, 'j M')}</Mono>
+              <Mono>Depuis la publication le {dateFr(ev.publie_le, 'j M')}</Mono>
               <TitreSection style={{ marginTop: 4 }}>Inscriptions par jour</TitreSection>
             </View>
             {courbe.length ? (
@@ -177,7 +177,7 @@ export default function SuiviEvenement() {
                 <View key={e.nom}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
                     <T taille={fs[4]} poids={600}>{e.nom}</T>
-                    <T taille={fs[4]} couleur={c.gris}>{e.nombre} · {e.pourcentage} %</T>
+                    <T taille={fs[4]} couleur={c.gris}>{e.nombre}, {e.pourcentage} %</T>
                   </View>
                   <Jauge pourcentage={e.pourcentage} piste={c.surface2} remplissage={bleu.accent} hauteur={8} />
                 </View>
@@ -200,7 +200,7 @@ export default function SuiviEvenement() {
                     </View>
                   ) : null}
                 </View>
-                {p.ecole || p.promo ? <T taille={fs[4]} couleur={c.gris}>{[p.ecole, p.promo].filter(Boolean).join(' · ')}</T> : null}
+                {p.ecole || p.promo ? <T taille={fs[4]} couleur={c.gris}>{[p.ecole, p.promo].filter(Boolean).join(', ')}</T> : null}
                 {p.telephone ? (
                   <Text
                     onPress={() => { void Linking.openURL(lienAppel(p.telephone as string)); }}
@@ -232,7 +232,7 @@ export default function SuiviEvenement() {
                 <TitreSection>Mise en avant</TitreSection>
                 <Pastille libelle={mea.en_cours ? 'En cours' : 'Terminée'} fond={mea.en_cours ? c.succesClair : c.surface2} encre={mea.en_cours ? c.succes : c.gris} />
               </View>
-              <T taille={fs[4]} poids={700}>{mea.libelle}{mea.offerte ? ' · offerte' : ''}</T>
+              <T taille={fs[4]} poids={700}>{mea.libelle}{mea.offerte ? ', offerte' : ''}</T>
               <ChronoMiseEnAvant
                 debut={mea.debut}
                 jusquau={mea.jusqu_au}
@@ -250,7 +250,7 @@ export default function SuiviEvenement() {
                     <T taille={fs[4]} couleur={c.gris}>Aucune programmée. Elles sont comprises : programme-les depuis « Modifier ».</T>
                   ) : mea.notifications.map((n) => (
                     <T key={n.envoyer_le} taille={fs[4]} couleur={c.gris}>
-                      {n.envoyee ? 'Envoyée' : 'Programmée'} · {dateFr(n.envoyer_le, 'l j F · H\\hi')}
+                      {n.envoyee ? 'Envoyée' : 'Programmée'}, {dateFr(n.envoyer_le, 'l j F à H\\hi')}
                     </T>
                   ))}
                 </View>

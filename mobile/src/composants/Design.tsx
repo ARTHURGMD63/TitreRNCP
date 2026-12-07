@@ -100,9 +100,12 @@ export function EnTeteApp({ rubrique = 'bleu', onRecherche, rechercheOuverte, on
 /**
  * Pastille de statut, de date, de niveau, de prix : rayon 8, 12 px ;
  * `grande` (panneau Filtres) : rayon 12, 13 px.
- * `point` dessine le rond « En cours » à gauche.
+ *
+ * Retour du 4 décembre 2026 : plus de rond de couleur ni de pictogramme
+ * dans les pastilles, qui donnaient un air « généré ». `point` et `icone`
+ * restent acceptés pour les appelants, mais ne dessinent plus rien.
  */
-export function Pastille({ libelle, fond, encre, point, icone, filet, grande, petite, style }: {
+export function Pastille({ libelle, fond, encre, filet, grande, style }: {
   /** Ancienne option : la pastille est fine par défaut depuis le 2026-11-16. */
   petite?: boolean;
   libelle: string;
@@ -125,8 +128,6 @@ export function Pastille({ libelle, fond, encre, point, icone, filet, grande, pe
         style,
       ]}
     >
-      {point ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: point }} /> : null}
-      {icone ? <Icone nom={icone} taille={grande ? 14 : 12} couleur={encre} /> : null}
       <Text numberOfLines={1} style={{ fontFamily: sans(500), fontSize: grande ? fs[3] : fs[2], color: encre }}>{libelle}</Text>
     </View>
   );

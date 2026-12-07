@@ -3,6 +3,7 @@
  * GET /api/v1/culture.php — le fil de l'espace Culture.
  *
  *   ?categorie=expo|concert|…   voir CULTURE_CATEGORIES (includes/culture.php)
+ *   ?q=…                        recherche (titre, lieu, organisateur)
  *   ?pe=2                       page, CUMULATIVE comme evenements.php : la
  *                               page 2 rend les pages 1 et 2
  *   ?tranche=1                  la page demandée seule (non cumulative)
@@ -13,6 +14,8 @@
 
 require_once __DIR__ . '/_socle.php';
 require_once __DIR__ . '/../../includes/culture.php';
+require_once __DIR__ . '/../../includes/inscrits.php';
+require_once __DIR__ . '/../../includes/uploads.php';
 
 apiExigerMethode('GET');
 
@@ -22,11 +25,12 @@ $uid = (int) $u['id'];
 $criteres = cultureCriteres($_GET);
 $resultat = cultureEvenements($pdo, $uid, $criteres);
 $amis     = cultureAmisParEvenement($pdo, $uid);
+$apercus  = inscritsApercu($pdo, $uid, array_map(static fn (array $c): int => (int) $c['id'], $resultat['evenements']), 'culture');
 
 apiReponse([
     'success'    => true,
     'evenements' => array_map(
-        static fn (array $c): array => cultureFormater($c, $amis[(int) $c['id']] ?? null),
+        static fn (array $c): array => cultureFormater($c, $amis[(int) $c['id']] ?? null, $apercus[(int) $c['id']] ?? null),
         $resultat['evenements']
     ),
     'pagination' => [

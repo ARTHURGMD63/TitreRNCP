@@ -109,8 +109,8 @@ export default function Abonnements() {
         <Segments
           style={{ marginBottom: 20 }}
           options={[
-            { code: 'abonnements', libelle: `Abonnements · ${donnees?.nb_abonnements ?? '…'}` },
-            { code: 'abonnes', libelle: `Abonnés · ${donnees?.nb_abonnes ?? '…'}` },
+            { code: 'abonnements', libelle: `Abonnements (${donnees?.nb_abonnements ?? '…'})` },
+            { code: 'abonnes', libelle: `Abonnés (${donnees?.nb_abonnes ?? '…'})` },
           ]}
           valeur={vue}
           onChange={(v) => { setVue(v as Vue); setSaisie(''); setQ(''); setDonnees(null); }}

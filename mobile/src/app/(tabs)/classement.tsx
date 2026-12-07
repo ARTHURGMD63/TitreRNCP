@@ -117,7 +117,7 @@ export default function Classement() {
               {suite.map((l) => <Ligne key={l.id} l={l} onPress={() => ouvrir(l)} />)}
               {donnees.moi && !lignes.some((l) => l.id === donnees.moi!.id) ? (
                 <>
-                  <Text style={{ textAlign: 'center', color: c.gris, fontFamily: mono(400), fontSize: fs[2], paddingVertical: 2 }}>···</Text>
+                  <Text style={{ textAlign: 'center', color: c.gris, fontFamily: mono(400), fontSize: fs[2], paddingVertical: 2 }}>…</Text>
                   <Ligne l={{ ...donnees.moi, photo_url: null }} onPress={() => router.navigate('/moi')} />
                 </>
               ) : null}

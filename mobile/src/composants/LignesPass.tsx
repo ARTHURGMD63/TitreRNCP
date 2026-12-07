@@ -12,7 +12,6 @@ import { dateFr } from '../format';
 import { formatEuros } from '../regles';
 import { fs, sans } from '../theme';
 import { useTheme } from '../useTheme';
-import { CarreIcone } from './Design';
 import { T } from './Texte';
 
 /** « -4,50 € », « Gratuit », ou rien : ce que le pass a fait économiser. */
@@ -36,15 +35,12 @@ export function LigneHistorique({ p, separateur }: { p: Pass; separateur: boolea
   const avis = p.statut === 'checkin';
   return (
     <View style={{ paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: separateur ? 1 : 0, borderTopColor: c.grisClair }}>
-      <View style={{ opacity: avis ? 1 : 0.6 }}>
-        <CarreIcone icone={avis ? 'check' : 'ticket'} fond={avis ? c.succesClair : c.surface2} encre={avis ? c.succes : c.gris} taille={36} />
-      </View>
       <View style={{ flex: 1, opacity: avis ? 1 : 0.6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <T taille={fs[4]} poids={700} numberOfLines={1} style={{ flexShrink: 1 }}>{p.etablissement}</T>
           {avis ? <T taille={fs[2]} poids={700} couleur={c.succes}>Check-in</T> : null}
         </View>
-        <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{dateFr(p.date_heure, 'D j')} · {p.titre}</T>
+        <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{`${dateFr(p.date_heure, 'D j')}  ${p.titre}`}</T>
         {avis && p.evenement_id ? (
           <Text
             onPress={() => router.push({ pathname: '/avis/[id]', params: { id: String(p.evenement_id) } })}
@@ -55,7 +51,7 @@ export function LigneHistorique({ p, separateur }: { p: Pass; separateur: boolea
           </Text>
         ) : null}
       </View>
-      <T taille={fs[3]} poids={600} couleur={c.gris}>{economiePass(p)}</T>
+      <T taille={fs[3]} poids={700} couleur={(p.economie ?? 0) > 0 ? c.succes : c.gris}>{economiePass(p)}</T>
     </View>
   );
 }

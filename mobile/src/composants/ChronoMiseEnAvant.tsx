@@ -78,11 +78,11 @@ export function ChronoMiseEnAvant({ debut, jusquau, restantS, dureeS, enCours, c
   return (
     <View style={{ gap: 4 }}>
       {debut ? (
-        <T taille={fs[4]} couleur={couleur}>Lancée le {dateFr(debut, 'l j F · H\\hi')}</T>
+        <T taille={fs[4]} couleur={couleur}>Lancée le {dateFr(debut, 'l j F à H\\hi')}</T>
       ) : null}
       {jusquau ? (
         <T taille={fs[4]} couleur={couleur}>
-          {fini ? 'Terminée le ' : 'Se termine le '}{dateFr(jusquau, 'l j F · H\\hi')}
+          {fini ? 'Terminée le ' : 'Se termine le '}{dateFr(jusquau, 'l j F à H\\hi')}
         </T>
       ) : null}
       {!fini && reste !== null ? (

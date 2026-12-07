@@ -71,8 +71,8 @@ function CarteErreur({ e, onChange }: { e: ErreurJournal; onChange: () => void }
         </View>
         <T taille={fs[2]} couleur={c.gris} style={{ marginTop: 6 }}>
           Dernière fois {dateFr(e.derniere_le, 'D j M à H\\hi')}
-          {e.occurrences > 1 ? ` · première ${dateFr(e.premiere_le, 'D j M')}` : ''}
-          {resolue && e.resolu_le ? ` · corrigée ${dateFr(e.resolu_le, 'D j M')}` : ''}
+          {e.occurrences > 1 ? `, première ${dateFr(e.premiere_le, 'D j M')}` : ''}
+          {resolue && e.resolu_le ? `, corrigée ${dateFr(e.resolu_le, 'D j M')}` : ''}
         </T>
       </Pressable>
 

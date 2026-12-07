@@ -171,6 +171,17 @@ function pushTexteDemandeAcceptee(string $prenom): array
     return ['Demande acceptée', $prenom . ' a accepté ta demande.'];
 }
 
+/**
+ * Une invitation à une sortie (soirée, événement Culture, partie de sport).
+ *
+ * @return array{0:string, 1:string}
+ */
+function pushTexteInvitation(string $prenom, string $titreSortie): array
+{
+    $titreSortie = trim($titreSortie);
+    return ['Invitation', $prenom . ' t’invite' . ($titreSortie !== '' ? ' : ' . $titreSortie : ' à une sortie') . '.'];
+}
+
 /** @return array{0:string, 1:string} */
 function pushTexteBdeValide(): array
 {

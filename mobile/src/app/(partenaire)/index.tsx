@@ -30,7 +30,7 @@ import { espace, fixe, fs, halo, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 /** Une couleur par école dans « Qui vient ce soir ? ». */
-const COULEURS_ECOLE = ['#1D55F0', '#7B4DF2', '#22B573', '#FF8A3D', '#F0508A', '#14B8A6'];
+const COULEURS_ECOLE = ['#1D55F0', '#7B4DF2', '#FFB020', '#FF8A3D', '#F0508A', '#0EA5E9'];
 
 /** Une ligne de personne : avatar, nom, école · promo, et l'heure à droite. */
 function LignePersonneSalle({ prenom, nom, ecole, promo, photo, heure, dernier }: {
@@ -42,7 +42,7 @@ function LignePersonneSalle({ prenom, nom, ecole, promo, photo, heure, dernier }
       <Avatar photo={photo} prenom={prenom} taille={40} fond={teinteAvatar(prenom + nom)} />
       <View style={{ flex: 1 }}>
         <T taille={fs[4]} poids={600}>{prenom} {nom}</T>
-        <T taille={fs[4]} couleur={c.gris}>{ecole ?? '—'} · {promo ?? '—'}</T>
+        <T taille={fs[4]} couleur={c.gris}>{ecole ?? '—'}, {promo ?? '—'}</T>
       </View>
       {heure ? <T taille={fs[4]} poids={600} couleur={c.gris}>{heure}</T> : null}
     </View>
@@ -96,7 +96,7 @@ export default function TableauDeBordPartenaire() {
           <EnTeteApp />
         </Apparition>
         <Apparition index={1}>
-          <Mono style={{ marginBottom: 8 }}>{etablissement.nom} · {etablissement.ville}</Mono>
+          <Mono style={{ marginBottom: 8 }}>{etablissement.nom}, {etablissement.ville}</Mono>
           <TitreEcran avant={`${stats.total} étudiant${stats.total > 1 ? 's' : ''},`} surligne="en route." style={{ marginBottom: 16 }} />
         </Apparition>
       </EnTete>
@@ -122,7 +122,7 @@ export default function TableauDeBordPartenaire() {
               <View style={[{ backgroundColor: bleu.accent, borderRadius: rayon.carte, padding: 14, gap: 14, marginBottom: 16 }, halo(bleu.accent)]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: bleu.surAccent2 }}>Prochaine soirée</Text>
-                  <Pastille libelle={dateFr(evenement.date_heure, 'D j M · H\\hi')} fond={fixe.blanc} encre={fixe.basalte} />
+                  <Pastille libelle={dateFr(evenement.date_heure, 'D j M à H\\hi')} fond={fixe.blanc} encre={fixe.basalte} />
                 </View>
                 <Text style={{ fontFamily: sans(700), fontSize: taille.titreCarte, lineHeight: taille.titreCarte * 1.15, letterSpacing: -0.03 * taille.titreCarte, color: fixe.blanc }}>{evenement.titre}</Text>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -181,7 +181,7 @@ export default function TableauDeBordPartenaire() {
               <Apparition index={5}>
                 <CarteRefonte style={{ gap: 4 }}>
                   {/* Le compte exact : la liste, elle, s'arrête aux 200 dernières entrées. */}
-                  <TitreSection style={{ marginBottom: 4 }}>Check-in · {Math.max(stats.checkin, stats.checkins.length)}</TitreSection>
+                  <TitreSection style={{ marginBottom: 4 }}>Check-in ({Math.max(stats.checkin, stats.checkins.length)})</TitreSection>
                   {tranche(stats.checkins, plafondCheckins).visibles.map((p, i, visibles) => (
                     <LignePersonneSalle key={p.id} prenom={p.prenom} nom={p.nom} ecole={p.ecole} promo={p.promo} photo={p.photo_url}
                       heure={p.checkin_le ? p.checkin_le.slice(11, 16).replace(':', 'h') : null} dernier={i === visibles.length - 1} />

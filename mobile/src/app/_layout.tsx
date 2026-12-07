@@ -31,6 +31,7 @@ import { FournisseurTheme, useTheme } from '../useTheme';
 import { useMouvementReduit } from '../composants/Animations';
 import { FournisseurToast } from '../composants/Toast';
 import { IntroSplash } from '../composants/IntroSplash';
+import { FeuilleInscritsGlobale } from '../composants/Inscrits';
 import { Ecran, Erreur } from '../composants/Ecran';
 import { MiseAJourRequise } from '../composants/MiseAJourRequise';
 import { PropositionNotifications } from '../composants/ReglagesNotifications';
@@ -160,6 +161,8 @@ function Navigation() {
           <Stack.Screen name="supprimer-compte" />
         </Stack.Protected>
       </Stack>
+      {/* La liste des inscrits d'un événement, ouverte depuis n'importe quelle carte. */}
+      {etudiant && !nouveau ? <FeuilleInscritsGlobale /> : null}
       {introVisible ? <IntroSplash onTermine={finIntro} /> : null}
       {/* Une fois connecté, et une seule fois par téléphone : la proposition
           d'activer les notifications (voir notifications.ts). */}

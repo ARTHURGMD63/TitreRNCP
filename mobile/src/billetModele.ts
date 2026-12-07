@@ -186,9 +186,9 @@ export function htmlBillet({ pass, titulaire, qrSvg, genereLe, polices }: Option
   const nomComplet = `${titulaire.prenom} ${titulaire.nom}`.trim();
   const dateLongue = dateEnLettres(pass.date_heure);
   const heure = dateFr(pass.date_heure, 'H\\hi');
-  const quand = [dateLongue, heure].filter(Boolean).join(' · ');
-  const finLongue = pass.date_fin ? [dateEnLettres(pass.date_fin), dateFr(pass.date_fin, 'H\\hi')].filter(Boolean).join(' · ') : '';
-  const lieu = [pass.etablissement, pass.lieu].map((s) => s?.trim()).filter(Boolean).join(' · ');
+  const quand = [dateLongue, heure].filter(Boolean).join(', ');
+  const finLongue = pass.date_fin ? [dateEnLettres(pass.date_fin), dateFr(pass.date_fin, 'H\\hi')].filter(Boolean).join(', ') : '';
+  const lieu = [pass.etablissement, pass.lieu].map((s) => s?.trim()).filter(Boolean).join(', ');
   const age = Math.max(18, Math.floor(Number(pass.age_minimum) || 18));
   const numero = numeroAffiche(pass);
   const conditions = conditionsBillet(age)
@@ -198,7 +198,7 @@ export function htmlBillet({ pass, titulaire, qrSvg, genereLe, polices }: Option
   return `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=595">
-<title>${echapper(`Billet Outsee · ${pass.titre}`)}</title>
+<title>${echapper(`Billet Outsee : ${pass.titre}`)}</title>
 <style>
 ${policesCss(polices)}
 @page{size:A4;margin:0}
@@ -244,13 +244,13 @@ body{font-family:'Onest',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-se
   <div class="carte">
     <div class="gauche">
       <div>
-        <div class="surtitre">${echapper(infos.surtitre)} · billet électronique</div>
+        <div class="surtitre">${echapper(infos.surtitre)}, billet électronique</div>
         <div class="titulaire">${echapper(nomComplet)}</div>
       </div>
       <div>
         <div class="evenement">${echapper(pass.etablissement)} — ${echapper(pass.titre)}</div>
         ${quand ? `<div class="quand">${echapper(quand)}</div>` : ''}
-        <div class="age">${age} ans et plus · pièce d'identité exigée</div>
+        <div class="age">${age} ans et plus, pièce d'identité exigée</div>
       </div>
     </div>
     <div class="qr">
@@ -269,7 +269,7 @@ body{font-family:'Onest',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-se
       ${ligne('Adresse', pass.adresse)}
       ${ligne('Tarif', tarifBillet(pass))}
       ${ligne('Titulaire', nomComplet)}
-      ${ligne('École', [titulaire.ecole, titulaire.promo].map((v) => v?.trim()).filter(Boolean).join(' · '))}
+      ${ligne('École', [titulaire.ecole, titulaire.promo].map((v) => v?.trim()).filter(Boolean).join(', '))}
       ${ligne('E-mail', titulaire.email)}
     </div>
   </div>
@@ -280,7 +280,7 @@ body{font-family:'Onest',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-se
   </div>
 
   <div class="pied">
-    <span>Outsee · billet généré le ${echapper(`${dateFr(genereLe, 'j')} ${dateFr(genereLe, 'F').toLocaleLowerCase('fr-FR')} ${dateFr(genereLe, 'Y')} à ${dateFr(genereLe, 'H\\hi')}`)}</span>
+    <span>Outsee, billet généré le ${echapper(`${dateFr(genereLe, 'j')} ${dateFr(genereLe, 'F').toLocaleLowerCase('fr-FR')} ${dateFr(genereLe, 'Y')} à ${dateFr(genereLe, 'H\\hi')}`)}</span>
     <span>Présente ce QR code à l'entrée, depuis ce billet ou l'application</span>
   </div>
 </div></body></html>`;
