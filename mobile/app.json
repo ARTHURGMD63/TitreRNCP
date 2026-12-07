@@ -54,15 +54,15 @@
         "expo-image-picker",
         {
           "photosPermission": "Outsee a besoin d'accéder à tes photos pour choisir une image.",
-          "cameraPermission": "Outsee utilise la caméra pour scanner les pass à l'entrée de ta soirée et pour prendre des photos de ton établissement ou de ton profil.",
+          "cameraPermission": "Outsee utilise la caméra pour prendre ta photo de profil et, côté établissement, pour scanner les pass à l'entrée et photographier le lieu.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Outsee utilise la caméra pour scanner les pass à l'entrée de ta soirée et pour prendre des photos de ton établissement ou de ton profil.",
-          "microphonePermission": "Outsee n'enregistre jamais de son : le micro n'est pas utilisé.",
+          "cameraPermission": "Outsee utilise la caméra pour prendre ta photo de profil et, côté établissement, pour scanner les pass à l'entrée et photographier le lieu.",
+          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],

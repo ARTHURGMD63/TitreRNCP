@@ -177,7 +177,7 @@ export async function synchroniserAppareil(jetonSession: string): Promise<void> 
     if ((await etatPermission()) !== 'accordee') return;
     const projectId = idProjet();
     if (!projectId) {
-      console.warn('Notifications : aucun identifiant de projet Expo (extra.eas.projectId).');
+      if (__DEV__) console.warn('Notifications : aucun identifiant de projet Expo (extra.eas.projectId).');
       return;
     }
 
