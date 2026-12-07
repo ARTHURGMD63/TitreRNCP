@@ -28,7 +28,6 @@ import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } f
 
 import { FournisseurSession, useSession } from '../session';
 import { FournisseurTheme, useTheme } from '../useTheme';
-import { useMouvementReduit } from '../composants/Animations';
 import { FournisseurToast } from '../composants/Toast';
 import { IntroSplash } from '../composants/IntroSplash';
 import { FeuilleInscritsGlobale } from '../composants/Inscrits';
@@ -78,7 +77,6 @@ SplashScreen.setOptions({ fade: true, duration: 300 });
 function Navigation() {
   const { profil, nouveau, erreurLancement, reessayerLancement } = useSession();
   const { c, sombre } = useTheme();
-  const reduit = useMouvementReduit();
   // Une fois la session tranchée, l'écran natif cède la place à cette
   // arrivée animée (voir IntroSplash) plutôt que de sauter cash sur l'écran
   // réel — déjà monté dessous, prêt à apparaître sous le fondu. Rejouée à
@@ -116,8 +114,6 @@ function Navigation() {
   const etudiant   = profil?.type === 'etudiant';
   const partenaire = profil?.type === 'partenaire';
   const admin      = profil?.type === 'admin';
-  // « Réduire les animations » : les écrans poussés s'affichent sans glisser.
-  const glisse = reduit ? 'none' : 'slide_from_right';
 
   return (
     <>
@@ -140,9 +136,9 @@ function Navigation() {
           <Stack.Screen name="culture/[id]" />
           <Stack.Screen name="etudiant/[id]" />
           <Stack.Screen name="avis/[id]" />
-          <Stack.Screen name="profil/modifier" options={{ animation: glisse }} />
-          <Stack.Screen name="bloques" options={{ animation: glisse }} />
-          <Stack.Screen name="historique" options={{ animation: glisse }} />
+          <Stack.Screen name="profil/modifier" />
+          <Stack.Screen name="bloques" />
+          <Stack.Screen name="historique" />
         </Stack.Protected>
 
         <Stack.Protected guard={partenaire}>
@@ -157,7 +153,7 @@ function Navigation() {
         <Stack.Screen name="legal/[page]" />
 
         <Stack.Protected guard={(etudiant && !nouveau) || partenaire}>
-          <Stack.Screen name="compte" options={{ animation: glisse }} />
+          <Stack.Screen name="compte" />
           <Stack.Screen name="supprimer-compte" />
         </Stack.Protected>
       </Stack>
