@@ -1,9 +1,8 @@
 # ============================================================
 #  Construction de l'application mobile pour les tests.
 #
-#  À lancer à la main : onglet Actions → « Application mobile » →
-#  Run workflow. Deux fichiers sortent, à télécharger en bas de la page
-#  du run (« Artifacts ») :
+#  Lancé par une étiquette mobile-vN. Deux fichiers sortent, joints à la
+#  release du même nom (onglet Releases du dépôt) :
 #
 #    outsee-android   Outsee.apk — s'installe directement sur un Android
 #                     (autoriser les « sources inconnues »).
@@ -11,8 +10,13 @@
 #                     l'identifiant Apple de la personne qui l'installe.
 #
 #  Aucun compte Expo ni Apple Developer n'est nécessaire : tout est
-#  construit ici, sur les machines de GitHub (gratuites pour un dépôt
-#  public, Mac compris).
+#  construit ici, sur les machines de GitHub.
+#
+#  Pourquoi une release et pas les « Artifacts » du run : le dépôt est
+#  privé, et le quota de stockage des artefacts (500 Mo en offre gratuite)
+#  était plein ; mobile-v58 a échoué à l'envoi le 7 décembre 2026. Les
+#  fichiers d'une release ne comptent pas dans ce quota. Lancé à la main
+#  (Run workflow, sans étiquette), le build reste un artefact gardé 3 jours.
 #
 #  À régler UNE fois : Settings → Secrets and variables → Actions →
 #  onglet « Variables » → New repository variable :
@@ -46,6 +50,8 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: mobile
@@ -94,13 +100,27 @@ jobs:
 
       - run: cp android/app/build/outputs/apk/release/app-release.apk Outsee.apk
 
+      # Les deux jobs tournent en parallèle : le premier crée la release,
+      # l'autre trouve qu'elle existe déjà et y joint simplement son fichier.
+      - name: Joindre Outsee.apk à la release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease             --title "$GITHUB_REF_NAME" --notes "Build de test : Outsee.apk (Android), Outsee.ipa (iOS, non signé)."             || gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null
+          gh release upload "$GITHUB_REF_NAME" Outsee.apk --repo "$GITHUB_REPOSITORY" --clobber
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
           name: outsee-android
           path: mobile/Outsee.apk
+          retention-days: 3
 
   ios:
     runs-on: macos-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: mobile
@@ -165,7 +185,19 @@ jobs:
           cp -R build/Outsee.xcarchive/Products/Applications/*.app Payload/
           zip -qr Outsee.ipa Payload
 
+      # Les deux jobs tournent en parallèle : le premier crée la release,
+      # l'autre trouve qu'elle existe déjà et y joint simplement son fichier.
+      - name: Joindre Outsee.ipa à la release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease             --title "$GITHUB_REF_NAME" --notes "Build de test : Outsee.apk (Android), Outsee.ipa (iOS, non signé)."             || gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null
+          gh release upload "$GITHUB_REF_NAME" Outsee.ipa --repo "$GITHUB_REPOSITORY" --clobber
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
           name: outsee-ios
           path: mobile/Outsee.ipa
+          retention-days: 3
