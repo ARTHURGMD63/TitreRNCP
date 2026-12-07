@@ -142,7 +142,9 @@ function FormulaireEvenementPartenaire() {
       prix: nombreSaisi(prixNormal), reduction: nombreSaisi(reduction),
     };
     const invalide = champNumeriqueInvalide(nombres);
-    if (invalide) { setErreurEnregistrement(invalide); return; }
+    // Le bandeau d'erreur est en haut, le bouton tout en bas : l'erreur est
+    // aussi dite par un toast, sinon un refus passait inaperçu.
+    if (invalide) { setErreurEnregistrement(invalide); toast(invalide, 'error'); return; }
     setEnregistrement(true);
     setErreurEnregistrement(null);
     const collaborateurId = collaborateur?.id ?? null;
@@ -173,7 +175,9 @@ function FormulaireEvenementPartenaire() {
       toast(rep.message ?? 'Enregistré.', 'success');
       router.replace('/evenements');
     } catch (e) {
-      setErreurEnregistrement(e instanceof ErreurApi ? e.message : 'Erreur réseau');
+      const message = e instanceof ErreurApi ? e.message : 'Erreur réseau';
+      setErreurEnregistrement(message);
+      toast(message, 'error');
     } finally {
       setEnregistrement(false);
     }
@@ -233,7 +237,7 @@ function FormulaireEvenementPartenaire() {
                 Tu as publié {donnees.usage.evenements.publies} événements sur les {donnees.usage.evenements.quota} compris dans ta formule ce mois-ci.
               </T>
               <T taille={fs[4]} couleur={c.alerte}>
-                Cette action se gère depuis ton espace établissement.
+                Tu pourras en publier de nouveaux le mois prochain. Une question ? contact@outsee.fr.
               </T>
             </View>
           ) : (
@@ -306,7 +310,7 @@ function FormulaireEvenementPartenaire() {
         <TitreSection style={{ marginBottom: 14 }}>Options avancées</TitreSection>
         {flashImpossible && !isFlash ? (
           <T taille={fs[4]} couleur={c.gris} style={{ marginBottom: 16 }}>
-            Offre flash : non comprise dans ta formule (Fondateur et Premium en incluent une par mois).
+            Offre flash : non comprise dans ta formule.
           </T>
         ) : (
           <Case coche={isFlash} onChange={setIsFlash} style={{ marginBottom: isFlash ? 12 : 20 }}>
@@ -336,7 +340,7 @@ function FormulaireEvenementPartenaire() {
               remplissage={bleu.accent}
             />
             <T taille={fs[4]} couleur={bleu.texteDoux}>
-              Elle est payée jusque-là : elle ne se change ni ne se retire.
+              Elle reste active jusque-là : elle ne se change ni ne se retire.
             </T>
           </View>
         ) : peutOffrir ? (

@@ -20,7 +20,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { api, ErreurApi, type ReponseAbonnementPartenaire } from '../../api';
 import { Apparition } from '../../composants/Animations';
-import { CarreIcone, EnTeteApp, useRubrique } from '../../composants/Design';
+import { EnTeteApp, useRubrique } from '../../composants/Design';
 import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
 import { Encart } from '../../composants/Elements';
 import { T, TitreEcran } from '../../composants/Texte';
@@ -36,6 +36,7 @@ export default function AbonnementPartenaire() {
 
   const [donnees, setDonnees] = useState<ReponseAbonnementPartenaire | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [rafraichit, setRafraichit] = useState(false);
 
   const charger = useCallback(async () => {
     try {
@@ -43,6 +44,8 @@ export default function AbonnementPartenaire() {
       setDonnees(await api.partenaireAbonnement(jeton));
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : 'Chargement impossible.');
+    } finally {
+      setRafraichit(false);
     }
   }, [jeton]);
 
@@ -59,7 +62,7 @@ export default function AbonnementPartenaire() {
   const { client } = donnees;
 
   return (
-    <Ecran>
+    <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(); }}>
       <EnTete style={{ paddingBottom: 4 }}>
         <Apparition index={0}>
           <EnTeteApp />
@@ -89,7 +92,7 @@ export default function AbonnementPartenaire() {
           </View>
         ) : donnees.validation.valide ? (
           <Encart genre="info">
-            Ta formule se gère depuis ton espace établissement. Dès qu&apos;elle est active, cet écran s&apos;ouvre tout seul.
+            Ta formule n&apos;est pas encore active : tu ne peux pas encore publier d&apos;événement. Une question sur ta formule ? Écris-nous à contact@outsee.fr. Tire l&apos;écran vers le bas pour l&apos;actualiser.
           </Encart>
         ) : null}
 
@@ -98,7 +101,6 @@ export default function AbonnementPartenaire() {
         ) : null}
 
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: bleu.doux, borderRadius: rayon.carte, padding: espace.carte, marginTop: 4, marginBottom: espace.entreCartes }}>
-          <CarreIcone icone="check" fond={bleu.accent} encre={fixe.blanc} taille={36} />
           <View style={{ flex: 1 }}>
             <T taille={fs[4]} poids={700} couleur={bleu.texteDoux} style={{ marginBottom: 6 }}>Dans toutes les formules</T>
             <T taille={fs[4]} couleur={bleu.texteDoux}>
@@ -110,7 +112,7 @@ export default function AbonnementPartenaire() {
         </View>
 
         <T taille={fs[4]} couleur={c.gris} style={{ marginBottom: 18 }}>
-          Cette action se gère depuis ton espace établissement.
+          Pour changer de formule, écris-nous à contact@outsee.fr depuis l&apos;adresse de ton compte.
         </T>
       </Contenu>
     </Ecran>
