@@ -38,13 +38,18 @@ function textesLegaux(): array
         'ape'     => '6201Z (programmation informatique)',
         'adresse' => '23 rue Riquet, 63000 Clermont-Ferrand, France',
         'contact' => 'contact@outsee.fr',
+        'telephone' => '07 85 56 87 24',
+        // Franchise en base de TVA (choix du 7 décembre 2026).
+        'tva'     => 'TVA non applicable, article 293 B du CGI',
         // Cofondateur d'Outsee : cité dans les mentions, sans être l'éditeur légal.
         'cofondateur' => 'Étienne Florentino',
     ];
     $identite = "**Outsee** est un service édité par **{$editeur['nom']}**, {$editeur['forme']}.\n"
         . "SIREN : {$editeur['siren']}. SIRET : {$editeur['siret']}. Code APE : {$editeur['ape']}.\n"
         . "Adresse : {$editeur['adresse']}.\n"
-        . "Contact : {$editeur['contact']}";
+        . "Contact : {$editeur['contact']}, {$editeur['telephone']}.
+"
+        . "{$editeur['tva']}.";
 
     $signature = "Outsee — {$editeur['nom']}, {$editeur['forme']}.";
 
@@ -116,7 +121,7 @@ function textesLegaux(): array
                     $p("Les présentes CGU peuvent évoluer. Les utilisateurs sont informés de toute modification importante sur la plateforme avant son entrée en vigueur."),
                 ]],
                 ['titre' => 'Article 8 — Litiges', 'blocs' => [
-                    $p("Les présentes CGU sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité (contact : {$editeur['contact']}). L'utilisateur consommateur peut recourir gratuitement à un médiateur de la consommation. À défaut, les tribunaux compétents sont ceux désignés par la loi."),
+                    $p("Les présentes CGU sont soumises au droit français. En cas de litige, une solution amiable est recherchée en priorité (contact : {$editeur['contact']}). À défaut, les tribunaux compétents sont ceux désignés par la loi."),
                 ]],
             ],
             'pied' => $signature,
@@ -130,7 +135,7 @@ function textesLegaux(): array
                     $p("Les présentes CGV régissent la vente, par {$editeur['nom']} ({$editeur['forme']}, SIREN {$editeur['siren']}), des services payants d'Outsee aux établissements professionnels et associations (bars, clubs, BDE, organisateurs) : abonnements, événements au-delà du quota mensuel et mises en avant. Elles sont acceptées lors de la souscription sur le site. Ces services ne sont pas vendus dans l'application mobile."),
                 ]],
                 ['titre' => 'Article 2 — Prix', 'blocs' => [
-                    $p("Les prix sont ceux affichés sur le site au moment de la commande. Ils sont exprimés hors taxes. La TVA est appliquée au taux en vigueur, sauf franchise en base de TVA de l'éditeur, auquel cas la facture porte la mention « TVA non applicable, article 293 B du CGI »."),
+                    $p("Les prix sont ceux affichés sur le site au moment de la commande. L'éditeur relève de la franchise en base de TVA : les prix sont nets, sans TVA, et les factures portent la mention « {$editeur['tva']} »."),
                 ]],
                 ['titre' => 'Article 3 — Abonnement', 'blocs' => [
                     $liste(
@@ -155,6 +160,7 @@ function textesLegaux(): array
                 ['titre' => 'Article 8 — Contenus publiés', 'blocs' => [
                     $p("L'établissement est seul responsable des événements, tarifs, réductions et visuels qu'il publie, et garantit en détenir les droits. L'éditeur peut retirer un contenu manifestement illicite ou contraire aux CGU."),
                     $p("Il fixe l'âge minimum de chaque événement (18 ans au moins) et contrôle lui-même l'entrée, pièce d'identité à l'appui ; le scan d'Outsee l'y aide en affichant le nom, le prénom et la date de naissance du titulaire, et en refusant un billet dont le titulaire n'a pas l'âge requis. L'établissement répond seul de ses décisions d'accès et du respect de la réglementation applicable à son activité, notamment l'interdiction de vente d'alcool aux mineurs."),
+                    $p("Les contenus qui évoquent des boissons alcoolisées respectent le Code de la santé publique (loi Évin, article L3323-4) : ils s'en tiennent à une information objective (nom, degré, prix, mode de consommation). Sont interdites les offres et formules qui incitent à une consommation excessive : open bar, alcool gratuit ou à volonté, prix réduit selon la quantité bue, concours de boisson. L'application rappelle, sur les événements des bars et des boîtes, que l'abus d'alcool est dangereux pour la santé. L'éditeur retire tout contenu contraire à cet article."),
                 ]],
                 ['titre' => 'Article 9 — Données personnelles', 'blocs' => [
                     $p("L'établissement accède aux données des étudiants inscrits à ses événements pour la seule gestion de ces événements (accueil, contrôle à l'entrée). Il s'interdit toute autre utilisation, notamment commerciale, et toute cession à des tiers. Voir la politique de confidentialité."),
