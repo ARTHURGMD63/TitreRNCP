@@ -19,6 +19,7 @@ require_once __DIR__ . '/../includes/age_minimum.php';
 require_once __DIR__ . '/../includes/comptes.php';
 require_once __DIR__ . '/../includes/sports.php';
 require_once __DIR__ . '/../includes/social.php';
+require_once __DIR__ . '/../includes/push.php';
 header('Content-Type: application/json');
 
 // Ecriture : POST obligatoire, jeton CSRF et origine verifies.
@@ -182,6 +183,12 @@ if ($action === 'send') {
         // invitation qu'on accepte dans la minute et une qu'on decouvre le
         // lendemain, quand la soiree est passee.
         fluxToucher($pdo, canalUtilisateur($vers));
+
+        // Et une notification sur le téléphone (catégorie « Abonnements et
+        // invitations », que la personne peut couper). Une par sortie et
+        // par jour : une invitation renvoyée ne sonne pas deux fois.
+        [$titrePush, $corpsPush] = pushTexteInvitation(pushPrenomDe($pdo, $moi), (string) ($infos['titre'] ?? ''));
+        pushNotifier($pdo, $vers, 'social', "invitation:$moi:$vers:$type:$cible:" . date('Ymd'), $titrePush, $corpsPush, ['url' => '/notifications']);
 
         echo json_encode(['success' => true, 'message' => 'Invitation envoyée !']);
     } catch (PDOException $e) {

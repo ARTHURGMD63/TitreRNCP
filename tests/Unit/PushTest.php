@@ -64,6 +64,7 @@ final class PushTest extends TestCase
             pushTexteBdeValide(), pushTexteBdeRefuse(),
             pushTexteLieu('Le Bec', 'Soirée'), pushTexteRappel('Soirée', '22h00', 'Le Bec'),
             pushTexteNouvelEvenement('Le Bec', 'Soirée'),
+            pushTexteInvitation('Léa', 'Soirée'), pushTexteInvitation('Léa', ''),
         ] as [$titre, $corps]) {
             $this->assertNotSame('', $titre);
             $this->assertNotSame('', $corps);
