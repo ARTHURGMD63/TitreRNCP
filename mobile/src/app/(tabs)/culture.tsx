@@ -5,6 +5,10 @@
  * soirées des établissements. Même lecture que le hub — chips de catégorie,
  * cartes (la première en violet), « Voir plus » — et la même invitation
  * d'un ami. Un onglet à part entière, accent violet depuis la refonte.
+ *
+ * Retour du 4 décembre 2026 : la loupe, comme dans Explorer et Réseau
+ * (titre, lieu, organisateur), et des chips de catégorie sans carré de
+ * couleur.
  */
 
 import React, { useCallback, useRef, useState } from 'react';
@@ -18,15 +22,15 @@ import { EnTeteApp, rangeeChips, useRubrique } from '../../composants/Design';
 import { CarteCulture } from '../../composants/CarteCulture';
 import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
 import { Pilule } from '../../composants/Elements';
+import { BarreRecherche } from '../../composants/BarreRecherche';
 import { RangeeDefilante } from '../../composants/RangeeDefilante';
 import { Icone } from '../../composants/Icone';
-import { COULEUR_CULTURE_REPLI, ICONES_CULTURE } from '../../catalogue';
 import { FeuilleInvitation } from '../../composants/Social';
 import { Display, T, TitreEcran } from '../../composants/Texte';
 import { useChargementAuRetour } from '../../fraicheur';
 import { ajouterSansDoublon } from '../../listes';
 import { useJeton } from '../../session';
-import { couleursCategorie, espace, fs, lh, rayon } from '../../theme';
+import { espace, fs, lh, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 export default function EspaceCulture() {
@@ -35,6 +39,10 @@ export default function EspaceCulture() {
   const jeton = useJeton();
 
   const [categorie, setCategorie] = useState('');
+  const [rechercheOuverte, setRechercheOuverte] = useState(false);
+  const [saisie, setSaisie] = useState('');
+  const [q, setQ] = useState('');
+  const [cherche, setCherche] = useState(false);
   // Pages affichées : la suite arrive seule (?tranche=1), un rechargement
   // redemande tout d'un coup.
   const page = useRef(1);
@@ -53,7 +61,7 @@ export default function EspaceCulture() {
     const numero = ++derniere.current;
     try {
       setErreur(null);
-      const r = await api.culture(jeton, { categorie, pe: page.current });
+      const r = await api.culture(jeton, { categorie, q: q || undefined, pe: page.current });
       if (numero !== derniere.current) return;
       setCategories(r.filtres.categories);
       // La pagination est cumulative : la réponse remplace la liste.
@@ -66,9 +74,10 @@ export default function EspaceCulture() {
       if (numero === derniere.current) {
         setRafraichit(false);
         setChargeSuite(false);
+        setCherche(false);
       }
     }
-  }, [jeton, categorie]);
+  }, [jeton, categorie, q]);
 
   const chargerSuite = useCallback(async () => {
     if (chargeSuite) return;
@@ -76,7 +85,7 @@ export default function EspaceCulture() {
     const numero = ++derniere.current;
     const suivante = page.current + 1;
     try {
-      const r = await api.culture(jeton, { categorie, pe: suivante, tranche: 1 });
+      const r = await api.culture(jeton, { categorie, q: q || undefined, pe: suivante, tranche: 1 });
       if (numero !== derniere.current) return;
       page.current = suivante;
       setEvenements((liste) => ajouterSansDoublon(liste ?? [], r.evenements));
@@ -86,7 +95,7 @@ export default function EspaceCulture() {
     } finally {
       if (numero === derniere.current) setChargeSuite(false);
     }
-  }, [jeton, categorie, chargeSuite]);
+  }, [jeton, categorie, q, chargeSuite]);
 
   // Au retour sur l'onglet : rechargé après une écriture (une désinscription
   // faite depuis l'onglet Pass ou la fiche) ou passé une minute.
@@ -99,6 +108,18 @@ export default function EspaceCulture() {
   }, [inviter]);
 
   const choisir = (code: string) => { setCategorie(code); page.current = 1; setEvenements(null); };
+  // La liste reste à l'écran pendant la recherche : seule la loupe tourne.
+  const chercher = (terme: string) => {
+    if (terme === q) return;
+    setCherche(true);
+    setQ(terme);
+    page.current = 1;
+  };
+  // Fermer la recherche la retire : la liste ne reste pas filtrée en cachette.
+  const basculerRecherche = () => {
+    if (rechercheOuverte) { setSaisie(''); chercher(''); }
+    setRechercheOuverte(!rechercheOuverte);
+  };
 
   const entete = (
     <>
@@ -106,7 +127,12 @@ export default function EspaceCulture() {
         {/* Un onglet à part entière, comme Personnes ou Sport : la marque en
             tête, pas de retour vers Explorer. */}
         <Apparition index={0}>
-          <EnTeteApp rubrique="culture" onNotifications={() => router.navigate('/notifications')} />
+          <EnTeteApp
+            rubrique="culture"
+            onRecherche={basculerRecherche}
+            rechercheOuverte={rechercheOuverte}
+            onNotifications={() => router.navigate('/notifications')}
+          />
         </Apparition>
         <Apparition index={1}>
           <TitreEcran avant="La culture" surligne="en ville." rubrique="culture" style={{ marginBottom: 12 }} />
@@ -114,14 +140,25 @@ export default function EspaceCulture() {
             Expos, concerts, patrimoine : ce que la ville met en avant. Inscris-toi et embarque tes potes.
           </T>
         </Apparition>
+        {rechercheOuverte ? (
+          <View style={{ marginBottom: 16 }}>
+            <BarreRecherche
+              valeur={saisie}
+              onChange={setSaisie}
+              onChercher={chercher}
+              chargement={cherche}
+              placeholder="Une expo, un concert, un lieu..."
+              accessibilityLabel="Chercher un événement culturel"
+            />
+          </View>
+        ) : null}
       </EnTete>
 
       <Apparition index={2}>
         <RangeeDefilante style={{ marginBottom: 20 }} contentContainerStyle={rangeeChips}>
           <Pilule libelle="Tout" actif={categorie === ''} onPress={() => choisir('')} />
           {categories.map((k) => (
-            <Pilule key={k.code} libelle={k.libelle} actif={categorie === k.code} onPress={() => choisir(k.code)}
-              icone={ICONES_CULTURE[k.code] ?? 'musee'} carre={couleursCategorie[k.code] ?? COULEUR_CULTURE_REPLI} />
+            <Pilule key={k.code} libelle={k.libelle} actif={categorie === k.code} onPress={() => choisir(k.code)} />
           ))}
         </RangeeDefilante>
       </Apparition>
@@ -133,10 +170,12 @@ export default function EspaceCulture() {
       <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, ...espace.vide, alignItems: 'center', marginBottom: espace.entreCartes }}>
         <View style={{ marginBottom: 14 }}><Icone nom="musee" taille={24} couleur={c.gris} /></View>
         <Display taille={fs[5]} interligne={lh.tight} style={{ marginBottom: 6, textAlign: 'center' }}>
-          {categorie ? 'Rien dans cette catégorie' : 'Rien de prévu pour le moment'}
+          {q ? 'Aucun résultat' : categorie ? 'Rien dans cette catégorie' : 'Rien de prévu pour le moment'}
         </Display>
         <T taille={fs[3]} poids={500} couleur={c.grisFonce} interligne={lh.snug} style={{ textAlign: 'center', maxWidth: 290 }}>
-          {categorie
+          {q
+            ? `Rien pour « ${q} ». Essaie un autre mot.`
+            : categorie
             ? 'Aucun événement de ce type à venir. Essaie une autre catégorie.'
             : "La ville n'a pas encore annoncé ses prochains rendez-vous. Reviens d'ici quelques jours."}
         </T>
