@@ -17,6 +17,7 @@ require_once __DIR__ . '/../../includes/evenements_temps.php';
 require_once __DIR__ . '/../../includes/evenements_suppression.php';
 require_once __DIR__ . '/../../includes/collaborations.php';
 require_once __DIR__ . '/../../includes/comptes.php';
+require_once __DIR__ . '/../../includes/inscrits.php';
 
 apiExigerMethode('GET');
 
@@ -74,6 +75,9 @@ $stmt = $pdo->prepare("
 $stmt->execute([$uid, $id]);
 $amis = $stmt->fetchAll();
 
+// Les visages sous la barre des inscrits (includes/inscrits.php).
+$apercu = inscritsApercu($pdo, $uid, [$id])[$id] ?? ['personnes' => [], 'visibles' => 0];
+
 $stmt = $pdo->prepare('SELECT date_naissance FROM users WHERE id = ?');
 $stmt->execute([$uid]);
 $maNaissance = ($n = $stmt->fetchColumn()) ? (string) $n : null;
@@ -124,6 +128,9 @@ apiReponse([
             'nb_avis' => (int) ($note['nb'] ?? 0),
             'latitude'  => $e['etab_latitude'] !== null ? (float) $e['etab_latitude'] : null,
             'longitude' => $e['etab_longitude'] !== null ? (float) $e['etab_longitude'] : null,
+            // La photo ronde de l'en-tête de la fiche : la première photo du
+            // lieu, en miniature (null sans photo).
+            'couverture' => $photos ? apiUrlAbsolue(venuePhotoMiniUrl((string) $photos[0]['fichier'])) : null,
         ],
 
         // Les établissements qui co-organisent (v39), une fois l'invitation acceptée.
@@ -135,6 +142,15 @@ apiReponse([
             'restantes'   => remplissage($quota, $inscrits)['restantes'],
             'complet'     => remplissage($quota, $inscrits)['complet'],
             'pourcentage' => $quota > 0 ? (int) round($inscrits / $quota * 100) : null,
+        ],
+
+        'inscrits_apercu' => [
+            'personnes' => array_map(static fn (array $p): array => [
+                'id'        => $p['id'],
+                'prenom'    => $p['prenom'],
+                'photo_url' => apiPhotoUrl($p['photo']),
+            ], $apercu['personnes']),
+            'visibles' => $apercu['visibles'],
         ],
 
         'reduction'    => $e['reduction'] !== null ? (int) $e['reduction'] : null,

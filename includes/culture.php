@@ -69,7 +69,7 @@ function cultureLienSur(string $lien): bool
  * qu'on prendrait pour « rien de prévu ».
  *
  * @param array<string,mixed> $get
- * @return array{categorie:string, page:int, tranche:bool}
+ * @return array{categorie:string, q:string, page:int, tranche:bool}
  */
 function cultureCriteres(array $get): array
 {
@@ -77,6 +77,9 @@ function cultureCriteres(array $get): array
 
     return [
         'categorie' => isset(CULTURE_CATEGORIES[$categorie]) ? $categorie : '',
+        // La loupe de l'onglet Culture (retour du 4 décembre 2026) : titre,
+        // lieu, organisateur. 100 caractères au plus.
+        'q'         => mb_substr(trim(is_string($get['q'] ?? null) ? $get['q'] : ''), 0, 100),
         'page'      => numeroPage($get['pe'] ?? 1, 100),
         // « tranche=1 » : la page seule, que l'application colle à la suite
         // (voir hubCriteres()). Sans lui, la liste cumulée des anciennes
@@ -244,6 +247,13 @@ function cultureEvenements(PDO $pdo, int $uid, array $criteres): array
         $params[] = $criteres['categorie'];
     }
 
+    $q = (string) ($criteres['q'] ?? '');
+    if ($q !== '') {
+        $where .= ' AND (c.titre LIKE ? OR c.lieu LIKE ? OR c.organisateur LIKE ?)';
+        $terme  = '%' . addcslashes($q, '%_') . '%';
+        array_push($params, $terme, $terme, $terme);
+    }
+
     $tranche  = (bool) ($criteres['tranche'] ?? false);
     $limite   = $tranche ? CULTURE_PAR_PAGE : CULTURE_PAR_PAGE * $criteres['page'];
     $decalage = $tranche ? CULTURE_PAR_PAGE * ($criteres['page'] - 1) : 0;
@@ -284,9 +294,11 @@ function cultureEvenement(PDO $pdo, int $uid, int $id): ?array
  *
  * @param array<string,mixed> $c
  * @param array{prenoms:list<string>,nb:int}|null $amis
+ * @param array{personnes: list<array{id:int, prenom:string, photo:?string}>, visibles:int}|null $apercu
+ *        les premiers inscrits visibles (includes/inscrits.php)
  * @return array<string,mixed>
  */
-function cultureFormater(array $c, ?array $amis = null): array
+function cultureFormater(array $c, ?array $amis = null, ?array $apercu = null): array
 {
     $quota    = (int) $c['quota'];
     $inscrits = (int) ($c['nb_inscrits'] ?? 0);
@@ -320,6 +332,14 @@ function cultureFormater(array $c, ?array $amis = null): array
         'amis'         => [
             'prenoms' => array_values($amis['prenoms'] ?? []),
             'nb'      => (int) ($amis['nb'] ?? 0),
+        ],
+        'inscrits_apercu' => [
+            'personnes' => array_map(static fn (array $p): array => [
+                'id'        => $p['id'],
+                'prenom'    => $p['prenom'],
+                'photo_url' => $p['photo'] !== null && is_file(avatarDir() . '/' . $p['photo']) ? avatarUrlAbsolue($p['photo']) : null,
+            ], $apercu['personnes'] ?? []),
+            'visibles' => (int) ($apercu['visibles'] ?? 0),
         ],
     ];
 }

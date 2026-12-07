@@ -8,6 +8,8 @@
 
 require_once __DIR__ . '/_socle.php';
 require_once __DIR__ . '/../../includes/culture.php';
+require_once __DIR__ . '/../../includes/inscrits.php';
+require_once __DIR__ . '/../../includes/uploads.php';
 
 apiExigerMethode('GET');
 
@@ -38,7 +40,7 @@ $amis = $stmt->fetchAll();
 $fiche = cultureFormater($c, [
     'prenoms' => array_map(static fn (array $a): string => (string) $a['prenom'], $amis),
     'nb'      => count($amis),
-]);
+], inscritsApercu($pdo, $uid, [$id], 'culture')[$id] ?? null);
 $fiche['termine']      = (bool) $c['termine'];
 $fiche['amis_detail']  = array_map(static fn (array $a): array => apiPersonne($a), $amis);
 
