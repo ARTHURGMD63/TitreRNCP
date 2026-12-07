@@ -28,18 +28,21 @@ function textesLegaux(): array
     $p     = static fn (string $texte): array => ['type' => 'p', 'texte' => $texte];
     $liste = static fn (string ...$items): array => ['type' => 'liste', 'items' => array_values($items)];
 
-    // L'éditeur : entreprise individuelle d'Arthur Gramond. Le SIREN et
-    // l'adresse de l'établissement se renseignent ici dès l'immatriculation
-    // (une seule source, reprise par tous les documents).
+    // L'éditeur : entreprise individuelle d'Arthur Gramond, profession
+    // libérale (une seule source, reprise par tous les documents).
     $editeur = [
         'nom'     => 'Arthur Gramond',
-        'forme'   => 'Entreprise individuelle (EI)',
-        'siren'   => 'en cours d’immatriculation',
-        'adresse' => 'Clermont-Ferrand (63), adresse de l’établissement communiquée à l’immatriculation',
+        'forme'   => 'entrepreneur individuel, profession libérale',
+        'siren'   => '133 236 638',
+        'siret'   => '133 236 638 00010',
+        'ape'     => '6201Z (programmation informatique)',
+        'adresse' => '23 rue Riquet, 63000 Clermont-Ferrand, France',
         'contact' => 'contact@outsee.fr',
+        // Cofondateur d'Outsee : cité dans les mentions, sans être l'éditeur légal.
+        'cofondateur' => 'Étienne Florentino',
     ];
     $identite = "**Outsee** est un service édité par **{$editeur['nom']}**, {$editeur['forme']}.\n"
-        . "SIREN : {$editeur['siren']}.\n"
+        . "SIREN : {$editeur['siren']}. SIRET : {$editeur['siret']}. Code APE : {$editeur['ape']}.\n"
         . "Adresse : {$editeur['adresse']}.\n"
         . "Contact : {$editeur['contact']}";
 
@@ -48,10 +51,13 @@ function textesLegaux(): array
     return [
         'mentions-legales' => [
             'titre'    => 'Mentions légales',
-            'maj'      => '2026-11-18',
+            'maj'      => '2026-12-07',
             'sections' => [
                 ['titre' => 'Éditeur', 'blocs' => [
                     $p($identite),
+                ]],
+                ['titre' => 'Fondateurs', 'blocs' => [
+                    $p("Outsee a été fondée par {$editeur['nom']} et {$editeur['cofondateur']}. Le service est édité par {$editeur['nom']}, {$editeur['forme']}, dont l'identité figure ci-dessus."),
                 ]],
                 ['titre' => 'Directeur de la publication', 'blocs' => [
                     $p("{$editeur['nom']}, exploitant de l'entreprise individuelle."),
@@ -77,7 +83,7 @@ function textesLegaux(): array
 
         'cgu' => [
             'titre'    => "Conditions Générales d'Utilisation",
-            'maj'      => '2026-11-19',
+            'maj'      => '2026-12-07',
             'sections' => [
                 ['titre' => 'Article 1 — Objet', 'blocs' => [
                     $p("Les présentes CGU régissent l'usage de la plateforme Outsee, éditée par {$editeur['nom']} ({$editeur['forme']}), qui permet aux étudiants de découvrir des événements, de bénéficier de réductions et de se regrouper pour des activités sportives ou sociales. Les services payants proposés aux établissements relèvent des Conditions Générales de Vente."),
@@ -118,7 +124,7 @@ function textesLegaux(): array
 
         'cgv' => [
             'titre'    => 'Conditions Générales de Vente',
-            'maj'      => '2026-11-19',
+            'maj'      => '2026-12-07',
             'sections' => [
                 ['titre' => 'Article 1 — Objet et champ', 'blocs' => [
                     $p("Les présentes CGV régissent la vente, par {$editeur['nom']} ({$editeur['forme']}, SIREN {$editeur['siren']}), des services payants d'Outsee aux établissements professionnels et associations (bars, clubs, BDE, organisateurs) : abonnements, événements au-delà du quota mensuel et mises en avant. Elles sont acceptées lors de la souscription sur le site. Ces services ne sont pas vendus dans l'application mobile."),
@@ -163,7 +169,7 @@ function textesLegaux(): array
 
         'confidentialite' => [
             'titre'    => 'Politique de confidentialité',
-            'maj'      => '2026-11-19',
+            'maj'      => '2026-12-07',
             'sections' => [
                 ['blocs' => [
                     $p("Cette politique explique quelles données Outsee collecte, pourquoi, avec qui elles sont partagées et combien de temps elles sont gardées, conformément au Règlement Général sur la Protection des Données (RGPD)."),
