@@ -11,21 +11,20 @@ import { useFocusEffect } from 'expo-router';
 
 import { actions, api, ErreurApi, type EvenementAdmin, type ReponseEvenementsAdmin } from '../../api';
 import { Bouton } from '../../composants/Bouton';
-import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
+import { Chargement, Contenu, EnTete, Ecran, EcranListe, Erreur } from '../../composants/Ecran';
 import { Badge, Jauge } from '../../composants/Elements';
 import { Selecteur } from '../../composants/Formulaire';
 import { T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
 import { dateFr, majuscules } from '../../format';
-import { libelleVoirPlus, PAS_LISTE, plafondSuivant, tranche } from '../../reglesPro';
 import { useJeton } from '../../session';
 import { fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 const LIBELLES_TYPE: Record<string, string> = { bar: 'Bar', boite: 'Boîte', resto: 'Resto', afterwork: 'Afterwork' };
 
-function CarteEvenementAdmin({ e, onSupprime }: { e: EvenementAdmin; onSupprime: (id: number) => void }) {
+const CarteEvenementAdmin = React.memo(function CarteEvenementAdmin({ e, onSupprime }: { e: EvenementAdmin; onSupprime: (id: number) => void }) {
   const { c } = useTheme();
   const jeton = useJeton();
   const toast = useToast();
@@ -94,7 +93,7 @@ function CarteEvenementAdmin({ e, onSupprime }: { e: EvenementAdmin; onSupprime:
       )}
     </View>
   );
-}
+});
 
 export default function EvenementsAdmin() {
   const { c } = useTheme();
@@ -105,8 +104,6 @@ export default function EvenementsAdmin() {
   const [donnees, setDonnees] = useState<ReponseEvenementsAdmin | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
-  // Jusqu'à 200 soirées : 50 rendues d'un coup, puis « Voir plus ».
-  const [plafond, setPlafond] = useState(PAS_LISTE);
 
   const charger = useCallback(async () => {
     try {
@@ -121,6 +118,12 @@ export default function EvenementsAdmin() {
 
   useFocusEffect(useCallback(() => { void charger(); }, [charger]));
 
+  // Jusqu'à 200 soirées : seules les cartes proches de l'écran sont rendues.
+  const retirer = useCallback((id: number) => {
+    setDonnees((d) => d && { ...d, evenements: d.evenements.filter((x) => x.id !== id) });
+  }, []);
+  const rendu = useCallback((e: EvenementAdmin) => <CarteEvenementAdmin e={e} onSupprime={retirer} />, [retirer]);
+
   if (!donnees) {
     return (
       <Ecran>
@@ -130,39 +133,37 @@ export default function EvenementsAdmin() {
   }
 
   return (
-    <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(); }}>
-      <EnTete>
-        <TitreEcran lignes={['Soirées.']} />
-        <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 6 }}>
-          {donnees.evenements.length} affichée{donnees.evenements.length > 1 ? 's' : ''} · {donnees.repere.taux_presence_global !== null ? `${donnees.repere.taux_presence_global.toFixed(1)}% de présence globale` : 'taux global —'}
-        </T>
-      </EnTete>
-      <Contenu style={{ paddingTop: 0 }}>
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
-          <Selecteur
-            style={{ flex: 1 }} marge={0} etiquette="Période" valeur={periode} onChange={(v) => { setPeriode(v as typeof periode); setPlafond(PAS_LISTE); }}
-            options={[{ valeur: 'tous', libelle: 'Toutes' }, { valeur: 'avenir', libelle: 'À venir' }, { valeur: 'passes', libelle: 'Passées' }]}
-          />
-          <Selecteur
-            style={{ flex: 1 }} marge={0} etiquette="Type" valeur={type} onChange={(v) => { setType(v); setPlafond(PAS_LISTE); }}
-            options={[{ valeur: '', libelle: 'Tous' }, ...Object.entries(LIBELLES_TYPE).map(([valeur, libelle]) => ({ valeur, libelle }))]}
-          />
-        </View>
-
-        {donnees.evenements.length === 0 ? (
-          <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', marginTop: 24 }}>Aucune soirée ne correspond.</T>
-        ) : (
-          <>
-            {tranche(donnees.evenements, plafond).visibles.map((e) => (
-              <CarteEvenementAdmin key={e.id} e={e} onSupprime={(id) => setDonnees((d) => d && { ...d, evenements: d.evenements.filter((x) => x.id !== id) })} />
-            ))}
-            {donnees.evenements.length > plafond ? (
-              <Bouton libelle={libelleVoirPlus(donnees.evenements.length - plafond)} variante="contour" plein
-                onPress={() => setPlafond((p) => plafondSuivant(p, donnees.evenements.length))} />
-            ) : null}
-          </>
-        )}
-      </Contenu>
-    </Ecran>
+    <EcranListe
+      donnees={donnees.evenements}
+      rendu={rendu}
+      cle={(e) => String(e.id)}
+      gouttiere
+      rafraichit={rafraichit}
+      onRafraichir={() => { setRafraichit(true); void charger(); }}
+      entete={
+        <>
+          <EnTete>
+            <TitreEcran lignes={['Soirées.']} />
+            <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 6 }}>
+              {donnees.evenements.length} affichée{donnees.evenements.length > 1 ? 's' : ''} · {donnees.repere.taux_presence_global !== null ? `${donnees.repere.taux_presence_global.toFixed(1)}% de présence globale` : 'taux global —'}
+            </T>
+          </EnTete>
+          <Contenu style={{ paddingTop: 0, paddingBottom: 0 }}>
+            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
+              <Selecteur
+                style={{ flex: 1 }} marge={0} etiquette="Période" valeur={periode} onChange={(v) => { setPeriode(v as typeof periode) }}
+                options={[{ valeur: 'tous', libelle: 'Toutes' }, { valeur: 'avenir', libelle: 'À venir' }, { valeur: 'passes', libelle: 'Passées' }]}
+              />
+              <Selecteur
+                style={{ flex: 1 }} marge={0} etiquette="Type" valeur={type} onChange={(v) => { setType(v) }}
+                options={[{ valeur: '', libelle: 'Tous' }, ...Object.entries(LIBELLES_TYPE).map(([valeur, libelle]) => ({ valeur, libelle }))]}
+              />
+            </View>
+          </Contenu>
+        </>
+      }
+      vide={<T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', marginTop: 24 }}>Aucune soirée ne correspond.</T>}
+      pied={<View style={{ height: 24 }} />}
+    />
   );
 }

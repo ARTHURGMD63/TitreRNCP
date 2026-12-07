@@ -11,7 +11,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { actions, api, ErreurApi, type EtudiantAdmin, type ReponseEtudiantsAdmin } from '../../api';
 import { Bouton } from '../../composants/Bouton';
-import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
+import { Chargement, Contenu, EnTete, Ecran, EcranListe, Erreur } from '../../composants/Ecran';
 import { Avatar, Segments } from '../../composants/Elements';
 import { Champ, Selecteur } from '../../composants/Formulaire';
 import { Icone } from '../../composants/Icone';
@@ -23,7 +23,7 @@ import { useJeton } from '../../session';
 import { fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 
-function LigneEtudiant({ e, onSupprime }: { e: EtudiantAdmin; onSupprime: (id: number) => void }) {
+const LigneEtudiant = React.memo(function LigneEtudiant({ e, onSupprime }: { e: EtudiantAdmin; onSupprime: (id: number) => void }) {
   const { c } = useTheme();
   const jeton = useJeton();
   const toast = useToast();
@@ -60,7 +60,7 @@ function LigneEtudiant({ e, onSupprime }: { e: EtudiantAdmin; onSupprime: (id: n
       </Pressable>
     </View>
   );
-}
+});
 
 export default function EtudiantsAdmin() {
   const { c } = useTheme();
@@ -110,6 +110,22 @@ export default function EtudiantsAdmin() {
   // relancée, recharge directement.
   const filtrer = () => (q !== qApplique ? setQApplique(q) : void charger(1));
 
+  const retirer = useCallback((id: number) => {
+    setDonnees((d) => d && { ...d, etudiants: d.etudiants.filter((x) => x.id !== id) });
+  }, []);
+  const nb = donnees?.etudiants.length ?? 0;
+  // Le cadre blanc qui entourait toute la liste est posé ligne par ligne :
+  // seules les lignes proches de l'écran sont rendues.
+  const rendu = useCallback((e: EtudiantAdmin, i: number) => (
+    <View style={{
+      backgroundColor: c.blanc, borderColor: c.grisClair, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: 16,
+      ...(i === 0 ? { borderTopWidth: 1, borderTopLeftRadius: rayon.base, borderTopRightRadius: rayon.base } : null),
+      ...(i === nb - 1 ? { borderBottomWidth: 1, borderBottomLeftRadius: rayon.base, borderBottomRightRadius: rayon.base } : null),
+    }}>
+      <LigneEtudiant e={e} onSupprime={retirer} />
+    </View>
+  ), [c, nb, retirer]);
+
   if (!donnees) {
     return (
       <Ecran>
@@ -119,44 +135,46 @@ export default function EtudiantsAdmin() {
   }
 
   return (
-    <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(1); }}>
-      <EnTete>
-        <TitreEcran lignes={['Étudiants.']} />
-        <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 6 }}>
-          {donnees.pagination.total} résultat{donnees.pagination.total > 1 ? 's' : ''} sur {donnees.repere.total}
-        </T>
-      </EnTete>
-      <Contenu style={{ paddingTop: 0 }}>
-        <Champ value={q} onChangeText={setQ} onSubmitEditing={filtrer} placeholder="Nom, e-mail, centre d'intérêt…" returnKeyType="search" marge={10} />
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
-          <Selecteur
-            style={{ flex: 1 }} marge={0} etiquette="École" valeur={ecole} onChange={(v) => { setEcole(v); }}
-            options={[{ valeur: '', libelle: 'Toutes' }, ...donnees.filtres.ecoles_disponibles.map((e) => ({ valeur: e, libelle: e }))]}
-          />
-        </View>
-        <Segments
-          options={[{ code: '', libelle: 'Tous' }, { code: 'actifs', libelle: 'Actifs' }, { code: 'dormants', libelle: 'Dormants' }]}
-          valeur={etat}
-          onChange={setEtat}
-          style={{ marginBottom: 10 }}
-        />
-        <Bouton libelle="Filtrer" variante="contour" onPress={filtrer} style={{ marginBottom: 20, alignSelf: 'flex-start' }} />
-
-        {donnees.etudiants.length === 0 ? (
-          <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', marginTop: 24 }}>Aucun étudiant ne correspond.</T>
-        ) : (
-          <View style={{ backgroundColor: c.blanc, borderWidth: 1, borderColor: c.grisClair, borderRadius: rayon.base, paddingHorizontal: 16 }}>
-            {donnees.etudiants.map((e) => (
-              <LigneEtudiant key={e.id} e={e} onSupprime={(id) => setDonnees((d) => d && { ...d, etudiants: d.etudiants.filter((x) => x.id !== id) })} />
-            ))}
-          </View>
-        )}
-
-        {page < donnees.pagination.pages ? (
+    <EcranListe
+      donnees={donnees.etudiants}
+      rendu={rendu}
+      cle={(e) => String(e.id)}
+      gouttiere
+      rafraichit={rafraichit}
+      onRafraichir={() => { setRafraichit(true); void charger(1); }}
+      entete={
+        <>
+          <EnTete>
+            <TitreEcran lignes={['Étudiants.']} />
+            <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 6 }}>
+              {donnees.pagination.total} résultat{donnees.pagination.total > 1 ? 's' : ''} sur {donnees.repere.total}
+            </T>
+          </EnTete>
+          <Contenu style={{ paddingTop: 0, paddingBottom: 0 }}>
+            <Champ value={q} onChangeText={setQ} onSubmitEditing={filtrer} placeholder="Nom, e-mail, centre d'intérêt…" returnKeyType="search" marge={10} />
+            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+              <Selecteur
+                style={{ flex: 1 }} marge={0} etiquette="École" valeur={ecole} onChange={(v) => { setEcole(v); }}
+                options={[{ valeur: '', libelle: 'Toutes' }, ...donnees.filtres.ecoles_disponibles.map((e) => ({ valeur: e, libelle: e }))]}
+              />
+            </View>
+            <Segments
+              options={[{ code: '', libelle: 'Tous' }, { code: 'actifs', libelle: 'Actifs' }, { code: 'dormants', libelle: 'Dormants' }]}
+              valeur={etat}
+              onChange={setEtat}
+              style={{ marginBottom: 10 }}
+            />
+            <Bouton libelle="Filtrer" variante="contour" onPress={filtrer} style={{ marginBottom: 20, alignSelf: 'flex-start' }} />
+          </Contenu>
+        </>
+      }
+      vide={<T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', marginTop: 24 }}>Aucun étudiant ne correspond.</T>}
+      pied={page < donnees.pagination.pages ? (
+        <Contenu style={{ paddingTop: 16 }}>
           <Bouton libelle="Voir plus" variante="contour" plein chargement={suite}
-            onPress={() => { setSuite(true); void charger(page + 1); }} style={{ marginTop: 16 }} />
-        ) : null}
-      </Contenu>
-    </Ecran>
+            onPress={() => { setSuite(true); void charger(page + 1); }} />
+        </Contenu>
+      ) : <View style={{ height: 24 }} />}
+    />
   );
 }

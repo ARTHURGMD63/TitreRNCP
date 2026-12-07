@@ -148,8 +148,16 @@ foreach ($purges as $libelle => [$table, $condition]) {
         } elseif ($table === 'api_tokens') {
             printf("  %-10s : %d ligne(s) supprimée(s)\n", $libelle, apiPurgerJetons($pdo));
         } else {
-            $stmt = $pdo->query("DELETE FROM $table WHERE $condition");
-            printf("  %-10s : %d ligne(s) supprimée(s)\n", $libelle, $stmt->rowCount());
+            // Par lots de 5 000 : un seul DELETE de plusieurs centaines de
+            // milliers de lignes verrouille la table et gonfle le journal
+            // de transactions pendant que l'application écrit dedans.
+            $total = 0;
+            do {
+                $stmt = $pdo->query("DELETE FROM $table WHERE $condition LIMIT 5000");
+                $lot = $stmt->rowCount();
+                $total += $lot;
+            } while ($lot === 5000);
+            printf("  %-10s : %d ligne(s) supprimée(s)\n", $libelle, $total);
         }
     } catch (Throwable $e) {
         printf("  %-10s : non purgé (%s)\n", $libelle, $e->getMessage());

@@ -7,10 +7,11 @@
  */
 
 import React, { useCallback, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 
+import { Photo } from '../../composants/Photo';
 import { api, ErreurApi, type PhotoEtablissement, type ReponsePhotosPartenaire } from '../../api';
 import { Bouton } from '../../composants/Bouton';
 import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
@@ -142,7 +143,7 @@ export default function PhotosPartenaire() {
             {photos.map((p, i) => (
               <View key={p.id} style={{ width: '48%' }}>
                 <View style={{ borderRadius: rayon.tuile, overflow: 'hidden', aspectRatio: 1, backgroundColor: c.surface2 }}>
-                  {p.url ? <Image source={{ uri: p.url }} style={{ width: '100%', height: '100%' }} /> : null}
+                  {p.url ? <Photo uri={p.url} style={{ width: '100%', height: '100%' }} /> : null}
                   {i === 0 ? (
                     <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: c.rouge, borderRadius: rayon.mini, paddingHorizontal: 9, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Icone nom="etoile" taille={12} couleur={fixe.blanc} />

@@ -5,9 +5,10 @@
  */
 
 import React from 'react';
-import { Image, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 
+import { Photo } from './Photo';
 import { encreSur, fixe, fs, lsEm, mono, police, rayon, sans, toucheMin } from '../theme';
 import { useTheme } from '../useTheme';
 import { PressableAnime } from './Animations';
@@ -121,7 +122,7 @@ export function Avatar({ photo, prenom, taille = 48, fond, anneau }: {
     ...(anneau ? { borderWidth: anneau.epaisseur, borderColor: anneau.couleur } : null),
   };
   if (photo) {
-    return <Image source={{ uri: photo }} accessibilityLabel={`Photo de ${prenom}`} style={cadre} />;
+    return <Photo uri={photo} accessibilityLabel={`Photo de ${prenom}`} style={cadre} />;
   }
   const corps = Math.max(11, Math.round(taille * 0.4));
   return (

@@ -3,6 +3,8 @@
  * GET /api/v1/personnes.php — l'annuaire étudiant (Explore › Personnes).
  *
  * Paramètres : q, ecole, interest (« __moi__ » pour « Comme moi »), p.
+ * tranche=1 : la page p seule (l'application l'ajoute à la suite) ; sans
+ * lui, la liste cumulée des pages 1 à p, pour les anciennes versions.
  *
  * hubAnnuaire() est la fonction qui remplit l'onglet Personnes du site :
  * suggestions, liste classée par affinité, écoles et intérêts des filtres.
@@ -47,6 +49,6 @@ apiReponse([
     'pagination'  => [
         'page'       => $criteres['page_profils'],
         'a_suivre'   => (bool) $annuaire['reste'],
-        'cumulative' => true,
+        'cumulative' => !$criteres['tranche_profils'],
     ],
 ]);

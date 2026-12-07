@@ -59,7 +59,7 @@ const HUB_EVENEMENTS_PAR_PAGE = 24;
  * @param array<string,mixed> $get typiquement $_GET
  * @return array{vue:string, type:string, musique:string, q:string,
  *               ecole:string, interet:string, comme_moi:bool,
- *               page_profils:int, page_evenements:int}
+ *               page_profils:int, page_evenements:int, tranche_evenements:bool, tranche_profils:bool}
  */
 function hubCriteres(array $get): array
 {
@@ -92,6 +92,13 @@ function hubCriteres(array $get): array
         // processus PHP et la base pour une seule requête.
         'page_profils'    => min(20, max(1, (int) ($get['p'] ?? 1))),
         'page_evenements' => min(20, max(1, (int) ($get['pe'] ?? 1))),
+        // « tranche=1 » : la page demandée seule, et non toutes celles qui
+        // la précèdent. L'application la colle à la suite de ce qu'elle a
+        // déjà ; sans le paramètre, l'ancien comportement (liste cumulée)
+        // reste servi aux versions installées qui l'attendent.
+        'tranche_evenements' => ($get['tranche'] ?? '') === '1',
+        // Même chose pour l'annuaire (?p=N&tranche=1).
+        'tranche_profils'    => ($get['tranche'] ?? '') === '1',
     ];
 }
 
@@ -144,11 +151,14 @@ function hubAmisParEvenement(PDO $pdo, int $uid): array
         SELECT i.evenement_id, u.id, u.prenom, u.photo
           FROM follows_users fu
           JOIN inscriptions i ON i.user_id = fu.followed_id AND i.statut IN ('inscrit', 'checkin')
+          JOIN evenements e ON e.id = i.evenement_id AND e.fin_effective >= ?
           JOIN users u ON u.id = fu.followed_id
          WHERE fu.follower_id = ? AND fu.statut = 'accepted'
          ORDER BY i.evenement_id, i.created_at
     ");
-    $stmt->execute([$uid]);
+    // Seules les soirées pas encore terminées : le fil n'affiche rien d'autre,
+    // et sans ce filtre la requête relisait tout l'historique des amis.
+    $stmt->execute([date('Y-m-d H:i:s'), $uid]);
 
     $par = [];
     foreach ($stmt->fetchAll() as $ligne) {
@@ -221,6 +231,7 @@ function hubAnnuaireEnCache(PDO $pdo, array $utilisateur, array $criteres): arra
     $cle = 'annuaire_' . $uid . '_' . hubAnnuaireVersion($uid) . '_' . md5(json_encode([
         $utilisateur['ecole'] ?? '',
         $criteres['ecole'], $criteres['interet'], $criteres['comme_moi'], $criteres['page_profils'],
+        $criteres['tranche_profils'] ?? false,
     ], JSON_THROW_ON_ERROR));
 
     return cacheRemember($cle, HUB_ANNUAIRE_TTL, static fn(): array => hubAnnuaire($pdo, $utilisateur, $criteres));
@@ -418,9 +429,14 @@ function hubAnnuaire(PDO $pdo, array $utilisateur, array $criteres): array
         $par   = array_merge($par, $idsSuggeres);
     }
 
-    // « Voir plus » rallonge la page au lieu de la remplacer : on redemande
-    // depuis le début, vingt-quatre profils de plus à chaque fois.
-    $limite = HUB_PROFILS_PAR_PAGE * (int) $criteres['page_profils'];
+    // Deux mécaniques, comme le fil : la page seule (?tranche=1, ce que fait
+    // l'application), ou toute la liste depuis le début pour les anciennes
+    // versions, où « Voir plus » rallongeait la page.
+    $trancheP = (bool) ($criteres['tranche_profils'] ?? false);
+    $limite   = $trancheP
+        ? HUB_PROFILS_PAR_PAGE
+        : HUB_PROFILS_PAR_PAGE * (int) $criteres['page_profils'];
+    $decalageP = $trancheP ? HUB_PROFILS_PAR_PAGE * ((int) $criteres['page_profils'] - 1) : 0;
 
     /*
      * Une ligne de plus que demandé, à la place du COUNT(*).
@@ -430,7 +446,7 @@ function hubAnnuaire(PDO $pdo, array $utilisateur, array $criteres): array
      * cher que celui qui produit la liste. Savoir s'il reste au moins un
      * profil suffit, et se lit dans la même requête.
      */
-    $stmtP = $pdo->prepare("SELECT $colonnesTri $ou $classement LIMIT " . ($limite + 1));
+    $stmtP = $pdo->prepare("SELECT $colonnesTri $ou $classement LIMIT " . ($limite + 1) . ' OFFSET ' . $decalageP);
     $stmtP->execute(array_merge($parTri, $parFrom, $par));
     $idsListe = array_map('intval', $stmtP->fetchAll(PDO::FETCH_COLUMN));
 
@@ -447,16 +463,41 @@ function hubAnnuaire(PDO $pdo, array $utilisateur, array $criteres): array
     $tousIds = array_values(array_unique(array_merge($idsSuggeres, $idsListe)));
     if ($tousIds) {
         $trousD = implode(',', array_fill(0, count($tousIds), '?'));
+
+        // Les mêmes agrégations que pour le classement, mais bornées aux
+        // vingt-huit profils retenus : rejointes telles quelles, elles
+        // recomptaient les goûts et les squads de tout l'annuaire pour n'en
+        // garder que ces lignes.
+        $jointureScoreD = '';
+        $parScoreD      = [];
+        if ($myInterests) {
+            $trousI         = implode(',', array_fill(0, count($myInterests), '?'));
+            $jointureScoreD = " LEFT JOIN (
+                    SELECT ui.user_id AS sc_user, COUNT(*) AS sc_nb
+                      FROM user_interets ui
+                     WHERE ui.interet IN ($trousI) AND ui.user_id IN ($trousD)
+                     GROUP BY ui.user_id
+                ) sc ON sc.sc_user = u.id";
+            $parScoreD = array_merge($myInterests, $tousIds);
+        }
+        $jointureSquadsD = " LEFT JOIN (
+                SELECT sm2.user_id AS sq_user, COUNT(*) AS sq_nb
+                  FROM squad_membres sm1
+                  JOIN squad_membres sm2 ON sm2.squad_id = sm1.squad_id
+                 WHERE sm1.user_id = ? AND sm2.user_id IN ($trousD)
+                 GROUP BY sm2.user_id
+            ) sq ON sq.sq_user = u.id";
+
         $stmtD  = $pdo->prepare(
             "SELECT u.id, u.nom, u.prenom, u.ecole, u.promo, u.interests, u.created_at, u.photo,
                     $sqlScore AS score,
                     COALESCE(sq.sq_nb, 0) AS shared_squads,
                     (SELECT fu.statut FROM follows_users fu
                       WHERE fu.follower_id = ? AND fu.followed_id = u.id) AS follow_statut
-               FROM users u $jointureScore $jointureSquads
+               FROM users u $jointureScoreD $jointureSquadsD
               WHERE u.id IN ($trousD)"
         );
-        $stmtD->execute(array_merge([$uid], $parFrom, $tousIds));
+        $stmtD->execute(array_merge([$uid], $parScoreD, [$uid], $tousIds, $tousIds));
         foreach ($stmtD->fetchAll() as $ligne) {
             $detail[(int) $ligne['id']] = $ligne;
         }
@@ -632,14 +673,20 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
     $topSql = "($sponsoActif AND e.sponsor_formule IN ('top7','premium30')) DESC, ";
     $classementE = " ORDER BY $enCoursSql $sponsoActif DESC, $topSql e.is_flash DESC, e.date_heure ASC, e.id ASC";
 
-    // Même mécanique que l'annuaire : « voir plus » rallonge la page.
-    $limiteE = HUB_EVENEMENTS_PAR_PAGE * (int) $criteres['page_evenements'];
+    // Deux mécaniques : la page seule (tranche, décalage), ou, pour les
+    // anciennes versions de l'application, toute la liste depuis le début
+    // (« voir plus » rallongeait la page, comme dans l'annuaire).
+    $tranche  = (bool) ($criteres['tranche_evenements'] ?? false);
+    $limiteE  = $tranche
+        ? HUB_EVENEMENTS_PAR_PAGE
+        : HUB_EVENEMENTS_PAR_PAGE * (int) $criteres['page_evenements'];
+    $decalage = $tranche ? HUB_EVENEMENTS_PAR_PAGE * ((int) $criteres['page_evenements'] - 1) : 0;
 
     // LIMIT + 1 : on demande une ligne de plus que ce qu'on affiche. Sa
     // présence dit qu'il reste quelque chose après, ce qui évite le COUNT(*)
     // complet qu'il aurait fallu sinon — un balayage entier pour afficher ou
     // non un bouton.
-    $stmtIds = $pdo->prepare("SELECT e.id $ouE $classementE LIMIT " . ($limiteE + 1));
+    $stmtIds = $pdo->prepare("SELECT e.id $ouE $classementE LIMIT " . ($limiteE + 1) . ' OFFSET ' . $decalage);
     $stmtIds->execute($paramsE);
     $idsE = array_map('intval', $stmtIds->fetchAll(PDO::FETCH_COLUMN));
 

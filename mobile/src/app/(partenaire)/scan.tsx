@@ -368,32 +368,13 @@ function ScanPass() {
           // liste s'ouvre sur les 50 premiers (ordre alphabétique), puis
           // « Voir plus ». La Feuille défile déjà : pas de FlatList dedans.
           tranche(inscrits, plafondListe).visibles.map((p, i, visibles) => (
-            <View
+            <LigneInscrit
               key={p.inscription_id}
-              testID={`scan-inscrit-${p.inscription_id}`}
-              accessibilityLabel={`${p.prenom} ${p.nom}, ${p.present ? 'entré' : 'pas encore entré'}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < visibles.length - 1 ? 1 : 0, borderBottomColor: c.grisClair }}
-            >
-              <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: p.present ? c.succes : 'transparent', borderWidth: p.present ? 0 : 2, borderColor: c.line2 }}>
-                {p.present ? <Icone nom="check" taille={15} couleur={fixe.blanc} /> : null}
-              </View>
-              <Avatar photo={p.photo_url} prenom={p.prenom} taille={38} fond={teinteAvatar(p.prenom + p.id)} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir }}>{p.prenom} {p.nom}</Text>
-                <Text style={{ fontFamily: sans(400), fontSize: fs[3], color: p.present ? c.succes : c.gris }}>
-                  {p.present ? (heureEntree(p.checkin_le) ?? 'Entré·e') : `${p.ecole ?? '—'}${p.promo ? ' · ' + p.promo : ''}`}
-                </Text>
-              </View>
-              {!p.present ? (
-                <Bouton
-                  libelle="Valider"
-                  variante="contour"
-                  chargement={validationEnCours === p.inscription_id}
-                  onPress={() => void validerManuellement(p)}
-                  testID={`scan-liste-valider-${p.inscription_id}`}
-                />
-              ) : null}
-            </View>
+              p={p}
+              derniere={i === visibles.length - 1}
+              enCours={validationEnCours === p.inscription_id}
+              onValider={validerManuellement}
+            />
           ))
         )}
         {inscrits.length > plafondListe ? (
@@ -445,3 +426,42 @@ function ScanPass() {
     </View>
   );
 }
+
+/**
+ * Une ligne de la liste des inscrits. Mémoïsée : un check-in ne remplace que
+ * la ligne concernée (marquerPresent), les autres ne sont pas redessinées.
+ * `onValider` change à chaque rendu de l'écran : il est ignoré dans la
+ * comparaison, la fonction appelée reste celle de l'écran.
+ */
+const LigneInscrit = React.memo(function LigneInscrit({ p, derniere, enCours, onValider }: {
+  p: InscritScan; derniere: boolean; enCours: boolean; onValider: (p: InscritScan) => Promise<void>;
+}) {
+  const { c } = useTheme();
+  return (
+    <View
+      testID={`scan-inscrit-${p.inscription_id}`}
+      accessibilityLabel={`${p.prenom} ${p.nom}, ${p.present ? 'entré' : 'pas encore entré'}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: derniere ? 0 : 1, borderBottomColor: c.grisClair }}
+    >
+      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: p.present ? c.succes : 'transparent', borderWidth: p.present ? 0 : 2, borderColor: c.line2 }}>
+        {p.present ? <Icone nom="check" taille={15} couleur={fixe.blanc} /> : null}
+      </View>
+      <Avatar photo={p.photo_url} prenom={p.prenom} taille={38} fond={teinteAvatar(p.prenom + p.id)} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir }}>{p.prenom} {p.nom}</Text>
+        <Text style={{ fontFamily: sans(400), fontSize: fs[3], color: p.present ? c.succes : c.gris }}>
+          {p.present ? (heureEntree(p.checkin_le) ?? 'Entré·e') : `${p.ecole ?? '—'}${p.promo ? ' · ' + p.promo : ''}`}
+        </Text>
+      </View>
+      {!p.present ? (
+        <Bouton
+          libelle="Valider"
+          variante="contour"
+          chargement={enCours}
+          onPress={() => void onValider(p)}
+          testID={`scan-liste-valider-${p.inscription_id}`}
+        />
+      ) : null}
+    </View>
+  );
+}, (a, b) => a.p === b.p && a.derniere === b.derniere && a.enCours === b.enCours);

@@ -29,6 +29,8 @@ const PUSH_NUIT_FIN = 8;
 const PUSH_TENTATIVES_MAX = 5;
 /** Expo accepte au plus 100 messages par requête. */
 const PUSH_LOT_EXPO = 100;
+/** Messages traités au plus par passage du cron (une fois par minute). */
+const PUSH_LIMITE_PASSAGE = 2000;
 const PUSH_URL_EXPO = 'https://exp.host/--/api/v2/push/send';
 
 /**
@@ -282,6 +284,49 @@ function pushMettreEnFile(
 }
 
 /**
+ * Écrit plusieurs messages d'un coup, par INSERT de 500 lignes. Renvoie le
+ * nombre de messages réellement ajoutés (les clés déjà présentes sont
+ * ignorées, comme dans pushMettreEnFile()).
+ *
+ * @param list<array{uid:int, categorie:string, cle:string, titre:string, corps:string,
+ *                   donnees?:array<string,mixed>, voulu?:?DateTimeImmutable}> $messages
+ */
+function pushMettreEnFileLot(PDO $pdo, array $messages): int
+{
+    $categories = pushCategories();
+    $lignes = [];
+    foreach ($messages as $m) {
+        if (!isset($categories[$m['categorie']]) || $m['uid'] <= 0) {
+            continue;
+        }
+        $donnees = $m['donnees'] ?? [];
+        array_push(
+            $lignes,
+            $m['uid'],
+            $m['categorie'],
+            mb_substr($m['cle'], 0, 120),
+            mb_substr($m['titre'], 0, 120),
+            mb_substr($m['corps'], 0, 255),
+            $donnees ? json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
+            pushHeureEnvoi($m['voulu'] ?? null)->format('Y-m-d H:i:s'),
+        );
+    }
+
+    $ajoutes = 0;
+    foreach (array_chunk($lignes, 7 * 500) as $lot) {
+        $trous = implode(',', array_fill(0, intdiv(count($lot), 7), '(?, ?, ?, ?, ?, ?, ?)'));
+        $stmt  = $pdo->prepare(
+            "INSERT IGNORE INTO push_envois (user_id, categorie, cle, titre, corps, donnees, envoyer_apres)
+             VALUES $trous"
+        );
+        $stmt->execute($lot);
+        $ajoutes += $stmt->rowCount();
+    }
+
+    return $ajoutes;
+}
+
+/**
  * Comme pushMettreEnFile(), sans jamais lever : appelé au milieu d'une action
  * de l'utilisateur, qui doit réussir même si la file est indisponible.
  *
@@ -351,10 +396,15 @@ function pushEnvoyerExpo(array $messages): ?array
  * Un verrou nommé empêche deux passages simultanés (cron qui déborde) :
  * le second s'arrête aussitôt.
  *
+ * Préférences, compteurs du jour et appareils sont lus en une requête par
+ * lot de personnes, et les statuts écrits par paquets : à raison de trois
+ * requêtes par message, une annonce envoyée à 10 000 abonnés mettait une
+ * vingtaine de minutes à partir.
+ *
  * @param callable|null $envoyeur remplace pushEnvoyerExpo() (tests)
  * @return array{envoyes:int, ignores:int, reportes:int}
  */
-function pushTraiter(PDO $pdo, int $limite = 500, ?callable $envoyeur = null): array
+function pushTraiter(PDO $pdo, int $limite = PUSH_LIMITE_PASSAGE, ?callable $envoyeur = null): array
 {
     $bilan = ['envoyes' => 0, 'ignores' => 0, 'reportes' => 0];
     $envoyeur ??= 'pushEnvoyerExpo';
@@ -371,7 +421,7 @@ function pushTraiter(PDO $pdo, int $limite = 500, ?callable $envoyeur = null): a
                FROM push_envois
               WHERE statut = 'en_attente' AND envoyer_apres <= ?
               ORDER BY envoyer_apres, id
-              LIMIT " . max(1, min(2000, $limite))
+              LIMIT " . max(1, min(PUSH_LIMITE_PASSAGE, $limite))
         );
         $stmt->execute([$maintenant]);
         $dus = $stmt->fetchAll();
@@ -379,24 +429,47 @@ function pushTraiter(PDO $pdo, int $limite = 500, ?callable $envoyeur = null): a
             return $bilan;
         }
 
-        $defs    = pushCategories();
-        $marquer = $pdo->prepare('UPDATE push_envois SET statut = ?, envoye_le = ? WHERE id = ?');
-        $ignorer = static function (int $id) use ($marquer, &$bilan): void {
-            $marquer->execute(['ignore', null, $id]);
-            $bilan['ignores']++;
-        };
+        $defs = pushCategories();
+        $uids = array_values(array_unique(array_map(static fn (array $l): int => (int) $l['user_id'], $dus)));
 
         // Compteurs du jour (Paris), par personne et catégorie.
         $debutJour = (new DateTimeImmutable('today', new DateTimeZone('Europe/Paris')))
             ->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-        $compter = $pdo->prepare(
-            "SELECT COUNT(*) FROM push_envois
-              WHERE user_id = ? AND categorie = ? AND statut = 'envoye' AND envoye_le >= ?"
-        );
-        $appareils = $pdo->prepare('SELECT jeton FROM appareils_push WHERE user_id = ? AND actif = 1');
 
-        $prefsCache = [];
+        /** @var array<int, array<string, bool>> $prefs */
+        $prefs = [];
+        /** @var array<string, int> $envoisDuJour « uid:catégorie » => envoyés aujourd'hui */
         $envoisDuJour = [];
+        /** @var array<int, list<string>> $jetonsPar */
+        $jetonsPar = [];
+        foreach (array_chunk($uids, 1000) as $lot) {
+            $trous = implode(',', array_fill(0, count($lot), '?'));
+
+            $s = $pdo->prepare("SELECT user_id, categorie, actif FROM preferences_push WHERE user_id IN ($trous)");
+            $s->execute($lot);
+            foreach ($s->fetchAll() as $l) {
+                $prefs[(int) $l['user_id']][(string) $l['categorie']] = (bool) $l['actif'];
+            }
+
+            $s = $pdo->prepare(
+                "SELECT user_id, categorie, COUNT(*) AS nb FROM push_envois
+                  WHERE user_id IN ($trous) AND statut = 'envoye' AND envoye_le >= ?
+                  GROUP BY user_id, categorie"
+            );
+            $s->execute(array_merge($lot, [$debutJour]));
+            foreach ($s->fetchAll() as $l) {
+                $envoisDuJour[(int) $l['user_id'] . ':' . (string) $l['categorie']] = (int) $l['nb'];
+            }
+
+            $s = $pdo->prepare("SELECT user_id, jeton FROM appareils_push WHERE user_id IN ($trous) AND actif = 1");
+            $s->execute($lot);
+            foreach ($s->fetchAll() as $l) {
+                $jetonsPar[(int) $l['user_id']][] = (string) $l['jeton'];
+            }
+        }
+
+        /** @var list<int> $ignores */
+        $ignores = [];
         /** @var list<array{id:int, tentatives:int, message:array<string,mixed>, jeton:string}> $aEnvoyer */
         $aEnvoyer = [];
 
@@ -405,29 +478,22 @@ function pushTraiter(PDO $pdo, int $limite = 500, ?callable $envoyeur = null): a
             $uid = (int) $l['user_id'];
             $cat = (string) $l['categorie'];
             if (!isset($defs[$cat])) {
-                $ignorer($id);
+                $ignores[] = $id;
                 continue;
             }
-            if ($defs[$cat]['modifiable']) {
-                $prefsCache[$uid] ??= pushPreferences($pdo, $uid);
-                if (($prefsCache[$uid][$cat] ?? true) === false) {
-                    $ignorer($id);
-                    continue;
-                }
+            if ($defs[$cat]['modifiable'] && ($prefs[$uid][$cat] ?? true) === false) {
+                $ignores[] = $id;
+                continue;
             }
             $cleCompte = $uid . ':' . $cat;
-            if (!isset($envoisDuJour[$cleCompte])) {
-                $compter->execute([$uid, $cat, $debutJour]);
-                $envoisDuJour[$cleCompte] = (int) $compter->fetchColumn();
-            }
+            $envoisDuJour[$cleCompte] ??= 0;
             if ($envoisDuJour[$cleCompte] >= $defs[$cat]['plafond']) {
-                $ignorer($id);
+                $ignores[] = $id;
                 continue;
             }
-            $appareils->execute([$uid]);
-            $jetons = $appareils->fetchAll(PDO::FETCH_COLUMN);
+            $jetons = $jetonsPar[$uid] ?? [];
             if (!$jetons) {
-                $ignorer($id);
+                $ignores[] = $id;
                 continue;
             }
             $envoisDuJour[$cleCompte]++;
@@ -436,9 +502,9 @@ function pushTraiter(PDO $pdo, int $limite = 500, ?callable $envoyeur = null): a
                 $aEnvoyer[] = [
                     'id'         => $id,
                     'tentatives' => (int) $l['tentatives'],
-                    'jeton'      => (string) $jeton,
+                    'jeton'      => $jeton,
                     'message'    => [
-                        'to'        => (string) $jeton,
+                        'to'        => $jeton,
                         'title'     => (string) $l['titre'],
                         'body'      => (string) $l['corps'],
                         'data'      => (object) $donnees,
@@ -449,49 +515,73 @@ function pushTraiter(PDO $pdo, int $limite = 500, ?callable $envoyeur = null): a
             }
         }
 
-        $partis    = [];
-        $reportes  = [];
-        $desactiver = $pdo->prepare('UPDATE appareils_push SET actif = 0 WHERE jeton = ?');
+        $partis   = [];
+        $reportes = [];
+        $morts    = [];
         foreach (array_chunk($aEnvoyer, PUSH_LOT_EXPO) as $lot) {
             $tickets = $envoyeur(array_column($lot, 'message'));
             foreach ($lot as $i => $item) {
                 $ticket = $tickets[$i] ?? null;
                 if ($tickets === null || !is_array($ticket)) {
-                    $reportes[$item['id']] = $item['tentatives'];
+                    $reportes[$item['id']] = true;
                     continue;
                 }
                 if (($ticket['status'] ?? '') === 'ok') {
                     $partis[$item['id']] = true;
                 } elseif (($ticket['details']['error'] ?? '') === 'DeviceNotRegistered') {
                     // Application désinstallée : le jeton ne servira plus.
-                    $desactiver->execute([$item['jeton']]);
+                    $morts[$item['jeton']] = true;
                 }
             }
         }
 
-        $ids = array_unique(array_column($aEnvoyer, 'id'));
-        $reessayer = $pdo->prepare(
+        $envoyes    = [];
+        $aReessayer = [];
+        foreach (array_unique(array_column($aEnvoyer, 'id')) as $id) {
+            if (isset($partis[$id])) {
+                $envoyes[] = $id;
+            } elseif (isset($reportes[$id])) {
+                $aReessayer[] = $id;
+            } else {
+                // Refusé par Expo pour chaque appareil : rien à réessayer.
+                $ignores[] = $id;
+            }
+        }
+
+        pushEcrireParPaquets($pdo, "UPDATE push_envois SET statut = 'envoye', envoye_le = ? WHERE id IN (%s)", [$maintenant], $envoyes);
+        pushEcrireParPaquets($pdo, "UPDATE push_envois SET statut = 'ignore', envoye_le = NULL WHERE id IN (%s)", [], $ignores);
+        // Expo injoignable : on réessaie dans quelques minutes.
+        pushEcrireParPaquets(
+            $pdo,
             "UPDATE push_envois SET tentatives = tentatives + 1,
                     statut = IF(tentatives + 1 >= ?, 'echec', 'en_attente'),
                     envoyer_apres = ?
-              WHERE id = ?"
+              WHERE id IN (%s)",
+            [PUSH_TENTATIVES_MAX, gmdate('Y-m-d H:i:s', time() + 300)],
+            $aReessayer
         );
-        foreach ($ids as $id) {
-            if (isset($partis[$id])) {
-                $marquer->execute(['envoye', $maintenant, $id]);
-                $bilan['envoyes']++;
-            } elseif (isset($reportes[$id])) {
-                // Expo injoignable : on réessaie dans quelques minutes.
-                $reessayer->execute([PUSH_TENTATIVES_MAX, gmdate('Y-m-d H:i:s', time() + 300), $id]);
-                $bilan['reportes']++;
-            } else {
-                // Refusé par Expo pour chaque appareil : rien à réessayer.
-                $ignorer($id);
-            }
-        }
+        pushEcrireParPaquets($pdo, 'UPDATE appareils_push SET actif = 0 WHERE jeton IN (%s)', [], array_keys($morts));
+
+        $bilan['envoyes']  = count($envoyes);
+        $bilan['ignores']  = count($ignores);
+        $bilan['reportes'] = count($aReessayer);
     } finally {
         $pdo->query("SELECT RELEASE_LOCK('outsee_push')");
     }
 
     return $bilan;
+}
+
+/**
+ * Exécute une écriture « … IN (%s) » par paquets de 1 000 valeurs.
+ *
+ * @param list<mixed>      $avant   paramètres placés avant la liste
+ * @param list<int|string> $valeurs
+ */
+function pushEcrireParPaquets(PDO $pdo, string $sql, array $avant, array $valeurs): void
+{
+    foreach (array_chunk($valeurs, 1000) as $lot) {
+        $trous = implode(',', array_fill(0, count($lot), '?'));
+        $pdo->prepare(sprintf($sql, $trous))->execute(array_merge($avant, $lot));
+    }
 }

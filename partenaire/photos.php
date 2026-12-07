@@ -33,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$resultat['ok']) {
                 $erreur = (string) $resultat['error'];
             } else {
+                creerMiniature(venuePhotoDir(), (string) $resultat['filename']);
                 $legende = trim((string) ($_POST['legende'] ?? ''));
                 $stmt = $pdo->prepare('SELECT COALESCE(MAX(position), -1) + 1 FROM etablissement_photos WHERE etablissement_id = ?');
                 $stmt->execute([$etabId]);

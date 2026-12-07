@@ -9,20 +9,22 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 
 import { api, type CategorieCulture, type EvenementCulture } from '../../api';
 import { Apparition } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
 import { EnTeteApp, rangeeChips, useRubrique } from '../../composants/Design';
 import { CarteCulture } from '../../composants/CarteCulture';
-import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
+import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
 import { Pilule } from '../../composants/Elements';
 import { RangeeDefilante } from '../../composants/RangeeDefilante';
 import { Icone } from '../../composants/Icone';
 import { COULEUR_CULTURE_REPLI, ICONES_CULTURE } from '../../catalogue';
 import { FeuilleInvitation } from '../../composants/Social';
 import { Display, T, TitreEcran } from '../../composants/Texte';
+import { useChargementAuRetour } from '../../fraicheur';
+import { ajouterSansDoublon } from '../../listes';
 import { useJeton } from '../../session';
 import { couleursCategorie, espace, fs, lh, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -33,7 +35,9 @@ export default function EspaceCulture() {
   const jeton = useJeton();
 
   const [categorie, setCategorie] = useState('');
-  const [page, setPage] = useState(1);
+  // Pages affichées : la suite arrive seule (?tranche=1), un rechargement
+  // redemande tout d'un coup.
+  const page = useRef(1);
   const [evenements, setEvenements] = useState<EvenementCulture[] | null>(null);
   const [categories, setCategories] = useState<CategorieCulture[]>([]);
   const [reste, setReste] = useState(false);
@@ -49,7 +53,7 @@ export default function EspaceCulture() {
     const numero = ++derniere.current;
     try {
       setErreur(null);
-      const r = await api.culture(jeton, { categorie, pe: page });
+      const r = await api.culture(jeton, { categorie, pe: page.current });
       if (numero !== derniere.current) return;
       setCategories(r.filtres.categories);
       // La pagination est cumulative : la réponse remplace la liste.
@@ -64,20 +68,40 @@ export default function EspaceCulture() {
         setChargeSuite(false);
       }
     }
-  }, [jeton, categorie, page]);
+  }, [jeton, categorie]);
 
-  // Rechargé à chaque retour sur l'onglet : une désinscription faite depuis
-  // l'onglet Pass ou la fiche doit se voir sur la carte.
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
+  const chargerSuite = useCallback(async () => {
+    if (chargeSuite) return;
+    setChargeSuite(true);
+    const numero = ++derniere.current;
+    const suivante = page.current + 1;
+    try {
+      const r = await api.culture(jeton, { categorie, pe: suivante, tranche: 1 });
+      if (numero !== derniere.current) return;
+      page.current = suivante;
+      setEvenements((liste) => ajouterSansDoublon(liste ?? [], r.evenements));
+      setReste(r.pagination.a_suivre);
+    } catch (e) {
+      if (numero === derniere.current) setErreur(e instanceof Error ? e.message : 'Chargement impossible.');
+    } finally {
+      if (numero === derniere.current) setChargeSuite(false);
+    }
+  }, [jeton, categorie, chargeSuite]);
 
-  const choisir = (code: string) => { setCategorie(code); setPage(1); setEvenements(null); };
+  // Au retour sur l'onglet : rechargé après une écriture (une désinscription
+  // faite depuis l'onglet Pass ou la fiche) ou passé une minute.
+  useChargementAuRetour(charger);
 
-  return (
-    <Ecran
-      rafraichit={rafraichit}
-      onRafraichir={() => { setRafraichit(true); void charger(); }}
-      horsDefilement={<FeuilleInvitation cible={invitation} onClose={() => setInvitation(null)} />}
-    >
+  const inviter = useCallback((e: EvenementCulture) => setInvitation({ type: 'culture', id: e.id, nom: e.titre }), []);
+  const rendu = useCallback((e: EvenementCulture, i: number) => {
+    const carte = <CarteCulture ev={e} accent={i === 0} onInviter={inviter} />;
+    return i < 4 ? <Apparition index={3 + i}>{carte}</Apparition> : carte;
+  }, [inviter]);
+
+  const choisir = (code: string) => { setCategorie(code); page.current = 1; setEvenements(null); };
+
+  const entete = (
+    <>
       <EnTete style={{ paddingBottom: 4 }}>
         {/* Un onglet à part entière, comme Personnes ou Sport : la marque en
             tête, pas de retour vers Explorer. */}
@@ -101,37 +125,44 @@ export default function EspaceCulture() {
           ))}
         </RangeeDefilante>
       </Apparition>
+    </>
+  );
 
-      <Contenu>
-        {erreur ? <Erreur message={erreur} onReessayer={charger} /> : evenements === null ? <Chargement /> : (
-          <>
-            {evenements.length === 0 ? (
-              <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, ...espace.vide, alignItems: 'center', marginBottom: espace.entreCartes }}>
-                <View style={{ marginBottom: 14 }}><Icone nom="musee" taille={24} couleur={c.gris} /></View>
-                <Display taille={fs[5]} interligne={lh.tight} style={{ marginBottom: 6, textAlign: 'center' }}>
-                  {categorie ? 'Rien dans cette catégorie' : 'Rien de prévu pour le moment'}
-                </Display>
-                <T taille={fs[3]} poids={500} couleur={c.grisFonce} interligne={lh.snug} style={{ textAlign: 'center', maxWidth: 290 }}>
-                  {categorie
-                    ? 'Aucun événement de ce type à venir. Essaie une autre catégorie.'
-                    : "La ville n'a pas encore annoncé ses prochains rendez-vous. Reviens d'ici quelques jours."}
-                </T>
-                {categorie ? <Bouton libelle="Tout voir" accent={violet.accent} onPress={() => choisir('')} style={{ marginTop: 20, alignSelf: 'center' }} /> : null}
-              </View>
-            ) : null}
+  const vide = erreur ? <Erreur message={erreur} onReessayer={charger} /> : evenements === null ? <Chargement /> : (
+    <Contenu>
+      <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, ...espace.vide, alignItems: 'center', marginBottom: espace.entreCartes }}>
+        <View style={{ marginBottom: 14 }}><Icone nom="musee" taille={24} couleur={c.gris} /></View>
+        <Display taille={fs[5]} interligne={lh.tight} style={{ marginBottom: 6, textAlign: 'center' }}>
+          {categorie ? 'Rien dans cette catégorie' : 'Rien de prévu pour le moment'}
+        </Display>
+        <T taille={fs[3]} poids={500} couleur={c.grisFonce} interligne={lh.snug} style={{ textAlign: 'center', maxWidth: 290 }}>
+          {categorie
+            ? 'Aucun événement de ce type à venir. Essaie une autre catégorie.'
+            : "La ville n'a pas encore annoncé ses prochains rendez-vous. Reviens d'ici quelques jours."}
+        </T>
+        {categorie ? <Bouton libelle="Tout voir" accent={violet.accent} onPress={() => choisir('')} style={{ marginTop: 20, alignSelf: 'center' }} /> : null}
+      </View>
+    </Contenu>
+  );
 
-            {evenements.map((e, i) => (
-              <Apparition key={e.id} index={3 + Math.min(i, 3)}>
-                <CarteCulture ev={e} accent={i === 0} onInviter={() => setInvitation({ type: 'culture', id: e.id, nom: e.titre })} />
-              </Apparition>
-            ))}
+  const pied = !erreur && evenements?.length && reste ? (
+    <Contenu>
+      <Bouton libelle="Voir plus d'événements" variante="contour" plein chargement={chargeSuite} onPress={() => { void chargerSuite(); }} style={{ marginTop: 4 }} />
+    </Contenu>
+  ) : <View style={{ height: 24 }} />;
 
-            {reste ? (
-              <Bouton libelle="Voir plus d'événements" variante="contour" plein chargement={chargeSuite} onPress={() => { setChargeSuite(true); setPage((p) => p + 1); }} style={{ marginTop: 4 }} />
-            ) : null}
-          </>
-        )}
-      </Contenu>
-    </Ecran>
+  return (
+    <EcranListe
+      donnees={erreur ? [] : evenements ?? []}
+      rendu={rendu}
+      cle={(e) => String(e.id)}
+      gouttiere
+      entete={entete}
+      vide={vide}
+      pied={pied}
+      rafraichit={rafraichit}
+      onRafraichir={() => { setRafraichit(true); void charger(); }}
+      horsDefilement={<FeuilleInvitation cible={invitation} onClose={() => setInvitation(null)} />}
+    />
   );
 }

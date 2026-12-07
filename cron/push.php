@@ -36,6 +36,12 @@ require_once __DIR__ . '/../includes/push.php';
 $maintenant = new DateTimeImmutable('now', new DateTimeZone('Europe/Paris'));
 $ecrits     = 0;
 
+// Chaque requête écarte les personnes qui ont déjà le message en file
+// (même clé) : le script tourne chaque minute pendant trois heures, et
+// réécrire à chaque passage les mêmes milliers de lignes ignorées coûtait
+// plus cher que l'envoi lui-même. Les messages restants partent en INSERT
+// groupés (pushMettreEnFileLot).
+
 // ── 1. Notifications programmées par les lieux mis en avant ────────────────
 $stmt = $pdo->prepare(
     "SELECT sn.id AS sn_id, sn.envoyer_le, e.id AS evenement_id, e.titre,
@@ -44,27 +50,32 @@ $stmt = $pdo->prepare(
        JOIN evenements e ON e.id = sn.evenement_id
        JOIN etablissements et ON et.id = e.etablissement_id
        JOIN follows_etablissements fe ON fe.etablissement_id = et.id
+       LEFT JOIN push_envois pe
+              ON pe.user_id = fe.user_id AND pe.cle = CONCAT('sponso:', sn.id, ':', fe.user_id)
       WHERE e.is_sponsorise = 1
         AND e.date_heure >= ?
         AND sn.envoyer_le <= ?
-        AND sn.envoyer_le >= ?"
+        AND sn.envoyer_le >= ?
+        AND pe.id IS NULL"
 );
 $stmt->execute([
     $maintenant->format('Y-m-d H:i:s'),
     $maintenant->format('Y-m-d H:i:s'),
     $maintenant->modify('-3 hours')->format('Y-m-d H:i:s'),
 ]);
+$messages = [];
 foreach ($stmt->fetchAll() as $l) {
     [$titre, $corps] = pushTexteLieu((string) $l['lieu'], (string) $l['titre']);
-    $voulu = new DateTimeImmutable((string) $l['envoyer_le'], new DateTimeZone('Europe/Paris'));
-    try {
-        $ecrits += pushMettreEnFile(
-            $pdo, (int) $l['user_id'], 'lieux', 'sponso:' . $l['sn_id'] . ':' . $l['user_id'],
-            $titre, $corps, ['url' => '/evenement/' . $l['evenement_id']], $voulu
-        ) !== null ? 1 : 0;
-    } catch (Throwable $e) {
-        logErreur('Notification de lieu non écrite', $e, ['sponsor_notification' => $l['sn_id']]);
-    }
+    $messages[] = [
+        'uid' => (int) $l['user_id'], 'categorie' => 'lieux', 'cle' => 'sponso:' . $l['sn_id'] . ':' . $l['user_id'],
+        'titre' => $titre, 'corps' => $corps, 'donnees' => ['url' => '/evenement/' . $l['evenement_id']],
+        'voulu' => new DateTimeImmutable((string) $l['envoyer_le'], new DateTimeZone('Europe/Paris')),
+    ];
+}
+try {
+    $ecrits += pushMettreEnFileLot($pdo, $messages);
+} catch (Throwable $e) {
+    logErreur('Notifications de lieu non écrites', $e, ['nombre' => count($messages)]);
 }
 
 // ── 1 bis. Nouvelle soirée d'un lieu suivi ──────────────────────────────────
@@ -77,22 +88,27 @@ $stmt = $pdo->prepare(
        FROM evenements e
        JOIN etablissements et ON et.id = e.etablissement_id
        JOIN follows_etablissements fe ON fe.etablissement_id = e.etablissement_id
+       LEFT JOIN push_envois pe
+              ON pe.user_id = fe.user_id AND pe.cle = CONCAT('nouveau:', e.id, ':', fe.user_id)
       WHERE e.created_at >= NOW() - INTERVAL 3 HOUR
         AND e.created_at >= fe.created_at
         AND e.date_heure >= ?
-        AND e.annule_le IS NULL"
+        AND e.annule_le IS NULL
+        AND pe.id IS NULL"
 );
 $stmt->execute([$maintenant->format('Y-m-d H:i:s')]);
+$messages = [];
 foreach ($stmt->fetchAll() as $l) {
     [$titre, $corps] = pushTexteNouvelEvenement((string) $l['lieu'], (string) $l['titre']);
-    try {
-        $ecrits += pushMettreEnFile(
-            $pdo, (int) $l['user_id'], 'lieux', 'nouveau:' . $l['evenement_id'] . ':' . $l['user_id'],
-            $titre, $corps, ['url' => '/evenement/' . $l['evenement_id']]
-        ) !== null ? 1 : 0;
-    } catch (Throwable $e) {
-        logErreur('Notification de nouvelle soirée non écrite', $e, ['evenement' => $l['evenement_id']]);
-    }
+    $messages[] = [
+        'uid' => (int) $l['user_id'], 'categorie' => 'lieux', 'cle' => 'nouveau:' . $l['evenement_id'] . ':' . $l['user_id'],
+        'titre' => $titre, 'corps' => $corps, 'donnees' => ['url' => '/evenement/' . $l['evenement_id']],
+    ];
+}
+try {
+    $ecrits += pushMettreEnFileLot($pdo, $messages);
+} catch (Throwable $e) {
+    logErreur('Notifications de nouvelle soirée non écrites', $e, ['nombre' => count($messages)]);
 }
 
 // ── 2. Rappel de la veille, le soir ────────────────────────────────────────
@@ -103,26 +119,31 @@ if ($heure >= 18 && $heure < PUSH_NUIT_DEBUT) {
            FROM inscriptions i
            JOIN evenements e ON e.id = i.evenement_id
            JOIN etablissements et ON et.id = e.etablissement_id
-          WHERE i.statut = 'inscrit' AND e.date_heure >= ? AND e.date_heure < ?"
+           LEFT JOIN push_envois pe
+                  ON pe.user_id = i.user_id AND pe.cle = CONCAT('rappel:', i.id)
+          WHERE i.statut = 'inscrit' AND e.date_heure >= ? AND e.date_heure < ?
+            AND pe.id IS NULL"
     );
     // Bornes plutôt que DATE(...) : l'index sur date_heure sert.
     $demain = $maintenant->modify('+1 day')->setTime(0, 0);
     $stmt->execute([$demain->format('Y-m-d H:i:s'), $demain->modify('+1 day')->format('Y-m-d H:i:s')]);
+    $messages = [];
     foreach ($stmt->fetchAll() as $r) {
         [$titre, $corps] = pushTexteRappel((string) $r['titre'], date('H\hi', strtotime((string) $r['date_heure'])), (string) $r['lieu']);
-        try {
-            $ecrits += pushMettreEnFile(
-                $pdo, (int) $r['user_id'], 'rappels', 'rappel:' . $r['inscription_id'],
-                $titre, $corps, ['url' => '/evenement/' . $r['evenement_id']]
-            ) !== null ? 1 : 0;
-        } catch (Throwable $e) {
-            logErreur('Rappel push non écrit', $e, ['inscription' => $r['inscription_id']]);
-        }
+        $messages[] = [
+            'uid' => (int) $r['user_id'], 'categorie' => 'rappels', 'cle' => 'rappel:' . $r['inscription_id'],
+            'titre' => $titre, 'corps' => $corps, 'donnees' => ['url' => '/evenement/' . $r['evenement_id']],
+        ];
+    }
+    try {
+        $ecrits += pushMettreEnFileLot($pdo, $messages);
+    } catch (Throwable $e) {
+        logErreur('Rappels push non écrits', $e, ['nombre' => count($messages)]);
     }
 }
 
 // ── 3. Envoi de ce qui est dû ──────────────────────────────────────────────
-$bilan = pushTraiter($pdo, 500);
+$bilan = pushTraiter($pdo);
 
 // Le ménage de l'historique d'envoi se fait dans cron/entretien.php.
 

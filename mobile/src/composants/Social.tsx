@@ -101,7 +101,8 @@ export function BoutonSuivre({ cible, etatInitial, largeur, accent }: { cible: n
 
 // ─── .ligne-personne ────────────────────────────────────────────────────────
 
-export function LignePersonne({ p, etat, interetsCommuns = [], squadsCommuns = 0, score = 0 }: {
+// Mémoïsée : l'annuaire en affiche des centaines dans une liste virtualisée.
+export const LignePersonne = React.memo(function LignePersonne({ p, etat, interetsCommuns = AUCUN, squadsCommuns = 0, score = 0 }: {
   p: Personne;
   etat: EtatSuivi;
   interetsCommuns?: string[];
@@ -147,7 +148,9 @@ export function LignePersonne({ p, etat, interetsCommuns = [], squadsCommuns = 0
       ) : null}
     </View>
   );
-}
+});
+
+const AUCUN: string[] = [];
 
 // ─── .carte-suggestion ──────────────────────────────────────────────────────
 

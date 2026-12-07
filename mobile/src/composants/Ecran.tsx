@@ -11,8 +11,8 @@
  * ou la phrase d'erreur et « Réessayer ».
  */
 
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Keyboard, Platform, RefreshControl, ScrollView, View, type ListRenderItemInfo, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dateFr } from '../format';
@@ -116,6 +116,80 @@ export function Ecran({ children, avecBarre = true, rafraichit = false, onRafrai
         <BandeauHorsLigne style={plein ? { marginTop: top + 8 } : undefined} />
         {children}
       </ScrollView>
+      {horsDefilement}
+    </View>
+  );
+}
+
+type PropsListe<T> = Omit<Props, 'children' | 'defilementRef'> & {
+  /** Les éléments de la liste. Seuls ceux proches de l'écran sont rendus. */
+  donnees: readonly T[];
+  rendu: (element: T, index: number) => React.ReactElement | null;
+  cle: (element: T) => string;
+  /** Ce qui précède la liste (en-tête, filtres) : défile avec elle. */
+  entete?: React.ReactElement | null;
+  /** Ce qui la suit (« Voir plus », chargement de la suite). */
+  pied?: React.ReactElement | null;
+  /** Affiché à la place de la liste quand elle est vide. */
+  vide?: React.ReactElement | null;
+  /** Appelé à l'approche de la fin : charge la page suivante. */
+  finAtteinte?: () => void;
+  /** Pose la gouttière (comme Contenu) autour de chaque élément. */
+  gouttiere?: boolean;
+};
+
+/**
+ * Ecran pour une longue liste : la même coquille qu'Ecran (fond, marges,
+ * réserve sous la barre d'onglets, tirer pour rafraîchir, bandeau hors
+ * connexion), mais une FlatList au lieu d'un ScrollView.
+ *
+ * Un ScrollView rend tous ses enfants d'un coup : avec 200 cartes à photo,
+ * la mémoire grimpe et le défilement saccade sur un téléphone moyen. Ici,
+ * seuls les éléments proches de l'écran existent ; les autres sont rendus à
+ * l'approche et libérés en s'éloignant.
+ */
+export function EcranListe<T>({
+  donnees, rendu, cle, entete, pied, vide, finAtteinte, gouttiere,
+  avecBarre = true, rafraichit = false, onRafraichir, rechargerAuRetour, horsDefilement, style, plein,
+}: PropsListe<T>) {
+  const { c } = useTheme();
+  const { top, bottom } = useSafeAreaInsets();
+  const clavier = useClavierAndroid();
+  useRechargementAuRetour(onRafraichir ?? rechargerAuRetour);
+  const rendre = useCallback(({ item, index }: ListRenderItemInfo<T>) => {
+    const el = rendu(item, index);
+    return gouttiere ? <View style={{ paddingHorizontal: gutter }}>{el}</View> : el;
+  }, [rendu, gouttiere]);
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <FlatList
+        data={donnees}
+        renderItem={rendre}
+        keyExtractor={cle}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={[
+          { paddingTop: plein ? 0 : top, paddingBottom: Math.max(avecBarre ? reserveBarre(bottom) : 24 + bottom, clavier + 24), width: '100%', maxWidth: 440, alignSelf: 'center' },
+          style,
+        ]}
+        ListHeaderComponent={
+          <>
+            <BandeauHorsLigne style={plein ? { marginTop: top + 8 } : undefined} />
+            {entete}
+          </>
+        }
+        ListFooterComponent={pied ?? null}
+        ListEmptyComponent={vide ?? null}
+        onEndReached={finAtteinte}
+        onEndReachedThreshold={0.6}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={9}
+        removeClippedSubviews={Platform.OS === 'android'}
+        refreshControl={onRafraichir ? (
+          <RefreshControl refreshing={rafraichit} onRefresh={onRafraichir} tintColor={c.rouge} colors={[c.rouge]} progressBackgroundColor={c.blanc} progressViewOffset={top} />
+        ) : undefined}
+      />
       {horsDefilement}
     </View>
   );

@@ -9,8 +9,9 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 
+import { useChargementAuRetour } from '../../fraicheur';
 import { api, type LigneClassement, type ReponseClassement } from '../../api';
 import { Bouton } from '../../composants/Bouton';
 import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
@@ -50,7 +51,7 @@ export default function Classement() {
     }
   }, [jeton, portee]);
 
-  useFocusEffect(useCallback(() => { void charger(); }, [charger]));
+  useChargementAuRetour(charger);
 
   const ouvrir = (l: LigneClassement) => (l.moi ? router.navigate('/moi') : router.push({ pathname: '/etudiant/[id]', params: { id: String(l.id) } }));
 

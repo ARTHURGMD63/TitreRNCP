@@ -9,11 +9,11 @@
 
 import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 
 import { api, ErreurApi, type Pass } from '../api';
 import { Bouton } from '../composants/Bouton';
 import { Chargement, Contenu, Ecran, EnTete, Erreur } from '../composants/Ecran';
+import { useChargementAuRetour } from '../fraicheur';
 import { BoutonRetour } from '../composants/Elements';
 import { Icone } from '../composants/Icone';
 import { LigneHistorique } from '../composants/LignesPass';
@@ -47,7 +47,10 @@ export default function Historique() {
     }
   }, [jeton]);
 
-  useFocusEffect(useCallback(() => { void charger(page); }, [charger, page]));
+  // Au retour (après un avis laissé, par exemple) : rechargé seulement après
+  // une écriture ou passé une minute, pas à chaque passage.
+  const chargerPages = useCallback(() => charger(page), [charger, page]);
+  useChargementAuRetour(chargerPages);
 
   const mois = parMois(historique ?? []);
 
