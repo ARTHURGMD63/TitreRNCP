@@ -83,13 +83,13 @@ export function InvitationsCollaboration() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icone nom="personnes" taille={16} couleur={c.noir} />
             <T taille={fs[4]} couleur={c.gris} style={{ flex: 1 }} numberOfLines={1}>
-              <T taille={fs[4]} poids={700}>{inv.hote.nom}</T> · {LIBELLES_TYPE[inv.hote.type] ?? inv.hote.type}
+              <T taille={fs[4]} poids={700}>{inv.hote.nom}</T>, {LIBELLES_TYPE[inv.hote.type] ?? inv.hote.type}
             </T>
             {inv.statut === 'acceptee' ? <Pastille libelle="Acceptée" fond={c.succesClair} encre={c.succes} /> : null}
           </View>
           <T taille={17} poids={700} numberOfLines={2}>{inv.evenement.titre}</T>
           <T taille={fs[4]} couleur={c.gris}>
-            {dateFr(inv.evenement.date_heure, 'l j F · H\\hi')}{inv.evenement.lieu ? ` · ${inv.evenement.lieu}` : ''}
+            {dateFr(inv.evenement.date_heure, 'l j F à H\\hi')}{inv.evenement.lieu ? `, ${inv.evenement.lieu}` : ''}
           </T>
           {inv.statut === 'en_attente' ? (
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>

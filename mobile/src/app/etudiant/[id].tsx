@@ -45,7 +45,7 @@ function GrandBoutonSuivre({ u }: { u: Etudiant }) {
   const { c } = useTheme();
   const { etat, attente, basculer } = useSuivi(u.id, u.etat_suivi);
   const { fond, encre } = couleursSuivi(etat, c);
-  const libelle = etat === 'accepted' ? 'ABONNÉ' : etat === 'pending' ? 'DEMANDE ENVOYÉE · ANNULER' : '+ DEMANDER À SUIVRE';
+  const libelle = etat === 'accepted' ? 'ABONNÉ' : etat === 'pending' ? 'DEMANDE ENVOYÉE, ANNULER' : '+ DEMANDER À SUIVRE';
   return (
     <Pressable
       onPress={basculer}
@@ -185,7 +185,7 @@ export default function ProfilEtudiant() {
 
         <View style={{ marginTop: 16, marginBottom: 20 }}>
           <TitreEcran lignes={[u.prenom, u.nom]} accent={c.noir} interligne={lh.display} />
-          <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 8 }}>{[u.ecole, u.promo ? `Promo ${u.promo}` : null].filter(Boolean).join(' · ')}</T>
+          <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 8 }}>{[u.ecole, u.promo ? `Promo ${u.promo}` : null].filter(Boolean).join(', ')}</T>
 
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
             {[{ n: u.nb_abonnes, l: 'Abonnés' }, { n: u.nb_abonnements, l: 'Abonnements' }].map((x) => (
@@ -258,7 +258,7 @@ export default function ProfilEtudiant() {
                 <View style={{ width: 4, height: 30, borderRadius: 2, backgroundColor: c.rouge }} />
                 <View style={{ flex: 1 }}>
                   <T taille={fs[3]} poids={700}>{ev.titre}</T>
-                  <T taille={fs[2]} couleur={c.gris}>{ev.etablissement} · {ev.date}</T>
+                  <T taille={fs[2]} couleur={c.gris}>{ev.etablissement}, {ev.date}</T>
                 </View>
               </View>
             ))

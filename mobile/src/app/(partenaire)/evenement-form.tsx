@@ -323,7 +323,7 @@ function FormulaireEvenementPartenaire() {
         {verrouille && sponsorActif ? (
           <View style={{ backgroundColor: bleu.doux, borderRadius: rayon.carte, padding: 14, gap: 4, marginBottom: 16 }}>
             <T taille={fs[4]} poids={700} couleur={bleu.texteDoux}>
-              Mise en avant en cours · {donnees.formules_sponsoring.find((f) => f.code === sponsorActif.formule)?.nom}
+              Mise en avant en cours : {donnees.formules_sponsoring.find((f) => f.code === sponsorActif.formule)?.nom}
             </T>
             <ChronoMiseEnAvant
               debut={sponsorActif.debut}
@@ -367,7 +367,7 @@ function FormulaireEvenementPartenaire() {
                 <T taille={fs[4]} poids={700} couleur={c.danger}>Cet événement est déjà terminé : il ne peut pas être mis en avant.</T>
               ) : (
                 <T taille={fs[4]} poids={700} couleur={heuresReelles < formuleChoisie.heures ? c.alerte : c.noir}>
-                  Visible en tête jusqu&apos;au {dateFr(finMiseEnAvant, 'l j F · H\\hi')} ({heuresReelles} h
+                  Visible en tête jusqu&apos;au {dateFr(finMiseEnAvant, 'l j F à H\\hi')} ({heuresReelles} h
                   {heuresReelles < formuleChoisie.heures ? ` au lieu de ${formuleChoisie.heures} h : l'événement se termine avant` : ''}).
                 </T>
               )
@@ -376,10 +376,10 @@ function FormulaireEvenementPartenaire() {
               <>
                 <T taille={fs[4]} poids={700} style={{ marginTop: 8 }}>
                   {formuleChoisie.notifications} notification{formuleChoisie.notifications > 1 ? 's' : ''} comprise{formuleChoisie.notifications > 1 ? 's' : ''}
-                  {nbEnvoyees > 0 ? ` · ${nbEnvoyees} déjà envoyée${nbEnvoyees > 1 ? 's' : ''}` : ''}
+                  {nbEnvoyees > 0 ? `, ${nbEnvoyees} déjà envoyée${nbEnvoyees > 1 ? 's' : ''}` : ''}
                 </T>
                 {sponsorActif?.envoyees.map((h) => (
-                  <T key={h} taille={fs[4]} couleur={c.gris}>Envoyée le {dateFr(h, 'l j F · H\\hi')}</T>
+                  <T key={h} taille={fs[4]} couleur={c.gris}>Envoyée le {dateFr(h, 'l j F à H\\hi')}</T>
                 ))}
                 {Array.from({ length: nbNotifs }, (_, i) => (
                   <ChampDate key={i} etiquette={`Notification ${nbEnvoyees + i + 1}`} mode="datetime" valeur={sponsorNotifs[i] ?? null}

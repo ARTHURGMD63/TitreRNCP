@@ -131,7 +131,7 @@ function CarteEvenementPartenaire({ ev, onSupprime }: { ev: EvenementPartenaire;
         </View>
         {ev.is_sponsorise && ev.sponsorise_actif ? (
           <View style={{ gap: 2, marginTop: 6 }}>
-            {ev.sponsor_debut ? <T taille={fs[4]} couleur={c.gris}>Lancée le {dateFr(ev.sponsor_debut, 'l j F · H\\hi')}</T> : null}
+            {ev.sponsor_debut ? <T taille={fs[4]} couleur={c.gris}>Lancée le {dateFr(ev.sponsor_debut, 'l j F à H\\hi')}</T> : null}
             <ResteMiseEnAvant restantS={ev.sponsor_restant_s} couleur={c.grisFonce} />
           </View>
         ) : null}
@@ -140,14 +140,14 @@ function CarteEvenementPartenaire({ ev, onSupprime }: { ev: EvenementPartenaire;
 
       <View style={{ gap: 6 }}>
         <Text style={{ fontFamily: sans(700), fontSize: taille.titreCarteSport, lineHeight: taille.titreCarteSport * 1.15, letterSpacing: -0.03 * taille.titreCarteSport, color: c.noir }}>{ev.titre}</Text>
-        <T taille={fs[4]} couleur={c.gris}>{dateFr(ev.date_heure, 'l j F · H\\hi')}</T>
+        <T taille={fs[4]} couleur={c.gris}>{dateFr(ev.date_heure, 'l j F à H\\hi')}</T>
         {annule && ev.annule_motif ? <T taille={fs[4]} couleur={c.danger}>Motif : {ev.annule_motif}</T> : null}
         {ev.collaboration ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icone nom="personnes" taille={14} couleur={c.gris} />
             <T taille={fs[4]} couleur={c.gris} style={{ flexShrink: 1 }} numberOfLines={1}>
               Avec <T taille={fs[4]} poids={700}>{ev.collaboration.nom}</T>
-              {ev.collaboration.statut === 'acceptee' ? '' : ev.collaboration.statut === 'refusee' ? ' · invitation refusée' : ' · en attente de réponse'}
+              {ev.collaboration.statut === 'acceptee' ? '' : ev.collaboration.statut === 'refusee' ? ', invitation refusée' : ', en attente de réponse'}
             </T>
           </View>
         ) : null}

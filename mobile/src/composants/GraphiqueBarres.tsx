@@ -47,7 +47,7 @@ export function GraphiqueBarres({ points, couleur, hauteur = 96, unite = '', rep
         {choisi === null && points[indexMax].valeur === 0 ? null : <>
         {choisi === null ? 'Au plus haut : ' : ''}
         <T taille={fs[3]} poids={700}>{point.valeur.toLocaleString('fr-FR')}{unite}</T>
-        {' · '}{point.libelle}
+        {', '}{point.libelle}
         </>}
       </T>
       <View

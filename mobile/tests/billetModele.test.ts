@@ -55,8 +55,8 @@ test('htmlBillet : le titulaire, l’événement et le QR', () => {
   assert.match(html, /KEDGE/);
   assert.match(html, /lea@example\.org/);
   assert.match(html, /Le Bateau — Soirée Mousse/);
-  assert.match(html, /Dimanche 22 novembre 2026 · 20h30/);
-  assert.match(html, /Le Bateau · Quai des Chartrons/);
+  assert.match(html, /Dimanche 22 novembre 2026, 20h30/);
+  assert.match(html, /Le Bateau, Quai des Chartrons/);
   assert.match(html, /3FA2 9C1B/);
   assert.match(html, /généré le 19 novembre 2026 à 11h00/);
   assert.ok(html.includes(QR));

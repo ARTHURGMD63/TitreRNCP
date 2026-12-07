@@ -36,7 +36,7 @@ import { SPORTS } from '../../catalogue';
 import { ErreurBillet, telechargerBillet } from '../../billetPdf';
 import { Apparition, PressableAnime, useMouvementReduit } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
-import { CarreIcone, EnTeteApp, Pastille, useRubrique } from '../../composants/Design';
+import { EnTeteApp, Pastille, useRubrique } from '../../composants/Design';
 import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
 import { Icone, type NomIcone } from '../../composants/Icone';
 import { T, TitreEcran, TitreSection } from '../../composants/Texte';
@@ -244,11 +244,13 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
   return (
     <View style={{ width: largeur, backgroundColor: c.blanc, borderRadius: rayon.carte, overflow: 'hidden', marginBottom: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: teinte.doux }}>
-        <CarreIcone icone={infos.icone} fond={teinte.accent} encre={fixe.blanc} taille={40} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: sans(700), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: teinte.texteDoux }}>
-            {infos.surtitre} · {index + 1}/{total}
-          </Text>
+          {/* « Pass étudiant » puis « 1 sur 3 », sans point entre les deux
+              (retour du 4 décembre 2026). */}
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+            <Text style={{ fontFamily: sans(700), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: teinte.texteDoux }}>{infos.surtitre}</Text>
+            <Text style={{ fontFamily: sans(500), fontSize: 12, color: teinte.texteDoux }}>{`${index + 1} sur ${total}`}</Text>
+          </View>
           <T taille={fs[4]} couleur={teinte.texteDoux} numberOfLines={1}>{pastillePrix(p, p.reduction ?? 0)}</T>
         </View>
         {annulable ? (
@@ -277,14 +279,13 @@ function CarteActivite({ p, index, total, largeur, onAnnule }: {
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <T taille={18} poids={700} interligne={lh.tight} style={{ letterSpacing: -0.03 * 18 }} numberOfLines={2}>{p.titre}</T>
-            <T taille={fs[4]} couleur={c.gris} numberOfLines={1}>{dateFr(p.date_heure, 'l')} · {dateFr(p.date_heure, 'H\\hi')}</T>
+            <T taille={fs[4]} couleur={c.gris} numberOfLines={1}>{dateFr(p.date_heure, 'l \\à H\\hi')}</T>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 140 }}>
-            <Icone nom="epingle" taille={16} couleur={c.gris} />
-            <T taille={fs[4]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 1 }}>{p.etablissement}{p.lieu ? ` · ${p.lieu}` : ''}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 140 }}>
+            <T taille={fs[4]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 1 }}>{p.etablissement}{p.lieu ? `, ${p.lieu}` : ''}</T>
           </View>
           <Pastille libelle={compteARebours(ts(p.date_heure), maintenant)} icone="horloge" fond={teinte.doux} encre={teinte.texteDoux} />
         </View>
@@ -366,14 +367,21 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: secondaire }}>
-            {infos.surtitre} · {index + 1}/{total}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+            <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: secondaire }}>{infos.surtitre}</Text>
+            <Text style={{ fontFamily: sans(500), fontSize: 12, color: secondaire }}>{`${index + 1} sur ${total}`}</Text>
+          </View>
           <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: 18, letterSpacing: -0.03 * 18, color: encre }}>
             {supprime ? 'Pass invalide' : nomTitulaire}
           </Text>
         </View>
-        {supprime ? null : <Pastille libelle="Actif" point={fixe.enCours} fond={voile} encre={encre} style={{ marginTop: 6 }} />}
+        {/* « Valide » en toutes lettres, encadré d'un filet, à la place de
+            la pastille verte « Actif » (retour du 4 décembre 2026). */}
+        {supprime ? null : (
+          <View accessible accessibilityLabel="Pass valide" style={{ marginTop: 4, borderWidth: 1.5, borderColor: encre, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 8 }}>
+            <Text style={{ fontFamily: sans(700), fontSize: 11, letterSpacing: 0.08 * 11, textTransform: 'uppercase', color: encre }}>Valide</Text>
+          </View>
+        )}
         {annulable ? (
           <PressableAnime
             onPress={annuler}
@@ -453,7 +461,7 @@ function CartePass({ p, index, total, largeur, nomTitulaire, onAnnule }: {
           <>
             <T taille={17} poids={700} couleur={encre} style={{ letterSpacing: -0.02 * 17 }}>{p.etablissement} — {p.titre}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <T taille={fs[4]} couleur={secondaire} style={{ marginRight: 'auto' }}>{dateFr(p.date_heure, 'D j M · H\\hi')}</T>
+              <T taille={fs[4]} couleur={secondaire} style={{ marginRight: 'auto' }}>{dateFr(p.date_heure, 'D j M à H\\hi')}</T>
               <Pastille libelle={compteARebours(ts(p.date_heure), maintenant)} icone="horloge" fond={voile} encre={encre} />
               <Pastille libelle={pastillePrix(p, reduction)} fond={fixe.blanc} encre={fixe.basalte} />
             </View>
@@ -507,12 +515,9 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
           <Icone nom={sq.est_createur ? 'engrenage' : 'croix'} taille={18} couleur={c.noir} />
         </PressableAnime>
       </View>
-      <T taille={fs[4]} poids={600}>{dateFr(sq.date_heure, 'D j M · H\\hi')}</T>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icone nom="epingle" taille={16} couleur={c.gris} />
-        <T taille={fs[4]} couleur={c.gris}>{sq.lieu}</T>
-      </View>
-      <T taille={fs[4]} couleur={c.gris}>Organisé par {sq.createur_prenom} · Niveau : {sq.niveau}</T>
+      <T taille={fs[4]} poids={600}>{dateFr(sq.date_heure, 'D j M à H\\hi')}</T>
+      <T taille={fs[4]} couleur={c.gris}>{sq.lieu}</T>
+      <T taille={fs[4]} couleur={c.gris}>Organisé par {sq.createur_prenom}, niveau {sq.niveau}</T>
     </View>
   );
 }
@@ -548,7 +553,7 @@ function pastillePrix(p: Pass, reduction: number) {
   // Même règle que la fiche de l'événement : un prix saisi s'affiche, réduit
   // le cas échéant ; « gratuite » seulement quand il n'y en a vraiment pas.
   const prix = prixEvenement({ prix_normal: p.prix_normal, reduction, is_gratuit: p.is_gratuit ?? false });
-  if (prix) return reduction > 0 ? `${prix.final} · -${reduction}%` : prix.final;
+  if (prix) return reduction > 0 ? `${prix.final} (-${reduction}%)` : prix.final;
   return reduction > 0 ? `-${reduction}%` : 'Entrée gratuite';
 }
 
@@ -571,7 +576,6 @@ function GroupeJour({ groupe, ouvert, onBascule, couleurType }: {
         accessibilityLabel={`${groupe.libelle}, ${n} pass`}
         style={{ minHeight: 48, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}
       >
-        <Icone nom="calendrier" taille={18} couleur={c.noir} />
         <T taille={fs[4]} poids={700} style={{ flex: 1 }}>{groupe.libelle}</T>
         <T taille={fs[3]} couleur={c.gris}>{n} pass</T>
         <View style={{ transform: [{ rotate: ouvert ? '180deg' : '0deg' }] }}>
@@ -581,10 +585,9 @@ function GroupeJour({ groupe, ouvert, onBascule, couleurType }: {
       {ouvert ? groupe.elements.map((p) => (
         <PressableAnime key={clePass(p)} onPress={() => ouvrirFiche(p)} accessibilityRole="button" accessibilityLabel={`${p.titre}, voir la fiche`}
           style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.grisClair }}>
-          <CarreIcone icone={GENRES[genreDe(p)].icone} fond={couleurType(p)} encre={fixe.blanc} taille={36} />
           <View style={{ flex: 1 }}>
             <T taille={fs[4]} poids={700} numberOfLines={1}>{p.etablissement}</T>
-            <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{dateFr(p.date_heure, 'H\\hi')} · {p.titre}</T>
+            <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{`${dateFr(p.date_heure, 'H\\hi')}  ${p.titre}`}</T>
           </View>
           <T taille={fs[4]} poids={700} couleur={c.succes}>{economiePass(p)}</T>
         </PressableAnime>
@@ -674,7 +677,6 @@ export default function Wallet() {
                 sections.map((s) => (
                   <View key={s.cle} style={{ marginBottom: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                      <CarreIcone icone={s.icone} fond={s.couleur} encre={fixe.blanc} taille={28} />
                       <TitreSection>{s.titre}</TitreSection>
                       <T taille={fs[4]} couleur={c.gris}>{s.passes.length}</T>
                     </View>
@@ -738,7 +740,6 @@ export default function Wallet() {
               <Apparition index={5}>
                 <PressableAnime onPress={() => router.push('/historique' as never)} accessibilityRole="button" testID="ouvrir-historique"
                   style={{ minHeight: 56, paddingHorizontal: 14, paddingVertical: 12, borderRadius: rayon.tuile, backgroundColor: c.blanc, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                  <CarreIcone icone="horloge" fond={c.surface2} encre={c.noir} taille={36} />
                   <View style={{ flex: 1 }}>
                     <T taille={fs[4]} poids={700}>Historique de mes sorties</T>
                     <T taille={fs[3]} couleur={c.gris} style={{ marginTop: 2 }}>Rangé par mois, avec les avis à laisser</T>

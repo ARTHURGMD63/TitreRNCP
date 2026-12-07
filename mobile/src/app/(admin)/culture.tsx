@@ -71,7 +71,7 @@ function Ligne({ e, onPress }: { e: EvenementCultureAdmin; onPress: () => void }
         {e.en_cours ? <Badge libelle="En cours" fond={c.surface2} encre={c.grisFonce} filet={c.line2} /> : null}
       </View>
       <T taille={fs[5]} poids={700}>{e.titre}</T>
-      <T taille={fs[3]} couleur={c.gris}>{e.lieu} · {e.places.inscrits} inscrit{e.places.inscrits > 1 ? 's' : ''} · {libellePlaces(e.places)}</T>
+      <T taille={fs[3]} couleur={c.gris}>{e.lieu}, {e.places.inscrits} inscrit{e.places.inscrits > 1 ? 's' : ''}, {libellePlaces(e.places)}</T>
     </Pressable>
   );
 }
@@ -204,7 +204,7 @@ export default function CultureAdmin() {
       <Contenu style={{ paddingTop: 16 }}>
         {erreur ? <Erreur message={erreur} onReessayer={charger} /> : donnees === null ? <Chargement /> : (
           <>
-            <Mono style={{ marginBottom: 12 }}>À venir et en cours · {donnees.a_venir.length}</Mono>
+            <Mono style={{ marginBottom: 12 }}>À venir et en cours ({donnees.a_venir.length})</Mono>
             {donnees.a_venir.length === 0 ? (
               <T taille={fs[4]} couleur={c.gris} style={{ marginBottom: 20 }}>Aucun événement publié.</T>
             ) : donnees.a_venir.map((e) => <Ligne key={e.id} e={e} onPress={() => ouvrir(depuis(e))} />)}

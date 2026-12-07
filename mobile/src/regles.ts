@@ -168,7 +168,7 @@ export function messageEchecScan(erreur: { message: string; code?: string } | nu
 export function ligneNaissance(p: { date_naissance?: string | null; age?: number | null }): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(p.date_naissance ?? '');
   if (!m) return typeof p.age === 'number' ? `${p.age} ans` : null;
-  const age = typeof p.age === 'number' ? ` · ${p.age} ans` : '';
+  const age = typeof p.age === 'number' ? `, ${p.age} ans` : '';
   return `Né·e le ${m[3]}/${m[2]}/${m[1]}${age}`;
 }
 

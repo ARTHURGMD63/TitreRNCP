@@ -64,10 +64,10 @@ function CarteBde({ b, onChange }: { b: CompteBdeAdmin; onChange: () => void }) 
         <Pastille libelle={etat.libelle} fond={c[etat.fond]} encre={c[etat.encre]} />
       </View>
       <View style={{ gap: 2 }}>
-        <T taille={fs[4]}>{b.contact.prenom} {b.contact.nom} · {b.contact.email}</T>
+        <T taille={fs[4]}>{b.contact.prenom} {b.contact.nom}, {b.contact.email}</T>
         <T taille={fs[4]} couleur={c.gris}>
-          {b.ville ? `${b.ville} · ` : ''}inscrit le {dateFr(b.inscrit_le, 'j M Y')}
-          {b.evenements > 0 ? ` · ${b.evenements} événement${b.evenements > 1 ? 's' : ''}` : ''}
+          {b.ville ? `${b.ville}, ` : ''}inscrit le {dateFr(b.inscrit_le, 'j M Y')}
+          {b.evenements > 0 ? `, ${b.evenements} événement${b.evenements > 1 ? 's' : ''}` : ''}
         </T>
         {b.verifie_le ? (
           <T taille={fs[4]} couleur={c.gris}>

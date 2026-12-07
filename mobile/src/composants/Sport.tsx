@@ -32,7 +32,7 @@ export function libelleSport(code: string): string {
 
 /** « PADEL · SAM 14H00 · TERRAIN 2 » */
 export function etiquetteCreneau(c: Pick<Creneau, 'sport' | 'debut' | 'terrain'>): string {
-  return `${majuscules(libelleSport(c.sport))} · ${dateFr(c.debut, 'D j M H\\hi')} · ${majuscules(c.terrain.nom)}`;
+  return `${majuscules(libelleSport(c.sport))}, ${dateFr(c.debut, 'D j M H\\hi')}, ${majuscules(c.terrain.nom)}`;
 }
 
 /**
@@ -146,7 +146,7 @@ function Titre({ children }: { children: React.ReactNode }) {
 
 /** « Mar 17 nov · 19h30 » */
 function dateCourte(iso: string) {
-  return dateFr(iso, 'D j M · H\\hi');
+  return dateFr(iso, 'D j M à H\\hi');
 }
 
 /**
@@ -179,17 +179,17 @@ export function CarteCreneau({ cr, onPress }: { cr: Creneau; onPress: () => void
     <CadreCarte onPress={onPress} libelleAcces={`${libelleSport(cr.sport)} chez ${cr.club.nom}`}>
       <Haut gauche={libre ? undefined : annule ? 'Annulé' : (NIVEAUX_SQUAD[cr.niveau] ?? cr.niveau)} date={dateCourte(cr.debut)} alerte={annule} />
       <View style={{ gap: 1 }}>
-        <Surtitre>{libelleSport(cr.sport)} · {cr.terrain.nom}</Surtitre>
+        <Surtitre>{libelleSport(cr.sport)}, {cr.terrain.nom}</Surtitre>
         <Titre>{cr.club.nom}</Titre>
         <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>
-          {cr.places.total} joueurs · {prixParJoueur(cr.prix, cr.places.total)}
-          {cr.je_organise ? ' · tu organises' : cr.organisateur && !libre ? ` · par ${cr.organisateur.prenom}` : ''}
+          {cr.places.total} joueurs, {prixParJoueur(cr.prix, cr.places.total)}
+          {cr.je_organise ? ', tu organises' : cr.organisateur && !libre ? `, par ${cr.organisateur.prenom}` : ''}
         </T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 10, marginTop: 2, borderTopWidth: 1, borderTopColor: c.grisClair }}>
         <View style={{ gap: 4, flex: 1, minWidth: 0, overflow: 'hidden' }}>
           {libre ? (
-            <T taille={fs[3]} poids={500} couleur={c.grisFonce}>Terrain libre · {formatEuros(cr.prix)}</T>
+            <T taille={fs[3]} poids={500} couleur={c.grisFonce}>Terrain libre, {formatEuros(cr.prix)}</T>
           ) : (
             <>
               <PastillesJoueurs joueurs={cr.joueurs} total={cr.places.total} maxJoueurs={4} maxVides={2} />
@@ -216,9 +216,9 @@ export function CarteEvenementSport({ ev, onPress }: { ev: EvenementSport; onPre
     <CadreCarte onPress={onPress} libelleAcces={ev.titre}>
       <Haut gauche="Club" date={dateCourte(ev.date_heure)} />
       <View style={{ gap: 1 }}>
-        <Surtitre>{libelleSport(ev.sport)} · {FORMATS_SPORT[ev.format] ?? ev.format}</Surtitre>
+        <Surtitre>{libelleSport(ev.sport)}, {FORMATS_SPORT[ev.format] ?? ev.format}</Surtitre>
         <Titre>{ev.titre}</Titre>
-        <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{ev.club.nom} · {prix}</T>
+        <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>{ev.club.nom}, {prix}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 10, marginTop: 2, borderTopWidth: 1, borderTopColor: c.grisClair }}>
         <T taille={fs[3]} couleur={c.gris} style={{ flexShrink: 1 }}>

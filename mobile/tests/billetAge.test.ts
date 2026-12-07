@@ -30,9 +30,9 @@ test('le numéro du billet est imprimé sous le QR et en tête', () => {
 
 test('le billet porte les infos de l’événement et l’âge minimum', () => {
   const page = html();
-  assert.match(page, /Lundi 23 novembre 2026 · 04h00/);
+  assert.match(page, /Lundi 23 novembre 2026, 04h00/);
   assert.match(page, /12 rue Blaise Pascal/);
-  assert.match(page, /21 ans et plus · pièce d'identité exigée/);
+  assert.match(page, /21 ans et plus, pièce d'identité exigée/);
   // Sans âge connu : 18.
   assert.match(html({ age_minimum: null }), /18 ans et plus/);
 });
@@ -62,7 +62,7 @@ test('le bouton d’inscription dit pourquoi il est bloqué', () => {
 });
 
 test('au scan : date de naissance lisible, refus d’âge reconnu', () => {
-  assert.equal(ligneNaissance({ date_naissance: '2005-03-12', age: 21 }), 'Né·e le 12/03/2005 · 21 ans');
+  assert.equal(ligneNaissance({ date_naissance: '2005-03-12', age: 21 }), 'Né·e le 12/03/2005, 21 ans');
   assert.equal(ligneNaissance({ date_naissance: null }), null);
   assert.equal(ligneNaissance({ date_naissance: null, age: 19 }), '19 ans');
   const personne = { id: 1, prenom: 'Tom', nom: 'Petit' };

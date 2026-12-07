@@ -95,7 +95,7 @@ export function ChampCollaboration({ valeur, onChange }: { valeur: Collaborateur
         >
           <View style={{ flex: 1, minWidth: 0 }}>
             <T taille={fs[4]} poids={600} numberOfLines={1}>{r.nom}</T>
-            <T taille={fs[3]} couleur={c.gris} numberOfLines={1}>{LIBELLES_TYPE[r.type] ?? r.type}{r.ville ? ` · ${r.ville}` : ''}</T>
+            <T taille={fs[3]} couleur={c.gris} numberOfLines={1}>{LIBELLES_TYPE[r.type] ?? r.type}{r.ville ? `, ${r.ville}` : ''}</T>
           </View>
           <Icone nom="plus" taille={16} couleur={c.noir} />
         </Pressable>

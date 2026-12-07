@@ -112,8 +112,8 @@ const DIAPOS: Diapo[] = [
     desc: "Découvre les événements près de chez toi, inscris-toi en un tap et reçois ton pass numérique directement dans l'app.",
     visuel: (c) => (
       <View style={{ gap: 12, alignItems: 'center' }}>
-        <CarteMaquette c={c} tag="Bar · Ce soir" titre="Happy Hour" meta="Le Bec qui Pique — 18h" badge="-50% · Flash" />
-        <CarteMaquette c={c} tag="Boîte · Vendredi" titre="Soirée Étudiante" meta="Le Baromètre — 23h" badge="Entrée gratuite" badgeFond={c.bleu} decale />
+        <CarteMaquette c={c} tag="Bar, ce soir" titre="Happy Hour" meta="Le Bec qui Pique — 18h" badge="-50% en flash" />
+        <CarteMaquette c={c} tag="Boîte, vendredi" titre="Soirée Étudiante" meta="Le Baromètre — 23h" badge="Entrée gratuite" badgeFond={c.bleu} decale />
       </View>
     ),
   },
@@ -139,8 +139,8 @@ const DIAPOS: Diapo[] = [
     desc: 'Découvre des étudiants qui partagent tes intérêts, vont aux mêmes événements que toi — et abonne-toi pour rester connecté.',
     visuel: (c) => (
       <View style={{ gap: 12, alignSelf: 'stretch', paddingHorizontal: 28 }}>
-        <CartePersonne c={c} initiale="L" fond={c.bleu} nom="Léa M." meta="SIGMA · M1" tags={['#muscu', '#boites']} />
-        <CartePersonne c={c} initiale="A" fond={c.rouge} nom="Arthur M." meta="UCA · L2" tags={['#running', '#bars']} />
+        <CartePersonne c={c} initiale="L" fond={c.bleu} nom="Léa M." meta="SIGMA, M1" tags={['#muscu', '#boites']} />
+        <CartePersonne c={c} initiale="A" fond={c.rouge} nom="Arthur M." meta="UCA, L2" tags={['#running', '#bars']} />
       </View>
     ),
   },
@@ -156,7 +156,7 @@ const DIAPOS: Diapo[] = [
         <View style={{ width: 210, backgroundColor: c.rouge, borderRadius: rayon.base, paddingVertical: 14, paddingHorizontal: 16 }}>
           <Mono couleur={fixe.surAccent} style={{ marginBottom: 4 }}>outsee pass</Mono>
           <Display taille={fs[5]} couleur={fixe.surAccent} style={{ marginBottom: 6 }}>{prenom}</Display>
-          <T taille={fs[1]} poids={600} couleur="rgba(17,17,22,0.75)">Happy Hour · Ce soir</T>
+          <T taille={fs[1]} poids={600} couleur="rgba(17,17,22,0.75)">Happy Hour, ce soir</T>
           <View style={{ marginTop: 10, backgroundColor: fixe.blanc, height: 48, width: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
             <Icone nom="qr" taille={32} couleur={fixe.basalte} trait={1.5} />
           </View>

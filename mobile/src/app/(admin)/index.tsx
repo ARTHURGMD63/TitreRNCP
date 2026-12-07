@@ -233,9 +233,9 @@ export default function SuiviAdmin() {
                 <Chiffre valeur={`-${ab.perdus_mois}`} libelle="résiliés ce mois" alerte={ab.perdus_mois > 0} />
               </Rangee>
               {ab.par_offre.length === 0 ? <T taille={fs[3]} couleur={c.gris}>Aucun abonnement en cours.</T> : ab.par_offre.map((o) => (
-                <Ligne key={o.offre} libelle={`${o.libelle} · ${o.nombre}${o.essais > 0 ? ` (dont ${o.essais} en essai)` : ''}`} valeur={`${eur(o.mrr)} / mois`} />
+                <Ligne key={o.offre} libelle={`${o.libelle}, ${o.nombre}${o.essais > 0 ? ` (dont ${o.essais} en essai)` : ''}`} valeur={`${eur(o.mrr)} / mois`} />
               ))}
-              <Ligne fort libelle={`MRR facturé · ${pluriel(ab.clients_payants, 'client payant')}`} valeur={eur(ab.mrr)} />
+              <Ligne fort libelle={`MRR facturé, ${pluriel(ab.clients_payants, 'client payant')}`} valeur={eur(ab.mrr)} />
               {ab.mrr_engage !== ab.mrr ? <Ligne libelle="MRR engagé (essais compris)" valeur={eur(ab.mrr_engage)} /> : null}
             </>
           ) : <Indisponible />}
@@ -245,7 +245,7 @@ export default function SuiviAdmin() {
           {op ? (
             <>
               {op.detail.length === 0 ? <T taille={fs[3]} couleur={c.gris}>Aucune option vendue ce mois-ci.</T> : op.detail.map((o) => (
-                <Ligne key={o.nature} libelle={`${o.libelle} · ${o.nombre}`} valeur={eur(o.montant)} />
+                <Ligne key={o.nature} libelle={`${o.libelle}, ${o.nombre}`} valeur={eur(o.montant)} />
               ))}
               <Ligne fort libelle="Total des options" valeur={eur(op.total_mois)} />
               <T taille={fs[2]} couleur={c.gris} style={{ marginTop: 4 }}>Mois dernier : {eur(op.total_precedent)}</T>

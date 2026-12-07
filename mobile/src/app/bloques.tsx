@@ -93,7 +93,7 @@ export default function PersonnesBloquees() {
                 <Avatar photo={p.photo_url} prenom={p.prenom} taille={40} fond={teinteAvatar(p.prenom + p.id)} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={{ fontFamily: sans(600), fontSize: 15, color: c.noir }}>{court(p.prenom, p.nom)}</Text>
-                  <T numberOfLines={1} taille={fs[3]} couleur={c.gris}>{p.ecole ?? ''}{p.promo ? ' · ' + p.promo : ''}</T>
+                  <T numberOfLines={1} taille={fs[3]} couleur={c.gris}>{p.ecole ?? ''}{p.promo ? ', ' + p.promo : ''}</T>
                 </View>
                 <Bouton libelle="Débloquer" variante="contour" taillePolice={fs[3]} chargement={enCours === p.id}
                   desactive={enCours !== null && enCours !== p.id} onPress={() => debloquer(p)}
