@@ -126,3 +126,7 @@ docs/logos/pdf/
 # lui, garde les anciennes versions).
 docs/Societe_et_Plan_Mobile_Outsee.html
 docs/Grille_Tarifaire_Outsee.xlsx
+
+# Site de lancement : mot de passe SMTP
+/docs/site_lancement/envoi/config.php
+/docs/site_lancement_ftp/
