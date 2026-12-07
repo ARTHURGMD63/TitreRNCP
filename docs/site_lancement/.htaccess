@@ -1,0 +1,63 @@
+# Site de lancement Outsee : hébergement mutualisé OVH (Apache).
+
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+
+# Une seule adresse : https://outsee.fr (sans www).
+# Le certificat de www.outsee.fr doit exister pour que la version https://www redirige.
+RewriteCond %{HTTP_HOST} ^www\.outsee\.fr$ [NC]
+RewriteRule ^(.*)$ https://outsee.fr/$1 [R=301,L]
+
+# HTTPS obligatoire : le formulaire transmet des adresses e-mail.
+RewriteCond %{SERVER_PORT} 80
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+# /index.html et / sont la même page : une seule adresse pour Google.
+RewriteCond %{THE_REQUEST} \s/index\.html[\s?]
+RewriteRule ^index\.html$ https://outsee.fr/ [R=301,L]
+
+# La variante sans tarifs n'est pas publiée.
+RewriteRule ^etablissements-sans-tarifs\.html$ https://outsee.fr/etablissements.html [R=301,L]
+
+# Fichiers de travail jamais servis.
+<FilesMatch "\.(log|json|md|ps1|sh|py|ttf)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+</IfModule>
+
+AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
+AddType text/plain .txt
+AddCharset utf-8 .txt .xml .webmanifest .css .js
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/plain "access plus 1 day"
+  ExpiresByType application/xml "access plus 1 day"
+  ExpiresByType text/xml "access plus 1 day"
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType text/javascript "access plus 7 days"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType image/x-icon "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml application/xml text/css application/javascript text/javascript application/json application/manifest+json image/svg+xml
+</IfModule>

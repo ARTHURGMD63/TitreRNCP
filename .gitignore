@@ -130,3 +130,7 @@ docs/Grille_Tarifaire_Outsee.xlsx
 # Site de lancement : mot de passe SMTP
 /docs/site_lancement/envoi/config.php
 /docs/site_lancement_ftp/
+
+# Captures brutes de l'application (29 Mo, refaites à chaque version) :
+# les visuels retenus sont dans docs/app_store et docs/site_lancement/ecrans.
+/docs/ecrans_app/
