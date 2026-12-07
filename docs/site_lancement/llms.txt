@@ -1,0 +1,39 @@
+# Outsee
+
+> Outsee est une application mobile gratuite des sorties étudiantes, lancée d'abord à Clermont-Ferrand (France). Elle réunit sur une carte les soirées, les parties de sport et les sorties culturelles de la ville, et permet aux établissements (bars, boîtes de nuit, restaurants, clubs de sport, lieux culturels, BDE) de publier leurs événements et de suivre leur fréquentation. L'application sort prochainement sur l'App Store et Google Play.
+
+## Pour les étudiants
+
+- Gratuite, sans achat dans l'application.
+- Trois espaces : soirées (bleu), sport (rouge), culture (violet).
+- Carte des événements autour de soi, avec les amis qui y vont.
+- Inscription aux événements et pass à QR code scanné à l'entrée.
+- Espace Sport : parties à compléter et créneaux de terrain au prix partagé.
+- Inscription réservée aux personnes majeures, numéro de mobile vérifié par SMS.
+
+## Pour les établissements
+
+- Publication d'un événement depuis le téléphone, en environ deux minutes.
+- Suivi en direct des inscrits, scan des pass à l'entrée, statistiques de présence.
+- Offres flash et mises en avant.
+- Abonnement mensuel sans engagement de durée, payé sur le site : Essentiel 49,99 € HT (6 événements), Premium 69,99 € HT (15 événements, 1 offre flash, 1 mise en avant), Club 49,99 € HT (12 événements, créneaux illimités), BDE 25,99 € HT (4 événements) par mois. Événement au-delà du quota : 9 € HT.
+
+## Pages
+
+- [Accueil : l'application pour les étudiants](https://outsee.fr/): présentation, écrans, questions fréquentes, inscription pour être prévenu du lancement.
+- [Espace établissements](https://outsee.fr/etablissements.html): fonctionnalités, statistiques, tarifs, questions fréquentes, demande de partenariat.
+- [À propos](https://outsee.fr/a-propos.html): fondateurs, pourquoi Clermont-Ferrand, modèle économique.
+- [Soirées étudiantes à Clermont-Ferrand](https://outsee.fr/soirees-etudiantes-clermont-ferrand.html): où sortir, types de soirées, conseils.
+- [Sport entre étudiants à Clermont-Ferrand](https://outsee.fr/sport-etudiant-clermont-ferrand.html): padel, tennis, foot à 5, basket, badminton ; parties à compléter et prix partagé.
+- [Sorties culturelles à Clermont-Ferrand](https://outsee.fr/sorties-culturelles-etudiant-clermont-ferrand.html): expos, concerts, cinéma.
+- [Outsee pour les bars](https://outsee.fr/outsee-pour-les-bars.html), [les boîtes de nuit](https://outsee.fr/outsee-pour-les-boites-de-nuit.html), [les clubs de sport](https://outsee.fr/outsee-pour-les-clubs-de-sport.html), [les BDE](https://outsee.fr/outsee-pour-les-bde.html): fonctionnalités et formule adaptée.
+- [Remplir son bar en semaine](https://outsee.fr/remplir-son-bar-en-semaine.html): méthode en sept étapes.
+- [Comparatif des outils](https://outsee.fr/comparatif-outils-soirees-etudiantes.html): Instagram, Shotgun, HelloAsso et Outsee.
+- [Mentions légales](https://outsee.fr/mentions-legales.html): éditeur, SIREN, adresse, hébergeur.
+- [Confidentialité](https://outsee.fr/confidentialite.html): données collectées par le site et droits.
+
+## Entreprise
+
+- Fondateurs : Arthur Gramond et Étienne Florentino.
+- Éditeur : Arthur Gramond, entrepreneur individuel, 23 rue Riquet, 63000 Clermont-Ferrand. SIREN 133 236 638.
+- Contact : contact@outsee.fr

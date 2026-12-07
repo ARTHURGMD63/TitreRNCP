@@ -1,0 +1,9 @@
+# Outsee : tout le contenu public est ouvert aux moteurs de recherche
+# et aux assistants d'intelligence artificielle.
+User-agent: *
+Allow: /
+Disallow: /envoi/
+Disallow: /contact.php
+Disallow: /etablissements-sans-tarifs.html
+
+Sitemap: https://outsee.fr/sitemap.xml
