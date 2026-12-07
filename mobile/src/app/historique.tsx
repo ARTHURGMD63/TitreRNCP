@@ -5,10 +5,15 @@
  * rangé ici par mois, le plus récent ouvert, les autres repliés. Les données
  * sont celles de wallet.php (historique paginé : « Voir plus » charge la
  * page suivante, cumulée).
+ *
+ * Retour du 4 décembre 2026 : ouvert depuis la tuile « Économies » de Moi
+ * (?vue=economies), il s'ouvre sur le total économisé et chaque mois dit
+ * ce qu'il a fait gagner.
  */
 
 import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 
 import { api, ErreurApi, type Pass } from '../api';
 import { Bouton } from '../composants/Bouton';
@@ -18,6 +23,7 @@ import { BoutonRetour } from '../composants/Elements';
 import { Icone } from '../composants/Icone';
 import { LigneHistorique } from '../composants/LignesPass';
 import { Display, T } from '../composants/Texte';
+import { formatEuros } from '../regles';
 import { parMois } from '../regroupement';
 import { useJeton } from '../session';
 import { fs, lh, rayon } from '../theme';
@@ -26,6 +32,9 @@ import { useTheme } from '../useTheme';
 export default function Historique() {
   const { c } = useTheme();
   const jeton = useJeton();
+  const params = useLocalSearchParams<{ vue?: string; total?: string }>();
+  const vueEconomies = params.vue === 'economies';
+  const totalEconomies = Number(params.total ?? 0) || 0;
 
   const [page, setPage] = useState(1);
   const [historique, setHistorique] = useState<Pass[] | null>(null);
@@ -58,9 +67,17 @@ export default function Historique() {
     <Ecran avecBarre={false}>
       <EnTete>
         <BoutonRetour style={{ marginBottom: 18 }} />
-        <Display taille={fs[8]}>Mes{'\n'}sorties.</Display>
+        <Display taille={fs[8]}>{vueEconomies ? 'Mes\néconomies.' : 'Mes\nsorties.'}</Display>
+        {vueEconomies ? (
+          <View style={{ marginTop: 14, backgroundColor: c.succesClair, borderRadius: rayon.tuile, padding: 16 }}>
+            <T taille={fs[3]} couleur={c.succes} poids={600}>Économisé depuis ton inscription</T>
+            <Display taille={fs[8]} couleur={c.succes} style={{ marginTop: 4 }}>{formatEuros(totalEconomies)}</Display>
+          </View>
+        ) : null}
         <T taille={fs[4]} couleur={c.gris} interligne={lh.snug} style={{ marginTop: 10 }}>
-          Tes pass passés, mois par mois. Après un check-in, tu peux laisser un avis.
+          {vueEconomies
+            ? 'Chaque sortie, mois par mois, avec ce que la réduction t\'a fait gagner.'
+            : 'Tes pass passés, mois par mois. Après un check-in, tu peux laisser un avis.'}
         </T>
       </EnTete>
 
@@ -81,6 +98,7 @@ export default function Historique() {
             {mois.map((g, i) => {
               const ouvert = ouverts[g.cle] ?? i === 0;
               const checkins = g.elements.filter((p) => p.statut === 'checkin').length;
+              const gagne = g.elements.reduce((t, p) => t + (p.economie ?? 0), 0);
               return (
                 <View key={g.cle} style={{ backgroundColor: c.blanc, borderRadius: rayon.tuile, overflow: 'hidden' }}>
                   <Pressable
@@ -92,7 +110,9 @@ export default function Historique() {
                   >
                     <T taille={fs[4]} poids={700} style={{ flex: 1 }}>{g.libelle}</T>
                     <T taille={fs[3]} couleur={c.gris}>
-                      {g.elements.length} sortie{g.elements.length > 1 ? 's' : ''}{checkins ? ` · ${checkins} check-in` : ''}
+                      {vueEconomies
+                        ? (gagne > 0 ? `${formatEuros(gagne)} économisés` : `${g.elements.length} sortie${g.elements.length > 1 ? 's' : ''}`)
+                        : `${g.elements.length} sortie${g.elements.length > 1 ? 's' : ''}${checkins ? `, ${checkins} check-in` : ''}`}
                     </T>
                     <View style={{ transform: [{ rotate: ouvert ? '180deg' : '0deg' }] }}>
                       <Icone nom="chevron-b" taille={18} couleur={c.gris} />

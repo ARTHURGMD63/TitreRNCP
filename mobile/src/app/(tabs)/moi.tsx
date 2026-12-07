@@ -2,13 +2,19 @@
  * Moi — profil.php.
  *
  * Refonte 2026-11 : une vitrine. Une carte bleue porte l'avatar, le nom,
- * « école · promo » et les compteurs d'abonnés et d'abonnements ; dessous,
+ * « école, promo » et les compteurs d'abonnés et d'abonnements ; dessous,
  * les hashtags (les centres d'intérêt), « Modifier », et les trois tuiles
- * Sorties, Squads et Économies. Puis, comme avant : XP et badges, Apparence,
+ * Sorties, Niveau et Économies. Puis, comme avant : XP et badges, Apparence,
  * liens légaux, compte et déconnexion.
  *
  * Le formulaire « Mon Profil » est parti dans son propre écran, Modifier le
  * profil (profil/modifier.tsx), ouvert par « Modifier ».
+ *
+ * Retour du 4 décembre 2026 : la photo de profil, en grand à côté du nom,
+ * s'ajoute ou se change d'un appui ; les tuiles sont de vrais boutons,
+ * sans pictogramme : « Sorties » et « Économies » ouvrent l'historique (la
+ * seconde sur le total économisé), « Niveau » remplace « Squads », qui
+ * n'existe plus, et ouvre le classement.
  */
 
 import React, { useCallback, useRef, useState } from 'react';
@@ -20,7 +26,7 @@ import { api, type Badge, type ReponseMoi } from '../../api';
 import { PAGES_LEGALES } from '../../legal';
 import { Apparition, Compteur, PressableAnime } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
-import { CarreIcone, EnTeteApp, useRubrique } from '../../composants/Design';
+import { EnTeteApp, useRubrique } from '../../composants/Design';
 import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
 import { Avatar, Jauge } from '../../composants/Elements';
 import { estIcone, Icone, type NomIcone } from '../../composants/Icone';
@@ -73,7 +79,6 @@ function PastilleBadge({ b, verrouille, largeur }: { b: Badge; verrouille?: bool
 export default function Moi() {
   const { c, choisir, preference } = useTheme();
   const bleu = useRubrique('bleu');
-  const violet = useRubrique('culture');
   const jeton = useJeton();
   const { deconnexion } = useSession();
   const [largeurGrille, setLargeurGrille] = useState(0);
@@ -127,12 +132,18 @@ export default function Moi() {
         <Apparition index={1}>
           <View style={[{ backgroundColor: bleu.accent, borderRadius: rayon.carte, padding: 14, gap: 12, marginBottom: 16 }, halo(bleu.accent)]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Avatar photo={moi.photo_url} prenom={moi.prenom} taille={60} fond={fixe.blanc} />
+              <PressableAnime onPress={modifier} accessibilityRole="button"
+                accessibilityLabel={moi.photo_url ? 'Changer ma photo de profil' : 'Ajouter une photo de profil'}>
+                <Avatar photo={moi.photo_url} prenom={moi.prenom} taille={76} fond={fixe.blanc} />
+                <View style={{ position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: c.noir, borderWidth: 2, borderColor: bleu.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icone nom={moi.photo_url ? 'crayon' : 'plus'} taille={14} couleur={c.surEncre} />
+                </View>
+              </PressableAnime>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: sans(700), fontSize: 20, lineHeight: 20 * 1.15, letterSpacing: -0.035 * 20, color: fixe.blanc }}>
                   {moi.prenom} {moi.nom}
                 </Text>
-                <T taille={fs[4]} couleur={bleu.surAccent2} style={{ marginTop: 4 }}>{moi.ecole ?? '—'} · {moi.promo ?? '—'}</T>
+                <T taille={fs[4]} couleur={bleu.surAccent2} style={{ marginTop: 4 }}>{moi.ecole ?? '—'}, {moi.promo ?? '—'}</T>
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -173,20 +184,37 @@ export default function Moi() {
           </View>
         </Apparition>
 
-        {/* Les trois tuiles. */}
+        {/* Économies, en grand : un appui ouvre l'historique sur ce qui a
+            été économisé, sortie par sortie. */}
         <Apparition index={3}>
+          <PressableAnime
+            onPress={() => router.push({ pathname: '/historique', params: { vue: 'economies', total: String(moi.economies) } } as never)}
+            accessibilityRole="button"
+            accessibilityLabel={`Économies : ${formatEuros(moi.economies)}. Voir le détail`}
+            testID="tuile-economies"
+            style={{ backgroundColor: c.succesClair, borderRadius: rayon.carte, paddingVertical: 18, paddingHorizontal: 18, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          >
+            <View style={{ flex: 1 }}>
+              <T taille={fs[4]} poids={600} couleur={c.succes}>Économies</T>
+              <Compteur valeur={moi.economies} format={(n: number) => formatEuros(n === moi.economies ? moi.economies : Math.round(n))} delai={240}
+                style={{ fontFamily: sans(700), fontSize: 34, letterSpacing: -0.03 * 34, color: c.succes, fontVariant: ['tabular-nums'], marginTop: 2 }} />
+              <T taille={fs[3]} couleur={c.succes} style={{ marginTop: 2 }}>Voir le détail de mes sorties</T>
+            </View>
+            <View style={{ transform: [{ rotate: '-90deg' }] }}>
+              <Icone nom="chevron-d" taille={22} couleur={c.succes} />
+            </View>
+          </PressableAnime>
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 24 }}>
             {[
-              { l: 'Sorties', v: moi.nb_sorties, format: (n: number) => String(Math.round(n)), icone: 'musique' as const, fond: bleu.doux, encre: bleu.texteDoux },
-              { l: 'Squads', v: moi.nb_squads, format: (n: number) => String(Math.round(n)), icone: 'personnes' as const, fond: violet.doux, encre: violet.texteDoux },
-              { l: 'Économies', v: moi.economies, format: (n: number) => formatEuros(n === moi.economies ? moi.economies : Math.round(n)), icone: 'portefeuille' as const, fond: c.succesClair, encre: c.succes },
+              { l: moi.nb_sorties > 1 ? 'Sorties' : 'Sortie', v: moi.nb_sorties, aller: () => router.push('/historique' as never), libelle: 'Voir l\'historique de mes sorties', test: 'tuile-sorties' },
+              { l: 'Niveau', v: xp.niveau, aller: () => router.navigate('/classement'), libelle: 'Voir le classement', test: 'tuile-niveau' },
             ].map((t, i) => (
-              <View key={t.l} style={{ flex: 1, backgroundColor: c.blanc, borderRadius: rayon.tuile, padding: 14, gap: 10 }}>
-                <CarreIcone icone={t.icone} fond={t.fond} encre={t.encre} />
-                <Compteur valeur={t.v} format={t.format} delai={240 + i * 120}
-                  style={{ fontFamily: sans(700), fontSize: 19, letterSpacing: -0.03 * 19, color: c.noir, fontVariant: ['tabular-nums'] }} />
+              <PressableAnime key={t.test} onPress={t.aller} accessibilityRole="button" accessibilityLabel={`${t.v} ${t.l}. ${t.libelle}`} testID={t.test}
+                style={{ flex: 1, backgroundColor: c.blanc, borderRadius: rayon.tuile, padding: 14, gap: 4 }}>
+                <Compteur valeur={t.v} format={(n: number) => String(Math.round(n))} delai={360 + i * 120}
+                  style={{ fontFamily: sans(700), fontSize: 24, letterSpacing: -0.03 * 24, color: c.noir, fontVariant: ['tabular-nums'] }} />
                 <T taille={fs[4]} couleur={c.gris}>{t.l}</T>
-              </View>
+              </PressableAnime>
             ))}
           </View>
         </Apparition>
@@ -207,7 +235,7 @@ export default function Moi() {
           </View>
 
           <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 16, marginBottom: 18 }}>
-            {xp.stats.events} sorties · {xp.stats.squads} squads · {xp.stats.follows} abonnements · {xp.stats.avis} avis
+            {xp.stats.events} sorties, {xp.stats.follows} abonnements, {xp.stats.avis} avis
           </T>
 
           {/* grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) ; gap: 16px 10px */}
