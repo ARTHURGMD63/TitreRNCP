@@ -6,6 +6,9 @@
  *
  *   ?type=all|pour-moi|bar|boite|resto   « pour-moi » = les lieux suivis et
  *                                        les soirees ou des amis vont
+ *   ?type=sport[&discipline=padel]       les evenements de club (espace
+ *                                        Clubs de l'onglet Sport)
+ *   ?ambiance=rock|italien|…             theme du bar ou cuisine du resto (v48)
  *   ?musique=techno|house|…              style exact, voir musique.php
  *   ?q=…                                 recherche texte (titre, lieu, etablissement)
  *   ?pe=2                                page (voir ci-dessous)
@@ -37,6 +40,8 @@ require_once __DIR__ . '/../../includes/musique.php';
 require_once __DIR__ . '/../../includes/evenements_photos.php';
 require_once __DIR__ . '/../../includes/uploads.php';
 require_once __DIR__ . '/../../includes/collaborations.php';
+require_once __DIR__ . '/../../includes/inscrits.php';
+require_once __DIR__ . '/../../includes/ambiances.php';
 
 apiExigerMethode('GET');
 
@@ -60,6 +65,10 @@ $resultat = hubEvenements($pdo, $uid, $criteres, $etabsSuivis, $amisParEvent);
 // Les établissements qui co-organisent (v39), en une requête pour tout le fil.
 $collaborations = collaborationsDe($pdo, array_map(static fn (array $e): int => (int) $e['id'], $resultat['evenements']));
 
+// Les visages sous la barre des inscrits (includes/inscrits.php), en une
+// requête pour toute la tranche.
+$apercus = inscritsApercu($pdo, $uid, array_map(static fn (array $e): int => (int) $e['id'], $resultat['evenements']));
+
 /**
  * Met un evenement en forme pour l'application.
  *
@@ -74,8 +83,9 @@ $collaborations = collaborationsDe($pdo, array_map(static fn (array $e): int => 
  * @return array<string,mixed>
  * @param list<int> $etabsSuivis
  * @param array<int, list<array<string, mixed>>> $collaborations tel que le rend collaborationsDe()
+ * @param array<int, array{personnes: list<array{id:int, prenom:string, photo:?string}>, visibles:int}> $apercus tel que le rend inscritsApercu()
  */
-function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collaborations = [], ?string $maNaissance = null): array
+function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collaborations = [], ?string $maNaissance = null, array $apercus = []): array
 {
     $id      = (int) $e['id'];
     $quota   = (int) ($e['quota'] ?? 0);
@@ -87,6 +97,9 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
         'description' => (string) ($e['description'] ?? ''),
         'type'        => (string) ($e['type'] ?? ''),
         'style_musique' => $e['style_musique'] !== null ? (string) $e['style_musique'] : null,
+        // Evenement de club (type sport) : discipline et format.
+        'sport'       => isset($e['sport']) && $e['sport'] !== null ? (string) $e['sport'] : null,
+        'format'      => isset($e['format']) && $e['format'] !== null ? (string) $e['format'] : null,
         'date_heure'  => (string) $e['date_heure'],
         'date_fin'    => !empty($e['date_fin']) ? (string) $e['date_fin'] : null,
         // La fin retenue par le serveur (date_fin, sinon la fenêtre par
@@ -106,6 +119,8 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
             'id'      => (int) ($e['etab_id'] ?? $e['etablissement_id']),
             'nom'     => (string) ($e['etablissement_nom'] ?? ''),
             'type'    => (string) ($e['etab_type'] ?? ''),
+            // Thème du bar ou cuisine du resto (v48), null s'il n'est pas choisi.
+            'ambiance' => !empty($e['etab_ambiance']) ? (string) $e['etab_ambiance'] : null,
             'ville'   => (string) ($e['ville'] ?? ''),
             'note'    => $e['etab_note'] !== null ? round((float) $e['etab_note'], 1) : null,
             'nb_avis' => (int) ($e['etab_nb_avis'] ?? 0),
@@ -138,6 +153,9 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
             'complet'   => remplissage($quota, $inscrits)['complet'],
         ],
 
+        // Les premiers inscrits visibles, sous la barre des inscrits.
+        'inscrits_apercu' => apiInscritsApercu($apercus[$id] ?? null),
+
         'reduction'    => $e['reduction'] !== null ? (int) $e['reduction'] : null,
         'prix_normal'  => $e['prix_normal'] !== null ? (float) $e['prix_normal'] : null,
         'is_gratuit'   => (bool) ($e['is_gratuit'] ?? false),
@@ -164,10 +182,28 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
     ];
 }
 
+/**
+ * L'aperçu des inscrits au format de l'application.
+ *
+ * @param array{personnes: list<array{id:int, prenom:string, photo:?string}>, visibles:int}|null $a
+ * @return array{personnes: list<array{id:int, prenom:string, photo_url:?string}>, visibles:int}
+ */
+function apiInscritsApercu(?array $a): array
+{
+    return [
+        'personnes' => array_map(static fn (array $p): array => [
+            'id'        => $p['id'],
+            'prenom'    => $p['prenom'],
+            'photo_url' => apiPhotoUrl($p['photo']),
+        ], $a['personnes'] ?? []),
+        'visibles' => (int) ($a['visibles'] ?? 0),
+    ];
+}
+
 apiReponse([
     'success'    => true,
     'evenements' => array_map(
-        static fn (array $e): array => apiEvenement($e, $amisParEvent, $etabsSuivis, $collaborations, $maNaissance),
+        static fn (array $e): array => apiEvenement($e, $amisParEvent, $etabsSuivis, $collaborations, $maNaissance, $apercus),
         $resultat['evenements']
     ),
     'pagination' => [
@@ -186,6 +222,11 @@ apiReponse([
     'filtres' => [
         'type'    => $criteres['type'],
         'musique' => $criteres['musique'],
+        'ambiance' => $criteres['ambiance'],
+        // Les filtres propres à chaque type de lieu (retour du 4 décembre
+        // 2026) : thèmes de bar et cuisines, catalogue includes/ambiances.php.
+        'themes_bar' => ambiancesPourApi(themesBar()),
+        'types_resto' => ambiancesPourApi(typesResto()),
         // Le catalogue vient de musique.php, source unique partagee avec le
         // web : un style ajoute la-bas apparait dans l'application sans
         // qu'une seule ligne ne change ici.

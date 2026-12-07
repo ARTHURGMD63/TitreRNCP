@@ -28,6 +28,8 @@
 require_once __DIR__ . '/interets.php';
 require_once __DIR__ . '/social.php';
 require_once __DIR__ . '/musique.php';
+require_once __DIR__ . '/ambiances.php';
+require_once __DIR__ . '/sports.php';
 require_once __DIR__ . '/agregats.php';
 require_once __DIR__ . '/cache.php';
 require_once __DIR__ . '/evenements_temps.php';
@@ -57,13 +59,14 @@ const HUB_EVENEMENTS_PAR_PAGE = 24;
  * ce soir ».
  *
  * @param array<string,mixed> $get typiquement $_GET
- * @return array{vue:string, type:string, musique:string, q:string,
+ * @return array{vue:string, type:string, musique:string, ambiance:string, discipline:string, q:string,
  *               ecole:string, interet:string, comme_moi:bool,
  *               page_profils:int, page_evenements:int, tranche_evenements:bool, tranche_profils:bool}
  */
 function hubCriteres(array $get): array
 {
     $musique = is_string($get['musique'] ?? null) ? $get['musique'] : '';
+    $ambiance = is_string($get['ambiance'] ?? null) ? $get['ambiance'] : '';
     $interet = trim(is_string($get['interest'] ?? null) ? $get['interest'] : '');
 
     // Deux vues seulement : une valeur inconnue retombe sur les soirées,
@@ -74,6 +77,10 @@ function hubCriteres(array $get): array
         'vue'             => $vue,
         'type'            => is_string($get['type'] ?? null) ? $get['type'] : 'all',
         'musique'         => styleMusiqueValide($musique) ? $musique : '',
+        // Thème de bar ou cuisine de resto (v48) ; inconnu, il ne filtre rien.
+        'ambiance'        => ambianceValide($ambiance) ? $ambiance : '',
+        // La discipline des événements de club (?type=sport&discipline=padel).
+        'discipline'      => is_string($get['discipline'] ?? null) && sportValide($get['discipline']) ? $get['discipline'] : '',
         'q'               => trim(is_string($get['q'] ?? null) ? $get['q'] : ''),
         'ecole'           => trim(is_string($get['ecole'] ?? null) ? $get['ecole'] : ''),
         // `interet` garde la valeur réservée telle quelle plutôt que de la
@@ -627,7 +634,7 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
                  WHERE $finEff >= '$maintenantParis'
                    AND " . sqlEtablissementVisible('et') . "
                    AND " . sqlEvenementNonAnnule('e') . "
-                   AND e.type <> 'sport'
+                   AND " . ($filter === 'sport' ? "e.type = 'sport'" : "e.type <> 'sport'") . "
                    AND (e.id IN ($trousMoi)
                         OR ($clotureSql > '$maintenantParis'
                             AND (e.quota <= 0
@@ -641,6 +648,15 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
         $friendPlaceholders = $friendEventIds ? implode(',', array_fill(0, count($friendEventIds), '?')) : '0';
         $ouE .= " AND (et.id IN ($etabPlaceholders) OR e.id IN ($friendPlaceholders))";
         $paramsE = array_merge($paramsE, $etabsSuivis, $friendEventIds);
+    } elseif ($filter === 'sport') {
+        // L'espace Clubs de l'onglet Sport (retour du 4 décembre 2026) : les
+        // événements de club, servis comme le fil d'Explorer. Le type est
+        // déjà posé ci-dessus ; la discipline affine.
+        $discipline = (string) ($criteres['discipline'] ?? '');
+        if ($discipline !== '') {
+            $ouE .= " AND e.sport = ?";
+            $paramsE[] = $discipline;
+        }
     } elseif ($filter !== 'all') {
         $ouE .= " AND e.type = ?";
         $paramsE[] = $filter;
@@ -649,6 +665,13 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
     if ($musique !== '') {
         $ouE .= " AND e.style_musique = ?";
         $paramsE[] = $musique;
+    }
+
+    // L'ambiance est celle du lieu (v48) : un bar rock, un resto italien.
+    $ambiance = (string) ($criteres['ambiance'] ?? '');
+    if ($ambiance !== '') {
+        $ouE .= " AND et.ambiance = ?";
+        $paramsE[] = $ambiance;
     }
 
     if ($q !== '') {
@@ -701,7 +724,7 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
     // FIELD() rejoue l'ordre établi à l'étape 1 : un IN() ne garantit
     // aucun ordre, et le sponsoring payé se retrouverait au hasard.
     $stmtE = $pdo->prepare(
-        "SELECT e.*, et.id AS etab_id, et.nom AS etablissement_nom, et.type AS etab_type, et.ville,
+        "SELECT e.*, et.id AS etab_id, et.nom AS etablissement_nom, et.type AS etab_type, et.ville, et.ambiance AS etab_ambiance,
                 et.latitude AS etab_latitude, et.longitude AS etab_longitude,
                 (SELECT p.fichier FROM etablissement_photos p
                   WHERE p.etablissement_id = et.id
