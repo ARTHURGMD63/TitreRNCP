@@ -1093,6 +1093,9 @@ export const api = {
    * Supprime le compte (étudiant) ou en fait la demande (partenaire).
    * `supprime` : le compte n'existe plus ; `demande` : transmise à l'équipe.
    */
+  /** Toutes les données du compte, en JSON (RGPD, droits d'accès et de portabilité). */
+  mesDonnees: (jeton: string) =>
+    appelApi<{ success: true; donnees: Record<string, unknown> }>('mes_donnees.php', { jeton }),
   supprimerCompte: (jeton: string, motDePasse: string) =>
     appelApi<{ success: true; supprime: boolean; demande?: boolean }>('supprimer_compte.php', { methode: 'POST', jeton, corps: { mot_de_passe: motDePasse } }),
   /** Change le mot de passe ; les autres appareils sont déconnectés. */

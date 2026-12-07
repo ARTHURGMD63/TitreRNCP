@@ -26,6 +26,8 @@ import { ReglagesNotifications } from '../composants/ReglagesNotifications';
 import { SectionTelephone } from '../composants/SectionTelephone';
 import { Display, T, TitreSection } from '../composants/Texte';
 import { ecrireALEquipe } from '../contact';
+import { useToast } from '../composants/Toast';
+import { ErreurExport, telechargerMesDonnees } from '../mesDonnees';
 import { useJeton, useSession } from '../session';
 import { fs, rayon } from '../theme';
 import { useTheme } from '../useTheme';
@@ -52,6 +54,20 @@ export default function MonCompte() {
   const [erreurMdp, setErreurMdp] = useState<string | null>(null);
   const [succesMdp, setSuccesMdp] = useState<string | null>(null);
   const [enCoursMdp, setEnCoursMdp] = useState(false);
+  const [export_, setExport] = useState(false);
+  const toast = useToast();
+
+  async function exporter() {
+    if (export_) return;
+    setExport(true);
+    try {
+      await telechargerMesDonnees(jeton);
+    } catch (e) {
+      toast(e instanceof ErreurApi || e instanceof ErreurExport ? e.message : 'Export impossible. Réessaie plus tard.', 'error');
+    } finally {
+      setExport(false);
+    }
+  }
 
   // Premier temps : un code part vers la nouvelle adresse.
   async function demanderCodeEmail() {
@@ -240,6 +256,14 @@ export default function MonCompte() {
         </View>
 
         <ReglagesNotifications />
+
+        <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, padding: 14, marginBottom: 16 }}>
+          <TitreSection style={{ marginBottom: 8 }}>Mes données</TitreSection>
+          <T taille={fs[4]} couleur={c.gris} style={{ marginBottom: 14 }}>
+            Toutes les informations de ton compte (profil, sorties, abonnements, avis), dans un fichier à enregistrer ou à envoyer.
+          </T>
+          <Bouton libelle="Télécharger mes données" icone="telecharger" variante="contour" plein chargement={export_} onPress={() => void exporter()} testID="mes-donnees" />
+        </View>
 
         <Bouton libelle="Aide et contact" icone="info" variante="contour" plein onPress={() => ecrireALEquipe(profil?.email)} />
       </Contenu>
