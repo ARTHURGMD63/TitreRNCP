@@ -2,9 +2,10 @@
  * Le hub étudiant — explore.php.
  *
  * En-tête : le logo, la recherche et la cloche, puis « Les bons plans [du
- * moment.] ». Une rangée de chips : Filtres, Tout, Pour moi, Carte, Bars,
- * Boîtes, Restos. Les styles de musique sont dans le panneau Filtres
- * (refonte 2026-11) ; le filtrage, lui, n'a pas changé. Puis les cartes —
+ * moment.] ». Une rangée de chips : Filtres, Tout, Bars, Boîtes, Restos.
+ * Le panneau Filtres propose les filtres du type de lieu choisi (retour du
+ * 4 décembre 2026) : thème de bar, musique de boîte, cuisine de resto ;
+ * les trois à la suite sur « Tout » (FiltresExplorer.tsx). Puis les cartes —
  * la première en couleur accent —, l'état vide, « Voir plus d'événements ».
  *
  * La partie Personnes de l'ancien sélecteur Événements / Personnes vit
@@ -19,12 +20,13 @@ import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { api, type CibleInvitation, type Evenement, type Notification } from '../../api';
+import { api, type CibleInvitation, type Evenement, type Notification, type OptionFiltre } from '../../api';
 import { Bouton } from '../../composants/Bouton';
 import { CarteEvenement, enregistrerStyles } from '../../composants/CarteEvenement';
 import { Apparition } from '../../composants/Animations';
 import { BarreRecherche } from '../../composants/BarreRecherche';
-import { EnTeteApp, PanneauFiltres, rangeeChips, Tuile, useRubrique } from '../../composants/Design';
+import { EnTeteApp, rangeeChips, Tuile, useRubrique } from '../../composants/Design';
+import { nbFiltres, PanneauFiltresExplorer, type ChoixFiltres } from '../../composants/FiltresExplorer';
 import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
 import { LienFleche, Pilule } from '../../composants/Elements';
 import { RangeeDefilante } from '../../composants/RangeeDefilante';
@@ -32,12 +34,11 @@ import { Feuille } from '../../composants/Feuille';
 import { Icone } from '../../composants/Icone';
 import { ElementNotification, FeuilleInvitation, FermerFeuille, NotificationsVides, SurtitreFeuille } from '../../composants/Social';
 import { Display, T, TitreEcran } from '../../composants/Texte';
-import { ICONES_TYPE } from '../../catalogue';
 import { ts } from '../../format';
 import { useChargementAuRetour } from '../../fraicheur';
 import { ajouterSansDoublon } from '../../listes';
 import { useJeton } from '../../session';
-import { couleursCategorie, espace, fs, gutter, lh, rayon } from '../../theme';
+import { espace, fs, gutter, lh, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 const TYPES = [
@@ -64,6 +65,10 @@ export default function Hub() {
 
   const [type, setType] = useState('all');
   const [musique, setMusique] = useState('');
+  // Thème de bar ou cuisine de resto (v48) : l'ambiance du lieu.
+  const [ambiance, setAmbiance] = useState('');
+  const [themesBar, setThemesBar] = useState<OptionFiltre[]>([]);
+  const [typesResto, setTypesResto] = useState<OptionFiltre[]>([]);
   // Pages déjà affichées : la suite se demande seule (?tranche=1), un
   // rechargement redemande tout d'un coup (liste cumulée).
   const pageE = useRef(1);
@@ -88,10 +93,12 @@ export default function Hub() {
     const numero = ++derniere.current;
     try {
       setErreur(null);
-      const r = await api.evenements(jeton, { type, musique, q, pe: pageE.current });
+      const r = await api.evenements(jeton, { type, musique, ambiance: ambiance || undefined, q, pe: pageE.current });
       if (numero !== derniere.current) return;
       enregistrerStyles(r.filtres.styles_musique);
       setStyles(r.filtres.styles_musique);
+      setThemesBar(r.filtres.themes_bar ?? []);
+      setTypesResto(r.filtres.types_resto ?? []);
       setEvenements(r.evenements);
       setResteE(r.pagination.a_suivre);
     } catch (e) {
@@ -103,7 +110,7 @@ export default function Hub() {
         setCherche(false);
       }
     }
-  }, [jeton, type, musique, q]);
+  }, [jeton, type, musique, ambiance, q]);
 
   // La page suivante seule, collée à la suite : chaque « Voir plus » ne
   // retélécharge plus toute la liste.
@@ -113,7 +120,7 @@ export default function Hub() {
     const numero = ++derniere.current;
     const page = pageE.current + 1;
     try {
-      const r = await api.evenements(jeton, { type, musique, q, pe: page, tranche: 1 });
+      const r = await api.evenements(jeton, { type, musique, ambiance: ambiance || undefined, q, pe: page, tranche: 1 });
       if (numero !== derniere.current) return;
       pageE.current = page;
       setEvenements((liste) => ajouterSansDoublon(liste ?? [], r.evenements));
@@ -123,7 +130,7 @@ export default function Hub() {
     } finally {
       if (numero === derniere.current) setChargeSuite(false);
     }
-  }, [jeton, type, musique, q, chargeSuite]);
+  }, [jeton, type, musique, ambiance, q, chargeSuite]);
 
   // Au retour sur l'onglet : rechargé si un pass a pu changer (une écriture
   // depuis, par exemple un pass annulé dans l'onglet Pass) ou passé une
@@ -135,10 +142,33 @@ export default function Hub() {
   // redessine pas à chaque rendu du fil.
   const inviter = useCallback((e: Evenement) => setInvitation({ type: 'event', id: e.id, nom: e.titre }), []);
 
-  const filtreActif = type !== 'all' || musique !== '' || q !== '';
+  const filtreActif = type !== 'all' || musique !== '' || ambiance !== '' || q !== '';
 
-  const choisirType = (t: string) => { setType(t); pageE.current = 1; setEvenements(null); };
-  const choisirMusique = (m: string) => { setMusique(m); pageE.current = 1; setEvenements(null); };
+  // Changer de type de lieu retire les filtres qui ne le concernent pas : un
+  // thème de bar n'a pas de sens sur les restos, la musique est celle des boîtes.
+  const choisirType = (t: string) => {
+    setType(t);
+    if (t === 'bar' || t === 'resto') {
+      setMusique('');
+      const catalogue = t === 'bar' ? themesBar : typesResto;
+      if (ambiance && !catalogue.some((o) => o.code === ambiance)) setAmbiance('');
+    } else if (t === 'boite') {
+      setAmbiance('');
+    }
+    pageE.current = 1;
+    setEvenements(null);
+  };
+  const appliquerFiltres = (choix: ChoixFiltres) => {
+    setMusique(choix.musique);
+    setAmbiance(choix.ambiance);
+    pageE.current = 1;
+    setEvenements(null);
+  };
+  const nbActifs = nbFiltres({ ambiance, musique });
+  const libelleActif = [
+    [...themesBar, ...typesResto].find((o) => o.code === ambiance)?.libelle,
+    styles.find((st) => st.code === musique)?.libelle,
+  ].filter(Boolean).join(', ');
   // La liste déjà affichée reste à l'écran pendant la recherche : pas de
   // clignotement à chaque lettre, seule la loupe tourne.
   const chercher = (terme: string) => {
@@ -152,7 +182,7 @@ export default function Hub() {
     if (rechercheOuverte) { setSaisie(''); chercher(''); }
     setRechercheOuverte(!rechercheOuverte);
   };
-  const toutVoir = () => { setSaisie(''); setQ(''); setRechercheOuverte(false); choisirType('all'); choisirMusique(''); };
+  const toutVoir = () => { setSaisie(''); setQ(''); setRechercheOuverte(false); choisirType('all'); appliquerFiltres({ ambiance: '', musique: '' }); };
 
   // La première carte flash porte le compte à rebours ($firstCard).
   const [instant] = useState(() => Date.now() / 1000);
@@ -190,15 +220,15 @@ export default function Hub() {
 
       <Apparition index={2}>
         <RangeeDefilante style={{ marginBottom: 20 }} contentContainerStyle={rangeeChips}>
-          {/* La musique est passée dans le panneau Filtres ; la chip le
-              signale quand un style est choisi. */}
+          {/* Les filtres du type de lieu choisi ; la chip compte ceux qui
+              sont actifs. */}
           <Pilule
-            libelle={musique ? 'Filtres · 1' : 'Filtres'}
+            libelle={nbActifs ? `Filtres (${nbActifs})` : 'Filtres'}
             icone="reglages"
             contour
             actif={false}
             onPress={() => setPanneau(true)}
-            accessibilityLabel={musique ? `Filtres, musique : ${styles.find((st) => st.code === musique)?.libelle ?? musique}` : 'Filtres'}
+            accessibilityLabel={nbActifs ? `Filtres : ${libelleActif}` : 'Filtres'}
           />
           {TYPES.filter((t) => t.code !== 'pour-moi').map((t) => (
             <Pilule
@@ -206,8 +236,6 @@ export default function Hub() {
               libelle={t.libelle}
               actif={type === t.code}
               onPress={() => choisirType(t.code)}
-              icone={ICONES_TYPE[t.code]}
-              carre={couleursCategorie[t.code]}
             />
           ))}
         </RangeeDefilante>
@@ -314,13 +342,15 @@ export default function Hub() {
             </View>
           </Feuille>
           <FeuilleInvitation cible={invitation} onClose={() => setInvitation(null)} />
-          <PanneauFiltres
+          <PanneauFiltresExplorer
             visible={panneau}
             onClose={() => setPanneau(false)}
-            section="Musique"
-            options={[{ code: '', libelle: 'Toute musique' }, ...styles]}
-            valeur={musique}
-            onAppliquer={choisirMusique}
+            type={type}
+            themesBar={themesBar}
+            musiques={styles}
+            typesResto={typesResto}
+            valeur={{ ambiance, musique }}
+            onAppliquer={appliquerFiltres}
             accent={bleu.accent}
           />
         </>

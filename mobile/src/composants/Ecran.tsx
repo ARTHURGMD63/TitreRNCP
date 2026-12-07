@@ -36,7 +36,7 @@ export function BandeauHorsLigne({ style }: { style?: StyleProp<ViewStyle> }) {
   if (depuis === null) return null;
   const d = new Date(depuis);
   // Aujourd'hui à Paris, comme l'heure affichée (format.ts).
-  const jour = dateFr(d, 'Y-m-d') === dateFr(new Date(), 'Y-m-d') ?dateFr(d, 'H\\hi') : dateFr(d, 'j M · H\\hi');
+  const jour = dateFr(d, 'Y-m-d') === dateFr(new Date(), 'Y-m-d') ?dateFr(d, 'H\\hi') : dateFr(d, 'j M à H\\hi');
   return (
     <View
       accessibilityRole="alert"
@@ -44,7 +44,7 @@ export function BandeauHorsLigne({ style }: { style?: StyleProp<ViewStyle> }) {
     >
       <Icone nom="info" taille={16} couleur={c.grisFonce} />
       <T taille={fs[3]} couleur={c.grisFonce} style={{ flex: 1 }}>
-        Hors connexion · données de {jour}
+        Hors connexion, données de {jour}
       </T>
     </View>
   );
@@ -98,6 +98,8 @@ export function Ecran({ children, avecBarre = true, rafraichit = false, onRafrai
       <ScrollView
         ref={defilementRef}
         keyboardShouldPersistTaps="handled"
+        // Faire défiler ferme le clavier (retour du 4 décembre 2026).
+        keyboardDismissMode="on-drag"
         // iOS : le contenu se décale sous le clavier, le champ du bas reste
         // visible pendant la saisie (compte, suppression, formulaires pro).
         automaticallyAdjustKeyboardInsets
@@ -167,6 +169,8 @@ export function EcranListe<T>({
         renderItem={rendre}
         keyExtractor={cle}
         keyboardShouldPersistTaps="handled"
+        // Faire défiler ferme le clavier (retour du 4 décembre 2026).
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[
           { paddingTop: plein ? 0 : top, paddingBottom: Math.max(avecBarre ? reserveBarre(bottom) : 24 + bottom, clavier + 24), width: '100%', maxWidth: 440, alignSelf: 'center' },

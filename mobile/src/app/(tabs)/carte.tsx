@@ -25,6 +25,11 @@
  * est) et recentre la carte dessus ; toucher la carte ouvre la fiche,
  * toucher le fond de carte referme le carrousel.
  *
+ * Deux appuis au plus jusqu'à la fiche (retour du 4 décembre 2026 : il en
+ * fallait quatre pour un lieu à trois soirées) : toucher un repère, ou une
+ * grappe, ouvre le carrousel sur ses soirées ; toucher une carte du
+ * carrousel ouvre la fiche, qu'elle soit la soirée courante ou sa voisine.
+ *
  * Deux soirées trop proches pour rester tapables séparément se regroupent en
  * une pastille « 3 soirées ». Le seuil suit le zoom affiché, par crans d'un
  * demi-niveau : la carte ne se redessine pas à chaque glissement du doigt,
@@ -348,7 +353,7 @@ const CarteSoiree = memo(function CarteSoiree({ evenement, actif, largeur, onPre
       onPress={() => onPress(evenement)}
       accessibilityRole="button"
       accessibilityLabel={etiquetteEvenement(evenement)}
-      accessibilityHint={actif ? 'Ouvre la fiche de la soirée' : 'Affiche cette soirée sur la carte'}
+      accessibilityHint="Ouvre la fiche de la soirée"
       style={[
         {
           width: largeur, height: HAUTEUR_CARTE, backgroundColor: c.blanc, borderRadius: rayon.personne, padding: 14,
@@ -361,20 +366,19 @@ const CarteSoiree = memo(function CarteSoiree({ evenement, actif, largeur, onPre
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
           {evenement.en_cours
             ? <PastilleEnCours />
-            : <Pastille libelle={dateFr(evenement.date_heure, 'D j M · H\\hi')} fond={c.surface2} encre={c.noir} />}
-          {remise ? <Pastille libelle={remise} fond={c.succesClair} encre={c.succes} /> : null}
+            : <Pastille libelle={dateFr(evenement.date_heure, 'D j M à H\\hi')} fond={c.surface2} encre={c.noir} />}
+          {remise ? <Pastille libelle={remise} fond={c.surface2} encre={c.noir} /> : null}
         </View>
         <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: taille.titreCarteSport - 2, letterSpacing: -0.03 * (taille.titreCarteSport - 2), color: c.noir }}>
           {evenement.titre}
         </Text>
         <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 1 }}>
-          {evenement.etablissement.nom}{type ? ` · ${type}` : ''}
+          {evenement.etablissement.nom}{type ? `, ${type}` : ''}
         </T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: teinte }} />
         <T taille={fs[3]} poids={600}>{libelleInscrits(evenement.places.inscrits)}</T>
-        {evenement.places.complet ? <T taille={fs[3]} poids={600} couleur={c.danger}>· Complet</T> : null}
+        {evenement.places.complet ? <T taille={fs[3]} poids={600} couleur={c.danger}>Complet</T> : null}
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
           {amis ? (
             <AvatarsEmpiles
@@ -514,20 +518,10 @@ export default function CarteEvenements() {
   }
 
   function ouvrirGrappe(grappe: Grappe) {
-    // Deux établissements à la même adresse ne se sépareront jamais en
-    // zoomant : au plancher, on ouvre le carrousel sur la première soirée
-    // (les autres la suivent) plutôt que de zoomer indéfiniment dans le vide.
-    const region = regionRef.current;
-    if (region.latitudeDelta <= 0.004) {
-      choisirRepere(grappe.evenements[0]);
-      return;
-    }
-    carteRef.current?.animateToRegion({
-      latitude: grappe.latitude,
-      longitude: grappe.longitude,
-      latitudeDelta: Math.max(0.002, region.latitudeDelta / 2.5),
-      longitudeDelta: Math.max(0.002, region.longitudeDelta / 2.5),
-    }, 400);
+    // Plus de zoom par paliers : la grappe ouvre tout de suite le carrousel
+    // sur sa première soirée, les autres la suivent d'un glissement. La
+    // fiche est donc à un appui de plus, deux en tout.
+    choisirRepere(grappe.evenements[0]);
   }
 
   function auDefilement(ev: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -541,10 +535,9 @@ export default function CarteEvenements() {
   }
 
   function toucherCarte(e: Evenement) {
-    // La carte voisine, qui dépasse sur le côté, devient la soirée courante ;
-    // la carte courante ouvre sa fiche.
-    if (e.id !== selectionId) choisirRepere(e);
-    else router.push({ pathname: '/evenement/[id]', params: { id: String(e.id) } });
+    // Toute carte du carrousel ouvre sa fiche, même la voisine qui dépasse
+    // sur le côté : un appui de moins.
+    router.push({ pathname: '/evenement/[id]', params: { id: String(e.id) } });
   }
 
   async function meLocaliser() {
