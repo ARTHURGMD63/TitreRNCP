@@ -34,6 +34,7 @@ import { router } from 'expo-router';
 import { actions, api, ErreurApi, type CibleInvitation, type Creneau, type Evenement, type ReponseSport, type Squad } from '../../api';
 import { CarteEvenement } from '../../composants/CarteEvenement';
 import { FeuilleInvitation } from '../../composants/Social';
+import { FeuilleSignalementEvenement, type CibleSignalement } from '../../composants/Signalement';
 import { ajouterSansDoublon } from '../../listes';
 import { NIVEAUX_SQUAD, SPORTS, TYPES_SQUAD } from '../../catalogue';
 import { Apparition, PressableAnime } from '../../composants/Animations';
@@ -98,7 +99,7 @@ function cleSport(e: ElementSport): string {
 
 // ─── Événement d'étudiant (squad) ───────────────────────────────────────────
 
-const CarteSquad = React.memo(function CarteSquad({ s, onGerer }: { s: Squad; onGerer: (id: number) => void }) {
+const CarteSquad = React.memo(function CarteSquad({ s, onGerer, onSignaler }: { s: Squad; onGerer: (id: number) => void; onSignaler: (s: Squad) => void }) {
   const { c } = useTheme();
   const sport = useRubrique('sport');
   const jeton = useJeton();
@@ -162,16 +163,31 @@ const CarteSquad = React.memo(function CarteSquad({ s, onGerer }: { s: Squad; on
           </Text>
         </Text>
         <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: taille.titreCarte, lineHeight: taille.titreCarte * 1.2, letterSpacing: -0.02 * taille.titreCarte, color: c.noir }}>{s.titre}</Text>
+        {/* L'auteur ouvre son profil (le suivre, le bloquer, le signaler). */}
         <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>
-          {s.est_createur ? 'Ton événement' : `Par ${court(s.createur.prenom, s.createur.nom)}`}{s.lieu ? `, ${s.lieu}` : ''}
+          {s.est_createur ? 'Ton événement' : (
+            <Text
+              onPress={() => router.push({ pathname: '/etudiant/[id]', params: { id: String(s.createur.id) } })}
+              accessibilityRole="link"
+              style={{ fontFamily: sans(600), color: c.grisFonce, textDecorationLine: 'underline' }}
+            >
+              {`Par ${court(s.createur.prenom, s.createur.nom)}`}
+            </Text>
+          )}{s.lieu ? `, ${s.lieu}` : ''}
         </T>
         {s.description ? <T taille={fs[3]} couleur={c.gris} numberOfLines={2}>{Array.from(s.description).slice(0, 80).join('')}{Array.from(s.description).length > 80 ? '…' : ''}</T> : null}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 10, marginTop: 2, borderTopWidth: 1, borderTopColor: c.grisClair }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
           <AvatarsEmpiles personnes={s.membres.slice(0, 3).map((m, i) => ({ cle: `${m.prenom}${i}`, prenom: m.prenom }))} fond={c.blanc} taille={22} />
           <T taille={fs[3]} couleur={c.gris}>{membres}/{s.places.quota}</T>
+          {s.est_createur ? null : (
+            <Pressable onPress={() => onSignaler(s)} accessibilityRole="button" accessibilityLabel={`Signaler l'événement ${s.titre}`}
+              hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}>
+              <Text style={{ fontFamily: sans(600), fontSize: fs[2], color: c.gris, textDecorationLine: 'underline' }}>Signaler</Text>
+            </Pressable>
+          )}
         </View>
 
         {s.est_createur
@@ -242,6 +258,10 @@ export default function Sport() {
 
   // ── Espace Clubs : le fil des événements de club, comme Explorer ──
   const [clubs, setClubs] = useState<Evenement[] | null>(null);
+  const [erreurClubs, setErreurClubs] = useState<string | null>(null);
+  const clubsCharges = useRef(false);
+  const [aSignaler, setASignaler] = useState<CibleSignalement | null>(null);
+  const signalerSquad = useCallback((sq: Squad) => setASignaler({ auteurId: sq.createur.id, titre: sq.titre, evenementId: sq.id }), []);
   const [resteClubs, setResteClubs] = useState(false);
   const [suiteClubs, setSuiteClubs] = useState(false);
   const pageClubs = useRef(1);
@@ -252,11 +272,19 @@ export default function Sport() {
     try {
       const r = await api.evenements(jeton, { type: 'sport', discipline: sport || undefined, pe: 1 });
       if (numero !== derniereClubs.current) return;
+      setErreurClubs(null);
+      clubsCharges.current = true;
       setClubs(r.evenements);
       setResteClubs(r.pagination.a_suivre);
     } catch (e) {
-      if (numero === derniereClubs.current) toast(e instanceof Error ? e.message : 'Chargement impossible.', 'error');
-      if (numero === derniereClubs.current) setClubs((l) => l ?? []);
+      // Une liste déjà là reste à l'écran et l'échec passe par un toast ;
+      // sans liste, l'erreur s'affiche avec « Réessayer » (et non « aucun
+      // événement », qui laissait croire qu'il n'y en avait pas).
+      if (numero === derniereClubs.current) {
+        const message = e instanceof Error ? e.message : 'Chargement impossible.';
+        if (clubsCharges.current) toast(message, 'error');
+        else setErreurClubs(message);
+      }
     } finally {
       if (numero === derniereClubs.current) setRafraichit(false);
     }
@@ -313,8 +341,8 @@ export default function Sport() {
   const rendu = useCallback((e: ElementSport) => (
     e.genre === 'creneau' ? <CarteCreneau cr={e.cr} onPress={() => ouvrirCreneau(e.cr.id)} />
       : e.genre === 'club' ? <CarteEvenement ev={e.ev} premiere={false} onInviter={inviterClub} />
-        : <CarteSquad s={e.s} onGerer={setGestion} />
-  ), [inviterClub]);
+        : <CarteSquad s={e.s} onGerer={setGestion} onSignaler={signalerSquad} />
+  ), [inviterClub, signalerSquad]);
 
   const entete = (
     <>
@@ -408,7 +436,11 @@ export default function Sport() {
     </>
   );
 
-  const vide = espaceSport === 'clubs' ? (clubs === null ? <Contenu><Chargement /></Contenu> : (
+  const vide = espaceSport === 'clubs' ? (clubs === null ? (
+    erreurClubs
+      ? <Contenu><Erreur message={erreurClubs} onReessayer={() => { setErreurClubs(null); void chargerClubs(); }} /></Contenu>
+      : <Contenu><Chargement /></Contenu>
+  ) : (
     <Contenu style={{ paddingTop: 0 }}>
       <VideSport titre={`Aucun événement de club${sport ? ' dans ce sport' : ''} pour le moment.`} texte="Matchs, tournois, stages et initiations des clubs apparaîtront ici." />
     </Contenu>
@@ -445,6 +477,7 @@ export default function Sport() {
       horsDefilement={
         <>
           <FeuilleInvitation cible={invitation} onClose={() => setInvitation(null)} />
+          <FeuilleSignalementEvenement cible={aSignaler} onClose={() => setASignaler(null)} />
           <FeuilleCreation visible={creation} onClose={() => setCreation(false)} onCree={(m) => { toast(m, 'success'); setCreation(false); setEspaceSport('etudiants'); setRubrique('abonnements'); void charger(); }} />
           <FeuilleGestion squadId={gestion} onClose={() => { setGestion(null); if (gestionModifiee.current) { gestionModifiee.current = false; void charger(); } }} onModifie={() => { gestionModifiee.current = true; }} onSupprime={() => { setGestion(null); void charger(); }} />
           <FiltresSport
