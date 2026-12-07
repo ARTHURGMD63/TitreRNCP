@@ -235,7 +235,7 @@ export default function Moi() {
           </View>
 
           <T taille={fs[4]} couleur={c.gris} style={{ marginTop: 16, marginBottom: 18 }}>
-            {xp.stats.events} sorties, {xp.stats.follows} abonnements, {xp.stats.avis} avis
+            {xp.stats.events} sorties, {xp.stats.squads} parties de sport, {xp.stats.follows} abonnements, {xp.stats.avis} avis
           </T>
 
           {/* grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) ; gap: 16px 10px */}

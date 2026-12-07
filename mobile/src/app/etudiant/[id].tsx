@@ -22,7 +22,7 @@ import { Icone } from '../../composants/Icone';
 import { Display, Mono, T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
-import { majuscules } from '../../format';
+import { TYPES_SQUAD } from '../../catalogue';
 import { useJeton } from '../../session';
 import { fixe, fs, hauteurBouton, lh, lsEm, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -206,17 +206,14 @@ export default function ProfilEtudiant() {
 
         {u.squads_communs.length ? (
           <CarteSection>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <Icone nom="eclair" taille={18} couleur={c.surLimeClair} />
-              <T taille={fs[4]} poids={700} couleur={c.surLimeClair}>En commun</T>
-            </View>
+            <T taille={fs[4]} poids={700} couleur={c.surLimeClair} style={{ marginBottom: 10 }}>En commun</T>
             <T taille={fs[4]} couleur={c.grisFonce}>
-              Vous faites partie de <T taille={fs[4]} poids={700}>{u.squads_communs.length} Squads</T> ensemble.
+              Vous avez <T taille={fs[4]} poids={700}>{u.squads_communs.length === 1 ? '1 partie de sport' : `${u.squads_communs.length} parties de sport`}</T> en commun.
             </T>
             <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {u.squads_communs.map((s, i) => (
                 <View key={i} style={{ backgroundColor: c.bleu, paddingVertical: 4, paddingHorizontal: 12, borderRadius: rayon.pill }}>
-                  <T taille={fs[2]} poids={700} couleur={fixe.surLave}>{majuscules(s.type)}</T>
+                  <T taille={fs[2]} poids={700} couleur={fixe.surLave}>{TYPES_SQUAD[s.type] ?? s.type}</T>
                 </View>
               ))}
             </View>

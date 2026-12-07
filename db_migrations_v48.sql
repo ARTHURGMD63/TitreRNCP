@@ -18,3 +18,9 @@ SET @s := IF(@c = 0,
   'ALTER TABLE etablissements ADD COLUMN ambiance VARCHAR(20) NULL DEFAULT NULL',
   'SELECT "ambiance déjà présente"');
 PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+
+-- Les badges en français et sans « squad », qui n'existe plus côté
+-- étudiant (relecture de lancement du 7 décembre 2026). Rejouable.
+UPDATE badges SET nom = 'Sportif',         description = 'Ta première partie de sport' WHERE code = 'first_squad';
+UPDATE badges SET nom = 'Esprit d''équipe', description = '5 parties de sport jouées'    WHERE code = 'five_squads';
+UPDATE badges SET nom = 'Prévoyant',       description = 'Inscrit 7 jours avant'       WHERE code = 'early_bird';

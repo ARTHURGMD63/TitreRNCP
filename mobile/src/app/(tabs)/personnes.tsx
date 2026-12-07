@@ -252,7 +252,7 @@ export default function Personnes() {
                 <CarteSuggestion
                   key={sg.id}
                   p={sg}
-                  motif={sg.interets_communs.length ? '#' + sg.interets_communs.slice(0, 2).join(' #') : sg.squads_communs > 0 ? 'Squad en commun' : 'Même école'}
+                  motif={sg.interets_communs.length ? '#' + sg.interets_communs.slice(0, 2).join(' #') : sg.squads_communs > 0 ? 'Sport en commun' : 'Même école'}
                 />
               ))}
             </ScrollView>

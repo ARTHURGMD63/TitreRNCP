@@ -32,7 +32,7 @@ import { router, useFocusEffect } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 
 import { actions, api, ErreurApi, type GenrePass, type Pass, type ReponseWallet, type SquadAgenda } from '../../api';
-import { SPORTS } from '../../catalogue';
+import { NIVEAUX_SQUAD, SPORTS, TYPES_SQUAD } from '../../catalogue';
 import { ErreurBillet, telechargerBillet } from '../../billetPdf';
 import { Apparition, PressableAnime, useMouvementReduit } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
@@ -489,11 +489,11 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
       router.navigate('/squads');
       return;
     }
-    if (!(await confirmer('Veux-tu vraiment quitter ce groupe de sport ?'))) return;
+    if (!(await confirmer('Veux-tu vraiment quitter cette partie de sport ?'))) return;
     setAttente(true);
     try {
       await actions.quitterSquad(jeton, sq.id);
-      toast('Groupe quitté !', 'success');
+      toast('Tu as quitté la partie.', 'success');
       differer(onQuitte, 1000);
     } catch (e) {
       setAttente(false);
@@ -505,11 +505,11 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
     <View style={{ width: largeur, backgroundColor: c.blanc, borderRadius: rayon.carte, padding: 18, gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: sport.texteDoux }}>Session {sq.type}</Text>
+          <Text style={{ fontFamily: sans(600), fontSize: 12, letterSpacing: 0.06 * 12, textTransform: 'uppercase', color: sport.texteDoux }}>{TYPES_SQUAD[sq.type] ?? sq.type}</Text>
           <T taille={17} poids={700} style={{ letterSpacing: -0.02 * 17 }}>{sq.titre}</T>
         </View>
         <PressableAnime onPress={quitter} disabled={attente} accessibilityRole="button"
-          accessibilityLabel={sq.est_createur ? 'Gérer mon événement' : 'Quitter ce groupe'}
+          accessibilityLabel={sq.est_createur ? 'Gérer mon événement' : 'Quitter cette partie'}
           accessibilityState={{ disabled: attente, busy: attente }}
           style={{ width: 44, height: 44, borderRadius: rayon.bouton, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: attente ? 0.5 : 1 }}>
           <Icone nom={sq.est_createur ? 'engrenage' : 'croix'} taille={18} couleur={c.noir} />
@@ -517,7 +517,7 @@ function CarteSquadAgenda({ sq, largeur, onQuitte }: { sq: SquadAgenda; largeur:
       </View>
       <T taille={fs[4]} poids={600}>{dateFr(sq.date_heure, 'D j M à H\\hi')}</T>
       <T taille={fs[4]} couleur={c.gris}>{sq.lieu}</T>
-      <T taille={fs[4]} couleur={c.gris}>Organisé par {sq.createur_prenom}, niveau {sq.niveau}</T>
+      <T taille={fs[4]} couleur={c.gris}>Organisé par {sq.createur_prenom}, niveau {(NIVEAUX_SQUAD[sq.niveau] ?? sq.niveau).toLowerCase()}</T>
     </View>
   );
 }
@@ -726,7 +726,7 @@ export default function Wallet() {
 
             {squads.length ? (
               <Apparition index={4}>
-                <EnTeteListe titre={`${squads.length} squad${squads.length > 1 ? 's' : ''} prévu${squads.length > 1 ? 's' : ''}`} droite="Sport" vers="/squads" />
+                <EnTeteListe titre={squads.length > 1 ? `${squads.length} parties de sport prévues` : '1 partie de sport prévue'} droite="Sport" vers="/squads" />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={largeurCarte * 0.88 + 12} decelerationRate="fast"
                   style={{ flexGrow: 0, marginHorizontal: -gutter, marginBottom: 16 }} contentContainerStyle={{ gap: 12, paddingHorizontal: gutter }}>
                   {squads.map((sq) => <CarteSquadAgenda key={sq.id} sq={sq} largeur={largeurCarte * 0.88} onQuitte={() => charger()} />)}

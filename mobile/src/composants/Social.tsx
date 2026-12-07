@@ -135,8 +135,7 @@ export const LignePersonne = React.memo(function LignePersonne({ p, etat, intere
           {squadsCommuns > 0 ? (
             <Pulsation>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: fixe.squadCommun, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 8 }}>
-                <Icone nom="eclair" taille={12} couleur={fixe.basalte} />
-                <T taille={fs[2]} poids={600} couleur={fixe.basalte}>Squad commun</T>
+                <T taille={fs[2]} poids={600} couleur={fixe.basalte}>Sport en commun</T>
               </View>
             </Pulsation>
           ) : null}

@@ -29,7 +29,7 @@ $stmt = $pdo->prepare('SELECT createur_id FROM squads WHERE id = ?');
 $stmt->execute([$squad_id]);
 $createur = $stmt->fetchColumn();
 if ($createur !== false && (int) $createur === (int) $_SESSION['user_id']) {
-    echo json_encode(['success' => false, 'message' => 'Tu as créé ce squad : supprime-le plutôt que de le quitter.']);
+    echo json_encode(['success' => false, 'message' => 'Tu as créé cette partie : supprime-la plutôt que de la quitter.']);
     exit;
 }
 
@@ -40,9 +40,9 @@ if ($stmt->execute([$squad_id, $_SESSION['user_id']])) {
         // doivent cesser d'afficher « Complet ».
         fluxToucher($pdo, canalSquad((int) $squad_id));
 
-        echo json_encode(['success' => true, 'message' => 'Squad quitté avec succès']);
+        echo json_encode(['success' => true, 'message' => 'Tu as quitté la partie.']);
     } else {
-        echo json_encode(['success' => false, 'message' => 'Tu ne fais pas partie de ce squad']);
+        echo json_encode(['success' => false, 'message' => 'Tu ne participes pas à cette partie.']);
     }
 } else {
     echo json_encode(['success' => false, 'message' => 'Erreur serveur']);

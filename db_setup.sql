@@ -378,11 +378,11 @@ INSERT IGNORE INTO badges (code, nom, description, icon, couleur) VALUES
 ('first_event',   'Premier pas',      'Ton tout premier event',      'trophee',   'var(--rouge)'),
 ('five_events',   'Régulier',         '5 events à ton actif',        'flamme',    'var(--orange)'),
 ('ten_events',    'Noctambule',       '10 events validés',           'lune',      'var(--bleu)'),
-('first_squad',   'Team player',      'Rejoint ta première squad',   'drapeau',   'var(--lime)'),
-('five_squads',   'Social butterfly', '5 squads rejointes',          'papillon',  'var(--rouge)'),
+('first_squad',   'Sportif',          'Ta première partie de sport', 'drapeau',   'var(--lime)'),
+('five_squads',   'Esprit d''équipe', '5 parties de sport jouées',   'papillon',  'var(--rouge)'),
 ('first_follow',  'Connecté',         'Suivi ta première personne',  'personnes', 'var(--bleu)'),
 ('reviewer',      'Critique',         'Laissé ton premier avis',     'oiseau',    'var(--orange)'),
-('early_bird',    'Early bird',       'Inscrit 7j avant un event',   'etoile',    'var(--lime)'),
+('early_bird',    'Prévoyant',        'Inscrit 7 jours avant',       'etoile',    'var(--lime)'),
 ('saver_50',      'Économe',          '50€ économisés au total',     'piece',     'var(--rouge)');
 
 -- ─────────────────────  DONNÉES DE DÉMONSTRATION  ─────────────────────

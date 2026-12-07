@@ -49,7 +49,7 @@ const LigneEtudiant = React.memo(function LigneEtudiant({ e, onSupprime }: { e: 
         <T taille={fs[4]} poids={700}>{e.prenom} {e.nom}</T>
         <T taille={fs[2]} couleur={c.gris}>{e.ecole ?? '—'}{e.promo ? ', ' + e.promo : ''}</T>
         <T taille={fs[2]} couleur={c.gris} style={{ marginTop: 2 }}>
-          {e.sorties} sorties, {e.presences} présences, {e.squads} squads, {nombre(Math.round(e.economies))}€
+          {e.sorties} sorties, {e.presences} présences, {e.squads} parties de sport, {nombre(Math.round(e.economies))}€
         </T>
       </View>
       <T taille={fs[2]} couleur={c.gris} style={{ textAlign: 'right', marginRight: 4 }}>

@@ -26,7 +26,7 @@ $stmt->execute([$squad_id, $_SESSION['user_id']]);
 $squad = $stmt->fetch();
 
 if (!$squad) {
-    echo json_encode(['success' => false, 'message' => 'Non autorisé à supprimer ce squad']);
+    echo json_encode(['success' => false, 'message' => 'Tu ne peux pas supprimer cette partie.']);
     exit;
 }
 
@@ -37,7 +37,7 @@ try {
     $stmt = $pdo->prepare("DELETE FROM squads WHERE id = ?");
     $stmt->execute([$squad_id]);
     $pdo->commit();
-    echo json_encode(['success' => true, 'message' => 'Squad supprimé avec succès']);
+    echo json_encode(['success' => true, 'message' => 'Partie supprimée.']);
 } catch (PDOException $e) {
     $pdo->rollBack();
     echo json_encode(['success' => false, 'message' => 'Erreur serveur']);
