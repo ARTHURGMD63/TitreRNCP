@@ -24,7 +24,10 @@ import { etiquetteCulture, useInscriptionCulture } from '../../composants/CarteC
 import { PastilleEnCours } from '../../composants/CarteEvenement';
 import { Chargement, Ecran, Erreur } from '../../composants/Ecran';
 import { Avatar, BoutonRetour, Jauge } from '../../composants/Elements';
-import { Icone, type NomIcone } from '../../composants/Icone';
+import { Icone } from '../../composants/Icone';
+import { BandeOrganisateur } from '../../composants/BandeOrganisateur';
+import { BoutonAction, BoutonContour } from '../../composants/Design';
+import { LigneInscrits } from '../../composants/Inscrits';
 import { FeuilleInvitation } from '../../composants/Social';
 import { useToast } from '../../composants/Toast';
 import { Display, Mono, T } from '../../composants/Texte';
@@ -36,11 +39,10 @@ import { useJeton } from '../../session';
 import { fixe, fs, gutter, lh, mono, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
 
-function Section({ icone, children }: { icone?: NomIcone; children: string }) {
-  const { c } = useTheme();
+/** Titre de section, en texte seul (retour du 4 décembre 2026). */
+function Section({ children }: { children: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 12 }}>
-      {icone ? <Icone nom={icone} taille={16} couleur={c.gris} /> : null}
+    <View style={{ marginBottom: 12 }}>
       <Mono accessibilityRole="header">{children}</Mono>
     </View>
   );
@@ -124,7 +126,7 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
     try {
       await Share.share({
         title: e.titre,
-        message: `${e.titre} — ${e.lieu} · ${dateFr(e.date_heure, 'D j M')}${e.lien ? `\n${e.lien}` : ''}\nÀ découvrir dans l'espace Culture d'Outsee.`,
+        message: `${e.titre} — ${e.lieu}, ${dateFr(e.date_heure, 'D j M')}${e.lien ? `\n${e.lien}` : ''}\nÀ découvrir dans l'espace Culture d'Outsee.`,
       });
     } catch {
       // Partage annulé : rien à signaler.
@@ -157,10 +159,7 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
           </View>
           <View accessibilityRole="header">
             <Display taille={fs[7]} interligne={lh.display}>{e.titre}</Display>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
-              <Icone nom="musee" taille={18} couleur={c.grisFonce} />
-              <T taille={fs[4]} poids={600} couleur={c.grisFonce} style={{ flexShrink: 1 }}>{e.organisateur}</T>
-            </View>
+            <T taille={fs[4]} poids={600} couleur={c.grisFonce} style={{ marginTop: 10 }}>{e.organisateur}</T>
           </View>
           <View style={{ alignSelf: 'flex-start', marginTop: 18, backgroundColor: c.rouge, borderRadius: rayon.pill, paddingVertical: 8, paddingHorizontal: 16 }}>
             <Display taille={fs[5] + 1} interligne={1.2} couleur={fixe.surAccent}>{libellePrix(e.prix)}</Display>
@@ -178,21 +177,42 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
         <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: fixe.craie }}>Partager</Text>
       </Pressable>
 
-      <View style={{ paddingHorizontal: gutter, marginTop: 24 }}>
+      <View style={{ paddingHorizontal: gutter, marginTop: 20 }}>
+        {/* Le compte associé, avec « Inviter » et « S'inscrire » sous la main. */}
+        {!e.termine ? (
+          <View style={{ marginBottom: 24 }}>
+            <BandeOrganisateur nom={e.organisateur} detail={e.lieu} photo={null}>
+              <BoutonContour libelle="Inviter" icone="ajout-personne" onPress={() => setInvitation(true)} />
+              <BoutonAction
+                fin
+                libelle={libelleBoutonCulture(etat === 'attente' ? 'libre' : etat, places.complet, e.termine)}
+                accent={c.rouge}
+                fait={inscrit}
+                desactive={inscrit || places.complet || e.termine}
+                chargement={etat === 'attente'}
+                onPress={inscrire}
+                style={{ flex: 1 }}
+              />
+            </BandeOrganisateur>
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-            <Icone nom="personnes" taille={20} couleur={c.grisFonce} />
+          <View style={{ flexShrink: 1 }}>
             <T taille={fs[4]} poids={700}>
-              {places.quota > 0 ? `${places.inscrits} / ${places.quota} inscrits` : `${places.inscrits} inscrit${places.inscrits > 1 ? 's' : ''} · ${libellePlaces(places)}`}
+              {places.quota > 0 ? `${places.inscrits} / ${places.quota} inscrits` : `${places.inscrits} inscrit${places.inscrits > 1 ? 's' : ''}, ${libellePlaces(places)}`}
             </T>
           </View>
           {pct !== null ? <Text style={{ fontFamily: mono(600), fontSize: fs[4], color: c.surRougeClair }}>{pct}%</Text> : null}
         </View>
         {pct !== null ? <Jauge pourcentage={pct} piste={c.grisClair} remplissage={c.rouge} hauteur={8} /> : null}
+        {/* Les visages des inscrits : un appui ouvre la liste. */}
+        <View style={{ marginTop: 12 }}>
+          <LigneInscrits apercu={e.inscrits_apercu} total={places.inscrits} evenementId={e.id} source="culture" titre={e.titre} fond={c.bg} />
+        </View>
 
         {e.description ? (
           <View style={{ marginTop: 32 }}>
-            <Section icone="info">À propos</Section>
+            <Section>À propos</Section>
             <T taille={fs[4]} interligne={lh.relaxed} couleur={c.grisFonce}>{e.description}</T>
           </View>
         ) : null}
@@ -225,10 +245,7 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 24 }}>
           <View style={carteInfo}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 }}>
-              <Icone nom="horloge" taille={16} couleur={c.gris} />
-              <Mono>{periode ? 'Période' : 'Date & heure'}</Mono>
-            </View>
+            <Mono style={{ marginBottom: 8 }}>{periode ? 'Période' : 'Date et heure'}</Mono>
             {periode ? (
               <>
                 <T taille={fs[4]} poids={700}>Du {dateFr(e.date_heure, 'j M')}</T>
@@ -244,10 +261,7 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
             )}
           </View>
           <View style={carteInfo}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 }}>
-              <Icone nom="epingle" taille={16} couleur={c.gris} />
-              <Mono>Lieu</Mono>
-            </View>
+            <Mono style={{ marginBottom: 8 }}>Lieu</Mono>
             <T taille={fs[4]} poids={700}>{e.lieu}</T>
             <T taille={fs[3]} couleur={c.gris}>{e.ville}</T>
           </View>

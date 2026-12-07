@@ -9,6 +9,11 @@
  * et la réduction. Puis la jauge d'inscription, la
  * description, les photos du lieu, les amis qui y vont, la date et le lieu,
  * et « Rejoindre l'événement ».
+ *
+ * Retour du 4 décembre 2026 : sous le hero, une bande avec la photo ronde
+ * et le nom de l'établissement, « S'inscrire » et « Inviter » (la même
+ * invitation que la carte du fil) ; sous la jauge, les visages des inscrits ;
+ * plus de pictogrammes devant les titres de section.
  */
 
 import React, { useCallback, useRef, useState } from 'react';
@@ -19,17 +24,20 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Photo } from '../../composants/Photo';
-import { actions, adresseServeur, api, ErreurApi, type EvenementDetail, type PhotoEvenement, type ReponsePhotosEvenement } from '../../api';
+import { actions, adresseServeur, api, ErreurApi, type CibleInvitation, type EvenementDetail, type PhotoEvenement, type ReponsePhotosEvenement } from '../../api';
 import { Bouton } from '../../composants/Bouton';
-import { FORMATS_SPORT, ICONES_TYPE, LIBELLES_TYPE, SPORTS } from '../../catalogue';
+import { FORMATS_SPORT, LIBELLES_TYPE, SPORTS } from '../../catalogue';
 import { PressableAnime } from '../../composants/Animations';
 import { libelleStyle, nomsCollaborateurs, PastilleAVenir, PastilleEnCours } from '../../composants/CarteEvenement';
-import { Pastille, useRubrique } from '../../composants/Design';
+import { BandeOrganisateur } from '../../composants/BandeOrganisateur';
+import { BoutonAction, BoutonContour, Pastille, useRubrique } from '../../composants/Design';
+import { LigneInscrits } from '../../composants/Inscrits';
+import { FeuilleInvitation } from '../../composants/Social';
 import { Chargement, Ecran, Erreur } from '../../composants/Ecran';
 import { Avatar, BoutonRetour, Jauge } from '../../composants/Elements';
 import { Feuille } from '../../composants/Feuille';
 import { Champ, Selecteur } from '../../composants/Formulaire';
-import { Icone, type NomIcone } from '../../composants/Icone';
+import { Icone } from '../../composants/Icone';
 import { Display, Mono, T } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
@@ -47,15 +55,15 @@ const MOTIFS_PHOTO = [
   { valeur: 'autre', libelle: 'Autre' },
 ];
 
-function Section({ icone, children }: { icone?: NomIcone; children: string }) {
-  const { c } = useTheme();
+/** Titre de section, en texte seul : les pictogrammes sont retirés (retour du 4 décembre 2026). */
+function Section({ children }: { children: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 12 }}>
-      {icone ? <Icone nom={icone} taille={16} couleur={c.gris} /> : null}
+    <View style={{ marginBottom: 12 }}>
       <Mono accessibilityRole="header">{children}</Mono>
     </View>
   );
 }
+
 
 export default function FicheEvenement() {
   const { c } = useTheme();
@@ -82,6 +90,7 @@ export default function FicheEvenement() {
   const [detailsPhoto, setDetailsPhoto] = useState('');
   const [envoiSignalement, setEnvoiSignalement] = useState(false);
 
+  const [invitation, setInvitation] = useState<{ type: CibleInvitation; id: number; nom: string } | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
   const dejaCharge = useRef(false);
 
@@ -204,7 +213,7 @@ export default function FicheEvenement() {
   const fin = ts(e.date_fin ?? null);
   const enCours = instant >= ts(e.date_heure) && (!fin || instant <= fin);
   const pct = e.places.pourcentage ?? 0;
-  const style = e.style_musique ? ' · ' + majuscules(libelleStyle(e.style_musique)) : '';
+  const style = e.style_musique ? ', ' + majuscules(libelleStyle(e.style_musique)) : '';
   const inscrit = e.deja_inscrit || inscription === 'vient';
   // Clôture des inscriptions (v38) : celle de l'établissement, sinon le début.
   const cloture = e.inscriptions_jusqu_au ?? e.date_heure;
@@ -217,7 +226,7 @@ export default function FicheEvenement() {
     try {
       await Share.share({
         title: e!.titre,
-        message: `${e!.titre} — ${e!.etablissement.nom} · ${dateFr(e!.date_heure, 'D j M')}\n${adresseServeur()}/view_event.php?id=${e!.id}`,
+        message: `${e!.titre} — ${e!.etablissement.nom}, ${dateFr(e!.date_heure, 'D j M')}\n${adresseServeur()}/view_event.php?id=${e!.id}`,
       });
     } catch {
       // Partage annulé : rien à signaler.
@@ -249,7 +258,7 @@ export default function FicheEvenement() {
         {pastilleAge ? <Pastille grande icone="interdit" libelle={pastilleAge} fond={fixe.voileAccent} encre={fixe.surAccent} /> : null}
       </View>
       <Text style={{ fontFamily: sans(600), fontSize: fs[2], letterSpacing: lsEm.label * fs[2], textTransform: 'uppercase', color: accent, marginBottom: 8 }}>
-        {majuscules(e.sport ? `${SPORTS[e.sport] ?? e.sport}${e.format ? ` · ${FORMATS_SPORT[e.format] ?? e.format}` : ''}` : (LIBELLES_TYPE[e.etablissement.type] ?? e.etablissement.type))} · {dateFr(e.date_heure, 'D j M')}{style}
+        {majuscules(e.sport ? `${SPORTS[e.sport] ?? e.sport}${e.format ? `, ${FORMATS_SPORT[e.format] ?? e.format}` : ''}` : (LIBELLES_TYPE[e.etablissement.type] ?? e.etablissement.type))}, {dateFr(e.date_heure, 'D j M')}{style}
       </Text>
       <View accessibilityRole="header">
         <Display taille={fs[7]} interligne={lh.display} couleur={encre}>{e.titre}</Display>
@@ -264,7 +273,7 @@ export default function FicheEvenement() {
       </View>
       {prix ? (
         <T taille={fs[5]} poids={700} couleur={encre} style={{ marginTop: 14 }}>
-          {prix.barre ? `${prix.final}  ·  au lieu de ${prix.barre}` : prix.final}
+          {prix.barre ? `${prix.final} au lieu de ${prix.barre}` : prix.final}
         </T>
       ) : null}
       {(e.reduction ?? 0) > 0 || e.is_gratuit ? (
@@ -316,6 +325,7 @@ export default function FicheEvenement() {
             <Bouton libelle="Envoyer le signalement" plein chargement={envoiSignalement} onPress={envoyerSignalementPhoto} />
             <Bouton libelle="Annuler" variante="contour" plein onPress={() => setSignalementPhoto(false)} style={{ marginTop: 12 }} />
           </Feuille>
+          <FeuilleInvitation cible={invitation} onClose={() => setInvitation(null)} />
         </>
       }
     >
@@ -337,10 +347,6 @@ export default function FicheEvenement() {
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           />
-          {/* Le filigrane : l'icône du type de lieu, très grande, coupée par le bord. */}
-          <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -36, bottom: -28, opacity: 0.14 }}>
-            <Icone nom={(e.sport ? 'balle' : ICONES_TYPE[e.etablissement.type]) ?? 'calendrier'} taille={210} couleur={fixe.blanc} trait={1.5} />
-          </View>
           {contenuHero}
         </View>
       )}
@@ -358,19 +364,38 @@ export default function FicheEvenement() {
         <Text style={{ fontFamily: sans(700), fontSize: fs[4], color: fixe.craie }}>Partager</Text>
       </PressableAnime>
 
-      <View style={{ paddingHorizontal: gutter, marginTop: 24 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icone nom="personnes" taille={20} couleur={c.grisFonce} />
-            <T taille={fs[4]} poids={700}>{e.places.inscrits} / {e.places.quota} inscrits</T>
+      <View style={{ paddingHorizontal: gutter, marginTop: 20 }}>
+        {!e.annule ? (
+          <View style={{ marginBottom: 24 }}>
+            <BandeOrganisateur nom={e.etablissement.nom} detail={e.etablissement.ville} photo={e.etablissement.couverture ?? null}>
+              <BoutonContour libelle="Inviter" icone="ajout-personne" onPress={() => setInvitation({ type: 'event', id: e.id, nom: e.titre })} />
+              <BoutonAction
+                fin
+                libelle={libelleInscription(inscription, !!e.deja_inscrit, libelleErreur, e.places.complet, closes, ageRefuse)}
+                accent={teinte.accent}
+                fait={inscrit}
+                desactive={e.places.complet || closes || ageRefuse !== null}
+                chargement={inscription === 'attente'}
+                onPress={rejoindre}
+                style={{ flex: 1 }}
+              />
+            </BandeOrganisateur>
           </View>
-          <Text style={{ fontFamily: mono(600), fontSize: fs[4], color: teinte.texteDoux }}>{pct}%</Text>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <T taille={fs[4]} poids={700}>{e.places.quota > 0 ? `${e.places.inscrits} / ${e.places.quota} inscrits` : `${e.places.inscrits} inscrit${e.places.inscrits > 1 ? 's' : ''}`}</T>
+          {e.places.quota > 0 ? <Text style={{ fontFamily: mono(600), fontSize: fs[4], color: teinte.texteDoux }}>{pct}%</Text> : null}
         </View>
         <Jauge pourcentage={pct} piste={c.grisClair} remplissage={teinte.accent} hauteur={8} />
+        {/* Les visages des inscrits, sous la jauge : un appui ouvre la liste. */}
+        <View style={{ marginTop: 12 }}>
+          <LigneInscrits apercu={e.inscrits_apercu} total={e.places.inscrits} evenementId={e.id} titre={e.titre} fond={c.bg} />
+        </View>
 
         {photosData && !photosData.reserve_participants ? (
           <View style={{ marginTop: 32 }}>
-            <Section icone="appareil">{photosData.en_cours ? 'Photos de la soirée' : 'Tes photos de cette soirée'}</Section>
+            <Section>{photosData.en_cours ? 'Photos de la soirée' : 'Tes photos de cette soirée'}</Section>
 
             {photosData.peut_publier ? (
               <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
@@ -408,13 +433,13 @@ export default function FicheEvenement() {
         ) : null}
 
         <View style={{ marginTop: 32 }}>
-          <Section icone="info">À propos de l&apos;événement</Section>
+          <Section>À propos de l&apos;événement</Section>
           <T taille={fs[4]} interligne={lh.relaxed} couleur={c.grisFonce}>{e.description}</T>
         </View>
 
         {e.photos.length ? (
           <View style={{ marginTop: 32 }}>
-            <Section icone="image">Le lieu en photos</Section>
+            <Section>Le lieu en photos</Section>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
               {e.photos.map((p, i) => (
                 <View key={i}>
@@ -445,18 +470,12 @@ export default function FicheEvenement() {
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 24 }}>
           <View style={{ flex: 1, backgroundColor: c.blanc, borderRadius: rayon.tuile, padding: espace.carte }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 }}>
-              <Icone nom="horloge" taille={16} couleur={c.gris} />
-              <Mono>Date &amp; heure</Mono>
-            </View>
+            <Mono style={{ marginBottom: 8 }}>Date et heure</Mono>
             <T taille={fs[4]} poids={700}>{dateFr(e.date_heure, 'j M Y')}</T>
             <Text style={{ fontFamily: mono(400), fontSize: fs[4], color: c.grisFonce }}>{heure(e.date_heure)}{e.date_fin ? ` – ${heure(e.date_fin)}` : ''}</Text>
           </View>
           <View style={{ flex: 1, backgroundColor: c.blanc, borderRadius: rayon.tuile, padding: espace.carte }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 }}>
-              <Icone nom="epingle" taille={16} couleur={c.gris} />
-              <Mono>Lieu</Mono>
-            </View>
+            <Mono style={{ marginBottom: 8 }}>Lieu</Mono>
             <T taille={fs[4]} poids={700}>{e.etablissement.nom}</T>
             <T taille={fs[3]} couleur={c.gris}>{e.etablissement.ville}</T>
           </View>
@@ -472,7 +491,6 @@ export default function FicheEvenement() {
           </View>
         ) : !inscrit ? (
           <View testID="evenement-cloture" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, backgroundColor: closes ? c.surface2 : c.blanc, borderRadius: rayon.tuile, padding: espace.carte }}>
-            <Icone nom={closes ? 'cadenas' : 'horloge'} taille={16} couleur={closes ? c.grisFonce : c.gris} />
             <T taille={fs[4]} poids={600} couleur={closes ? c.grisFonce : c.noir} style={{ flex: 1 }}>
               {closes
                 ? (e.cloture_anticipee ? `Inscriptions closes depuis le ${dateFr(cloture, 'j M à H\\hi')}` : 'Inscriptions closes : la soirée a commencé')
@@ -483,7 +501,6 @@ export default function FicheEvenement() {
 
         {!e.annule ? (
           <View testID="evenement-age" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 12, backgroundColor: ageRefuse !== null ? c.surface2 : c.blanc, borderRadius: rayon.tuile, padding: espace.carte }}>
-            <Icone nom="info" taille={16} couleur={c.gris} />
             <T taille={fs[3]} couleur={c.grisFonce} interligne={lh.normal} style={{ flex: 1 }}>{avertissementEntree(e)}</T>
           </View>
         ) : null}

@@ -12,6 +12,11 @@
  *  - l'entrée libre (quota 0) n'a pas de jauge : « 412 inscrits » n'y serait
  *    rapporté à rien ;
  *  - « À la une » quand la ville le met en avant.
+ *
+ * Retour du 4 décembre 2026 : plus de point, de pictogramme ni de carré de
+ * couleur (« Expo jusqu'au 26 déc » se lit d'un trait) ; l'organisateur est
+ * présenté comme un compte, avec sa pastille ronde ; toute la carte ouvre la
+ * fiche ; les inscrits apparaissent en photos.
  */
 
 import React, { useState } from 'react';
@@ -19,26 +24,27 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { api, ErreurApi, type EvenementCulture } from '../api';
-import { COULEUR_CULTURE_REPLI, ICONES_CULTURE, LIBELLES_CULTURE } from '../catalogue';
+import { LIBELLES_CULTURE } from '../catalogue';
 import { libelleBoutonCulture, libellePlaces, surPlusieursJours, type EtatInscriptionCulture } from '../culture';
 import { dateFr, majuscules, ts } from '../format';
 import { libellePrix } from '../regles';
 import { useJeton } from '../session';
-import { couleursCategorie, fixe, fs, lh, sans } from '../theme';
+import { fixe, fs, lh, sans } from '../theme';
 import { useTheme } from '../useTheme';
-import { CARRE_CATEGORIE, PastilleAVenir, PastilleEnCours, STYLE_CARTE, TITRE } from './CarteEvenement';
-import { BoutonAction, BoutonContour, CarreIcone, CarteRefonte, Pastille, QuiYVa, useRubrique } from './Design';
-import { Icone } from './Icone';
+import { PastilleAVenir, PastilleEnCours, STYLE_CARTE, TITRE } from './CarteEvenement';
+import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, teinteAvatar, useRubrique } from './Design';
+import { Avatar } from './Elements';
+import { LigneInscrits } from './Inscrits';
 import { T } from './Texte';
 import { useToast } from './Toast';
 
-/** « EXPO · JUSQU'AU 3 DÉC », « CONCERT · SAM 15 NOV · 20H30 ». */
+/** « EXPO JUSQU'AU 3 DÉC », « CONCERT LE SAM 15 NOV À 20H30 » : sans séparateur. */
 export function etiquetteCulture(ev: Pick<EvenementCulture, 'categorie' | 'date_heure' | 'date_fin'>): string {
   const categorie = majuscules(LIBELLES_CULTURE[ev.categorie] ?? ev.categorie);
   if (surPlusieursJours(ts(ev.date_heure), ts(ev.date_fin))) {
-    return `${categorie} · ${majuscules(`Jusqu'au ${dateFr(ev.date_fin, 'j M')}`)}`;
+    return `${categorie} ${majuscules(`jusqu'au ${dateFr(ev.date_fin, 'j M')}`)}`;
   }
-  return `${categorie} · ${majuscules(dateFr(ev.date_heure, 'D j M · H\\hi'))}`;
+  return `${categorie} ${majuscules(dateFr(ev.date_heure, '\\l\\e D j M à H\\hi'))}`;
 }
 
 /** L'inscription, partagée par la carte et la fiche. */
@@ -108,7 +114,9 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, ac
   const voile = fixe.voileAccent;
 
   return (
-    <CarteRefonte accent={accent ? violet.accent : undefined} style={STYLE_CARTE}>
+    <CarteRefonte accent={accent ? violet.accent : undefined} style={{ padding: 0 }}>
+      {/* Toute la carte ouvre la fiche ; les boutons gardent leur action. */}
+      <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={ev.titre} accessibilityHint="Ouvre la fiche de l'événement" style={STYLE_CARTE}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, flexWrap: 'wrap' }}>
           {ev.en_cours ? <PastilleEnCours petite quoi="Événement" surAccent={accent} /> : <PastilleAVenir petite quoi="Événement" surAccent={accent} />}
@@ -117,27 +125,20 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, ac
         <Pastille petite libelle={libellePrix(ev.prix)} fond={accent ? fixe.blanc : c.noir} encre={accent ? fixe.basalte : c.surEncre} />
       </View>
 
-      {/* Même tête que la carte des soirées : carré de catégorie, surtitre, titre. */}
-      <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityHint="Ouvre la fiche de l'événement" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 2 }}>
-        <View style={accent ? { borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)' } : null}>
-          <CarreIcone icone={ICONES_CULTURE[ev.categorie] ?? 'musee'} fond={couleursCategorie[ev.categorie] ?? COULEUR_CULTURE_REPLI} encre={fixe.blanc} taille={CARRE_CATEGORIE} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <Text numberOfLines={1} style={{ fontFamily: sans(600), fontSize: fs[1], letterSpacing: 0.06 * fs[1], textTransform: 'uppercase', color: secondaire }}>{etiquetteCulture(ev)}</Text>
-          <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE, lineHeight: TITRE * 1.2, letterSpacing: -0.02 * TITRE, color: encre }}>{ev.titre}</Text>
-        </View>
-      </Pressable>
+      {/* Le surtitre et le titre, en texte seul. */}
+      <View style={{ gap: 1, marginTop: 2 }}>
+        <Text numberOfLines={1} style={{ fontFamily: sans(600), fontSize: fs[1], letterSpacing: 0.06 * fs[1], textTransform: 'uppercase', color: secondaire }}>{etiquetteCulture(ev)}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE, lineHeight: TITRE * 1.2, letterSpacing: -0.02 * TITRE, color: encre }}>{ev.titre}</Text>
+      </View>
 
-      <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityHint="Ouvre la fiche de l'événement" style={{ gap: 3 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icone nom="musee" taille={14} couleur={encre} />
-          <T numberOfLines={1} taille={fs[3]} poids={600} couleur={encre} style={{ flexShrink: 1 }}>{ev.organisateur}</T>
+      {/* Le compte associé : l'organisateur, avec sa pastille ronde. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Avatar prenom={ev.organisateur} taille={26} fond={teinteAvatar(ev.organisateur)} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T numberOfLines={1} taille={fs[3]} poids={600} couleur={encre}>{ev.organisateur}</T>
+          <T numberOfLines={1} taille={fs[3]} couleur={secondaire}>{ev.lieu}, {libellePlaces(places)}</T>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icone nom="epingle" taille={14} couleur={secondaire} />
-          <T numberOfLines={1} taille={fs[3]} couleur={secondaire} style={{ flexShrink: 1 }}>{ev.lieu} · {libellePlaces(places)}</T>
-        </View>
-      </Pressable>
+      </View>
 
       {ev.description ? (
         <T taille={fs[3]} couleur={secondaire} interligne={lh.snug} numberOfLines={2}>
@@ -145,7 +146,12 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, ac
         </T>
       ) : null}
 
-      <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} surAccent={accent} fond={accent ? violet.accent : c.blanc} />
+      {ev.inscrits_apercu ? (
+        <LigneInscrits apercu={ev.inscrits_apercu} total={places.inscrits} evenementId={ev.id} source="culture" titre={ev.titre}
+          fond={accent ? violet.accent : c.blanc} encre={accent ? fixe.blanc : undefined} />
+      ) : (
+        <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} surAccent={accent} fond={accent ? violet.accent : c.blanc} />
+      )}
 
       {/* Les actions se rangent à droite, à la taille de leur libellé. */}
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 }}>
@@ -163,6 +169,7 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, ac
           confettis={fete}
         />
       </View>
+      </Pressable>
     </CarteRefonte>
   );
 });
