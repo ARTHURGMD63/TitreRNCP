@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Photo } from '../../composants/Photo';
 import { actions, adresseServeur, api, ErreurApi, type CibleInvitation, type EvenementDetail, type PhotoEvenement, type ReponsePhotosEvenement } from '../../api';
 import { Bouton } from '../../composants/Bouton';
-import { FORMATS_SPORT, LIBELLES_TYPE, SPORTS } from '../../catalogue';
+import { FORMATS_SPORT, LIBELLES_TYPE, MESSAGE_SANITAIRE_ALCOOL, SPORTS, TYPES_AVEC_ALCOOL } from '../../catalogue';
 import { PressableAnime } from '../../composants/Animations';
 import { libelleStyle, nomsCollaborateurs, PastilleAVenir, PastilleEnCours } from '../../composants/CarteEvenement';
 import { BandeOrganisateur } from '../../composants/BandeOrganisateur';
@@ -435,6 +435,9 @@ export default function FicheEvenement() {
         <View style={{ marginTop: 32 }}>
           <Section>À propos de l&apos;événement</Section>
           <T taille={fs[4]} interligne={lh.relaxed} couleur={c.grisFonce}>{e.description}</T>
+          {!e.sport && TYPES_AVEC_ALCOOL.includes(e.etablissement.type) ? (
+            <T taille={fs[2]} interligne={lh.snug} couleur={c.gris} style={{ marginTop: 12 }}>{MESSAGE_SANITAIRE_ALCOOL}</T>
+          ) : null}
         </View>
 
         {e.photos.length ? (
