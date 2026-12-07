@@ -17,25 +17,36 @@
  *
  * Tout vient d'un seul appel (api/v1/sport.php). Créer un événement est
  * gratuit et le réserve à mes abonnés (sport_squad.php).
+ *
+ * Retour du 4 décembre 2026 : deux espaces, en tête de l'onglet.
+ *   - « Clubs » : les événements des clubs sportifs (ASM, Clermont Foot...),
+ *     construits comme Explorer : mêmes cartes, toute la carte ouvre la
+ *     fiche, inscrits en photos, « Inviter » et « S'inscrire »
+ *     (evenements.php?type=sport) ;
+ *   - « Entre étudiants » : les parties, les terrains libres et les
+ *     événements créés par les étudiants, visibles de leurs abonnés.
  */
 
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { actions, api, ErreurApi, type Creneau, type EvenementSport, type ReponseSport, type Squad } from '../../api';
+import { actions, api, ErreurApi, type CibleInvitation, type Creneau, type Evenement, type ReponseSport, type Squad } from '../../api';
+import { CarteEvenement } from '../../composants/CarteEvenement';
+import { FeuilleInvitation } from '../../composants/Social';
+import { ajouterSansDoublon } from '../../listes';
 import { NIVEAUX_SQUAD, SPORTS, TYPES_SQUAD } from '../../catalogue';
 import { Apparition, PressableAnime } from '../../composants/Animations';
 import { Bouton } from '../../composants/Bouton';
 import { AvatarsEmpiles, EnTeteApp, Pastille, rangeeChips, Tuile, useRubrique } from '../../composants/Design';
 import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
-import { Pilule, Separateur } from '../../composants/Elements';
+import { Pilule, Segments, Separateur } from '../../composants/Elements';
 import { RangeeDefilante } from '../../composants/RangeeDefilante';
 import { Feuille } from '../../composants/Feuille';
 import { FiltresSport, type FiltreDistance } from '../../composants/FiltresSport';
 import { Case, Champ, ChampDate, isoDateHeure, Selecteur } from '../../composants/Formulaire';
 import { Icone, type NomIcone } from '../../composants/Icone';
-import { CarteCreneau, CarteEvenementSport, VideSport } from '../../composants/Sport';
+import { CarteCreneau, VideSport } from '../../composants/Sport';
 import { Display, Mono, T, TitreEcran, TitreSection } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
@@ -43,17 +54,19 @@ import { useChargementAuRetour } from '../../fraicheur';
 import { court, dateFr } from '../../format';
 import { libelleVisibilite, niveauCompatible } from '../../regles';
 import { useJeton, useSession } from '../../session';
-import { couleursCategorie, espace, fixe, fs, gutter, hauteurBouton, rayon, sans, taille } from '../../theme';
+import { espace, fixe, fs, gutter, hauteurBouton, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
-type Rubrique = 'parties' | 'terrains' | 'clubs' | 'abonnements';
+type Rubrique = 'parties' | 'terrains' | 'abonnements';
 
+/** Les événements de club ont leur propre espace (« Clubs ») depuis le 2026-12-04. */
 const RUBRIQUES: { code: Rubrique; libelle: string }[] = [
   { code: 'parties', libelle: 'Parties à compléter' },
   { code: 'terrains', libelle: 'Terrains libres' },
-  { code: 'clubs', libelle: 'Clubs' },
   { code: 'abonnements', libelle: 'Mes abonnements' },
 ];
+
+type EspaceSport = 'clubs' | 'etudiants';
 
 const NIVEAUX = [
   { code: 'tous', libelle: 'Tous niveaux' },
@@ -66,34 +79,17 @@ const NIVEAUX = [
 const ICONES_RUBRIQUE: Record<Rubrique, NomIcone> = {
   parties: 'ajout-personne',
   terrains: 'terrain',
-  clubs: 'club',
   abonnements: 'personnes',
 };
-
-const ICONES_SPORT: Record<string, NomIcone> = {
-  padel: 'raquette', tennis: 'balle', golf: 'drapeau', squash: 'balle', badminton: 'raquette',
-  foot5: 'balle', basket: 'balle', escalade: 'activite', running: 'activite', velo: 'activite',
-  muscu: 'activite', yoga: 'soleil', autre: 'trophee',
-};
-
-/** La couleur du carré d'un sport : celle de la maquette, sinon une teinte de la palette. */
-function couleurSport(code: string): string {
-  const palette = ['#3B82F6', '#22B573', '#14B8A6', '#FF8A3D', '#F0508A', '#8B5CF6', '#FFB020'];
-  return couleursCategorie[code] ?? palette[Array.from(code).reduce((n, ch) => n + ch.charCodeAt(0), 0) % palette.length];
-}
 
 function ouvrirCreneau(id: number) {
   router.push({ pathname: '/creneau/[id]', params: { id: String(id) } });
 }
 
-function ouvrirEvenement(id: number) {
-  router.push({ pathname: '/evenement/[id]', params: { id: String(id) } });
-}
-
 /** Un élément de la liste de la rubrique ouverte. */
 type ElementSport =
   | { genre: 'creneau'; cle: string; cr: Creneau }
-  | { genre: 'club'; cle: string; ev: EvenementSport }
+  | { genre: 'club'; cle: string; ev: Evenement }
   | { genre: 'squad'; cle: string; s: Squad };
 
 function cleSport(e: ElementSport): string {
@@ -155,19 +151,19 @@ const CarteSquad = React.memo(function CarteSquad({ s, onGerer }: { s: Squad; on
     <View style={{ borderRadius: rayon.carte, padding: espace.carte, marginBottom: espace.entreCartes, backgroundColor: c.blanc, gap: espace.ecart }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Pastille libelle={NIVEAUX_SQUAD[s.niveau] ?? s.niveau} fond={sport.doux} encre={sport.texteDoux} />
-        <Pastille libelle={dateFr(s.date_heure, 'D j M · H\\hi')} fond={c.noir} encre={c.surEncre} style={{ flexShrink: 1 }} />
+        <Pastille libelle={dateFr(s.date_heure, 'D j M à H\\hi')} fond={c.noir} encre={c.surEncre} style={{ flexShrink: 1 }} />
       </View>
 
       <View style={{ gap: 1 }}>
         <Text style={{ fontFamily: sans(600), fontSize: 10, letterSpacing: 0.06 * 10, textTransform: 'uppercase', color: c.gris, marginTop: 2 }}>
-          {TYPES_SQUAD[s.type] ?? s.type} ·{' '}
+          {TYPES_SQUAD[s.type] ?? s.type},{' '}
           <Text style={{ color: s.visibilite === 'public' ? c.gris : c.succes }}>
             {s.cree_par_association ? 'Association' : libelleVisibilite(s.visibilite)}
           </Text>
         </Text>
         <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: taille.titreCarte, lineHeight: taille.titreCarte * 1.2, letterSpacing: -0.02 * taille.titreCarte, color: c.noir }}>{s.titre}</Text>
         <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ marginTop: 2 }}>
-          {s.est_createur ? 'Ton événement' : `Par ${court(s.createur.prenom, s.createur.nom)}`}{s.lieu ? ` · ${s.lieu}` : ''}
+          {s.est_createur ? 'Ton événement' : `Par ${court(s.createur.prenom, s.createur.nom)}`}{s.lieu ? `, ${s.lieu}` : ''}
         </T>
         {s.description ? <T taille={fs[3]} couleur={c.gris} numberOfLines={2}>{Array.from(s.description).slice(0, 80).join('')}{Array.from(s.description).length > 80 ? '…' : ''}</T> : null}
       </View>
@@ -201,7 +197,9 @@ export default function Sport() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [rafraichit, setRafraichit] = useState(false);
   const [sport, setSport] = useState('');
+  const [espaceSport, setEspaceSport] = useState<EspaceSport>('clubs');
   const [rubrique, setRubrique] = useState<Rubrique>('parties');
+  const [invitation, setInvitation] = useState<{ type: CibleInvitation; id: number; nom: string } | null>(null);
   const [niveau, setNiveau] = useState('tous');
   const [distance, setDistance] = useState<FiltreDistance | null>(null);
 
@@ -242,6 +240,47 @@ export default function Sport() {
   // Au retour : rechargé après une écriture (rejoindre, créer) ou passé une minute.
   useChargementAuRetour(charger);
 
+  // ── Espace Clubs : le fil des événements de club, comme Explorer ──
+  const [clubs, setClubs] = useState<Evenement[] | null>(null);
+  const [resteClubs, setResteClubs] = useState(false);
+  const [suiteClubs, setSuiteClubs] = useState(false);
+  const pageClubs = useRef(1);
+  const derniereClubs = useRef(0);
+  const chargerClubs = useCallback(async () => {
+    const numero = ++derniereClubs.current;
+    pageClubs.current = 1;
+    try {
+      const r = await api.evenements(jeton, { type: 'sport', discipline: sport || undefined, pe: 1 });
+      if (numero !== derniereClubs.current) return;
+      setClubs(r.evenements);
+      setResteClubs(r.pagination.a_suivre);
+    } catch (e) {
+      if (numero === derniereClubs.current) toast(e instanceof Error ? e.message : 'Chargement impossible.', 'error');
+      if (numero === derniereClubs.current) setClubs((l) => l ?? []);
+    } finally {
+      if (numero === derniereClubs.current) setRafraichit(false);
+    }
+  }, [jeton, sport, toast]);
+  const chargerSuiteClubs = useCallback(async () => {
+    if (suiteClubs) return;
+    setSuiteClubs(true);
+    const numero = ++derniereClubs.current;
+    const page = pageClubs.current + 1;
+    try {
+      const r = await api.evenements(jeton, { type: 'sport', discipline: sport || undefined, pe: page, tranche: 1 });
+      if (numero !== derniereClubs.current) return;
+      pageClubs.current = page;
+      setClubs((l) => ajouterSansDoublon(l ?? [], r.evenements));
+      setResteClubs(r.pagination.a_suivre);
+    } catch (e) {
+      if (numero === derniereClubs.current) toast(e instanceof Error ? e.message : 'Chargement impossible.', 'error');
+    } finally {
+      if (numero === derniereClubs.current) setSuiteClubs(false);
+    }
+  }, [jeton, sport, suiteClubs, toast]);
+  useChargementAuRetour(chargerClubs);
+  const inviterClub = useCallback((e: Evenement) => setInvitation({ type: 'event', id: e.id, nom: e.titre }), []);
+
   const sports = [{ code: '', libelle: 'Tout' }, ...(donnees?.sports ?? Object.entries(SPORTS).map(([code, libelle]) => ({ code, libelle })))];
   // Le niveau trie les parties et les événements d'étudiants (les deux en
   // ont un) ; les terrains libres et les événements de club n'en ont pas.
@@ -258,25 +297,24 @@ export default function Sport() {
   const nombre: Record<Rubrique, number> = {
     parties: parties.length,
     terrains: donnees?.libres.length ?? 0,
-    clubs: donnees?.evenements.length ?? 0,
     abonnements: squads.length,
   };
 
   // Seule la rubrique ouverte passe dans la liste virtualisée : une centaine
   // de créneaux ne sont plus rendus d'un coup.
-  const elements: ElementSport[] = !donnees ? [] : rubrique === 'parties'
-    ? parties.map((cr) => ({ genre: 'creneau', cle: `p${cr.id}`, cr }))
-    : rubrique === 'terrains'
-      ? donnees.libres.map((cr) => ({ genre: 'creneau', cle: `l${cr.id}`, cr }))
-      : rubrique === 'clubs'
-        ? donnees.evenements.map((ev) => ({ genre: 'club', cle: `c${ev.id}`, ev }))
+  const elements: ElementSport[] = espaceSport === 'clubs'
+    ? (clubs ?? []).map((ev) => ({ genre: 'club', cle: `c${ev.id}`, ev }))
+    : !donnees ? [] : rubrique === 'parties'
+      ? parties.map((cr) => ({ genre: 'creneau', cle: `p${cr.id}`, cr }))
+      : rubrique === 'terrains'
+        ? donnees.libres.map((cr) => ({ genre: 'creneau', cle: `l${cr.id}`, cr }))
         : squads.map((sq) => ({ genre: 'squad', cle: `s${sq.id}`, s: sq }));
 
   const rendu = useCallback((e: ElementSport) => (
     e.genre === 'creneau' ? <CarteCreneau cr={e.cr} onPress={() => ouvrirCreneau(e.cr.id)} />
-      : e.genre === 'club' ? <CarteEvenementSport ev={e.ev} onPress={() => ouvrirEvenement(e.ev.id)} />
+      : e.genre === 'club' ? <CarteEvenement ev={e.ev} premiere={false} onInviter={inviterClub} />
         : <CarteSquad s={e.s} onGerer={setGestion} />
-  ), []);
+  ), [inviterClub]);
 
   const entete = (
     <>
@@ -292,21 +330,31 @@ export default function Sport() {
         <Apparition index={1}>
           <TitreEcran avant="Ne fais pas de sport" surligne="tout seul." rubrique="sport" style={{ marginBottom: 16 }} />
         </Apparition>
+        <Apparition index={2}>
+          <Segments
+            options={[{ code: 'clubs', libelle: 'Clubs' }, { code: 'etudiants', libelle: 'Entre étudiants' }]}
+            valeur={espaceSport}
+            onChange={setEspaceSport}
+            style={{ marginBottom: 16 }}
+          />
+        </Apparition>
       </EnTete>
 
       <Apparition index={2}>
         <RangeeDefilante style={{ marginBottom: 20 }} contentContainerStyle={rangeeChips}>
           {/* Le niveau (parties à compléter seulement) et la distance sont
-              dans le panneau Filtres. */}
+              dans le panneau Filtres, propres à l'espace étudiants. */}
+          {espaceSport === 'etudiants' ? (
           <Pilule
-            libelle={nbFiltres ? `Filtres · ${nbFiltres}` : 'Filtres'}
+            libelle={nbFiltres ? `Filtres (${nbFiltres})` : 'Filtres'}
             icone="reglages"
             contour
             actif={false}
             onPress={() => setPanneau(true)}
             accessibilityLabel={nbFiltres ? `Filtres, ${resumeFiltres}` : 'Filtres'}
           />
-          {distance ? (
+          ) : null}
+          {espaceSport === 'etudiants' && distance ? (
             <Pilule
               libelle={`${distance.rayon} km`}
               icone="epingle"
@@ -321,15 +369,14 @@ export default function Sport() {
               libelle={s.libelle}
               actif={sport === s.code}
               onPress={() => setSport(s.code)}
-              icone={s.code ? ICONES_SPORT[s.code] ?? 'trophee' : undefined}
-              carre={s.code ? couleurSport(s.code) : undefined}
             />
           ))}
         </RangeeDefilante>
       </Apparition>
 
+      {espaceSport === 'etudiants' ? (
       <Apparition index={3}>
-        {/* Les rubriques en tuiles ; la quatrième déborde et invite à défiler. */}
+        {/* Les rubriques en tuiles. */}
         <RangeeDefilante style={{ marginBottom: 20 }} contentContainerStyle={{ gap: 10, paddingHorizontal: gutter }}>
           {RUBRIQUES.map((r) => (
             <Tuile
@@ -345,8 +392,9 @@ export default function Sport() {
           ))}
         </RangeeDefilante>
       </Apparition>
+      ) : null}
 
-      {!erreur && donnees && donnees.mes_parties.length > 0 ? (
+      {espaceSport === 'etudiants' && !erreur && donnees && donnees.mes_parties.length > 0 ? (
         <Contenu style={{ paddingBottom: 0 }}>
           <Apparition index={4}>
             <TitreSection style={{ marginBottom: 12 }}>Mes parties</TitreSection>
@@ -360,14 +408,16 @@ export default function Sport() {
     </>
   );
 
-  const vide = erreur ? <Contenu><Erreur message={erreur} onReessayer={charger} /></Contenu> : donnees === null ? <Contenu><Chargement /></Contenu> : (
+  const vide = espaceSport === 'clubs' ? (clubs === null ? <Contenu><Chargement /></Contenu> : (
+    <Contenu style={{ paddingTop: 0 }}>
+      <VideSport titre={`Aucun événement de club${sport ? ' dans ce sport' : ''} pour le moment.`} texte="Matchs, tournois, stages et initiations des clubs apparaîtront ici." />
+    </Contenu>
+  )) : erreur ? <Contenu><Erreur message={erreur} onReessayer={charger} /></Contenu> : donnees === null ? <Contenu><Chargement /></Contenu> : (
     <Contenu style={{ paddingTop: 0 }}>
       {rubrique === 'parties' ? (
         <VideSport titre={`Aucune partie à compléter${niveau !== 'tous' ? ' à ce niveau' : ''}${horsZone}.`} texte="Réserve un terrain libre et ouvre les places restantes : d'autres viendront compléter." />
       ) : rubrique === 'terrains' ? (
         <VideSport titre={`Aucun terrain libre${horsZone}.`} texte="Les clubs n'ont pas encore mis de créneaux en ligne." />
-      ) : rubrique === 'clubs' ? (
-        <VideSport titre={`Aucun événement de club${horsZone}.`} texte="Tournois, stages et initiations apparaîtront ici." />
       ) : (
         <VideSport
           titre={niveau !== 'tous' && donnees.squads.length > 0 ? 'Rien à ce niveau chez tes abonnements.' : 'Rien chez tes abonnements.'}
@@ -379,18 +429,23 @@ export default function Sport() {
 
   return (
     <EcranListe
-      donnees={erreur ? [] : elements}
+      donnees={erreur && espaceSport === 'etudiants' ? [] : elements}
       rendu={rendu}
       cle={cleSport}
       gouttiere
       entete={entete}
       vide={vide}
-      pied={<View style={{ height: 24 }} />}
+      pied={espaceSport === 'clubs' && clubs?.length && resteClubs ? (
+        <Contenu>
+          <Bouton libelle="Voir plus d'événements" variante="contour" plein chargement={suiteClubs} onPress={() => { void chargerSuiteClubs(); }} style={{ marginTop: 4 }} />
+        </Contenu>
+      ) : <View style={{ height: 24 }} />}
       rafraichit={rafraichit}
-      onRafraichir={() => { setRafraichit(true); void charger(); }}
+      onRafraichir={() => { setRafraichit(true); void (espaceSport === 'clubs' ? chargerClubs() : charger()); }}
       horsDefilement={
         <>
-          <FeuilleCreation visible={creation} onClose={() => setCreation(false)} onCree={(m) => { toast(m, 'success'); setCreation(false); setRubrique('abonnements'); void charger(); }} />
+          <FeuilleInvitation cible={invitation} onClose={() => setInvitation(null)} />
+          <FeuilleCreation visible={creation} onClose={() => setCreation(false)} onCree={(m) => { toast(m, 'success'); setCreation(false); setEspaceSport('etudiants'); setRubrique('abonnements'); void charger(); }} />
           <FeuilleGestion squadId={gestion} onClose={() => { setGestion(null); if (gestionModifiee.current) { gestionModifiee.current = false; void charger(); } }} onModifie={() => { gestionModifiee.current = true; }} onSupprime={() => { setGestion(null); void charger(); }} />
           <FiltresSport
             visible={panneau}

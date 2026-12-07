@@ -8,18 +8,25 @@
  * annuaire, « Voir plus de profils ». Un lien « Trouve des étudiants » ou
  * une étiquette #intérêt du profil ouvre directement cet onglet avec le
  * bon filtre, comme avant avec ?view=people&interest=…
+ *
+ * Retour du 4 décembre 2026 : deux parties, « Utilisateurs » (les personnes
+ * physiques, l'annuaire ci-dessous) et « Établissements » (les personnes
+ * morales : lieux, clubs et associations au compte pro). La recherche
+ * s'applique à la partie affichée.
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { adresseServeur, api, type ProfilAnnuaire, type ReponsePersonnes } from '../../api';
+import { adresseServeur, api, type EtablissementAnnuaire, type ProfilAnnuaire, type ReponsePersonnes } from '../../api';
+import { LigneEtablissement, useAnnuaireEtablissements } from '../../composants/AnnuaireEtablissements';
 import { Apparition } from '../../composants/Animations';
 import { BarreRecherche } from '../../composants/BarreRecherche';
 import { Bouton } from '../../composants/Bouton';
 import { EnTeteApp, useRubrique } from '../../composants/Design';
 import { Chargement, Contenu, EnTete, EcranListe, Erreur } from '../../composants/Ecran';
+import { Segments } from '../../composants/Elements';
 import { Selecteur } from '../../composants/Formulaire';
 import { Icone } from '../../composants/Icone';
 import { CarteSuggestion, LARGEUR_SUGGESTION, LignePersonne } from '../../composants/Social';
@@ -35,6 +42,7 @@ export default function Personnes() {
   const jeton = useJeton();
   const params = useLocalSearchParams<{ interest?: string; n?: string }>();
 
+  const [partie, setPartie] = useState<'utilisateurs' | 'etablissements'>('utilisateurs');
   const [rechercheOuverte, setRechercheOuverte] = useState(false);
   const [saisie, setSaisie] = useState('');
   const [q, setQ] = useState('');
@@ -107,6 +115,15 @@ export default function Personnes() {
   // Au retour : rechargé après une écriture (un abonnement) ou passé une minute.
   useChargementAuRetour(charger);
 
+  // La partie Établissements se charge à la première visite, puis à chaque
+  // nouvelle recherche.
+  const lieux = useAnnuaireEtablissements(jeton, q);
+  const chargerLieux = lieux.charger;
+  useEffect(() => {
+    if (partie === 'etablissements') void chargerLieux().finally(() => setCherche(false));
+  }, [partie, chargerLieux]);
+  const renduLieu = useCallback((e: EtablissementAnnuaire) => <View style={{ marginBottom: 8 }}><LigneEtablissement e={e} /></View>, []);
+
   const rendu = useCallback((p: ProfilAnnuaire, i: number) => {
     const ligne = <LignePersonne p={p} etat={p.etat_suivi} interetsCommuns={p.interets_communs} squadsCommuns={p.squads_communs} score={p.score} />;
     return <View style={{ marginBottom: 8 }}>{i < 5 ? <Apparition index={4 + i}>{ligne}</Apparition> : ligne}</View>;
@@ -140,6 +157,14 @@ export default function Personnes() {
         <Apparition index={1}>
           <TitreEcran avant="Trouve tes" surligne="futurs potes." style={{ marginBottom: 16 }} />
         </Apparition>
+        <Apparition index={2}>
+          <Segments
+            options={[{ code: 'utilisateurs', libelle: 'Utilisateurs' }, { code: 'etablissements', libelle: 'Établissements' }]}
+            valeur={partie}
+            onChange={setPartie}
+            style={{ marginBottom: 16 }}
+          />
+        </Apparition>
 
         {rechercheOuverte ? (
           <View style={{ marginBottom: 16 }}>
@@ -148,13 +173,14 @@ export default function Personnes() {
               onChange={setSaisie}
               onChercher={chercher}
               chargement={cherche}
-              placeholder="Un prénom, un nom, une passion..."
-              accessibilityLabel="Chercher un nom ou une passion"
+              placeholder={partie === 'utilisateurs' ? 'Un prénom, un nom, une passion...' : 'Un bar, un club, une ville...'}
+              accessibilityLabel={partie === 'utilisateurs' ? 'Chercher un nom ou une passion' : 'Chercher un établissement'}
             />
           </View>
         ) : null}
       </EnTete>
 
+      {partie === 'utilisateurs' ? (
       <Contenu style={{ paddingTop: 0, paddingBottom: 0 }}>
         <Apparition index={2}>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
@@ -233,6 +259,7 @@ export default function Personnes() {
           </Apparition>
         ) : null}
       </Contenu>
+      ) : null}
     </>
   );
 
@@ -249,6 +276,34 @@ export default function Personnes() {
       <Bouton libelle="Voir plus de profils" variante="contour" plein chargement={chargeSuite} onPress={() => { void chargerSuite(); }} style={{ marginTop: 6 }} />
     </Contenu>
   ) : <View style={{ height: 24 }} />;
+
+  if (partie === 'etablissements') {
+    return (
+      <EcranListe
+        donnees={lieux.erreur ? [] : lieux.liste ?? []}
+        rendu={renduLieu}
+        cle={(e) => String(e.id)}
+        gouttiere
+        entete={entete}
+        vide={lieux.erreur ? <Erreur message={lieux.erreur} onReessayer={() => { void lieux.charger(); }} /> : lieux.liste === null ? <Chargement /> : (
+          <Contenu>
+            <View style={{ backgroundColor: c.blanc, borderRadius: rayon.carte, ...espace.vide, alignItems: 'center' }}>
+              <T taille={fs[5]} couleur={c.gris} style={{ textAlign: 'center' }}>
+                {q ? `Aucun établissement pour « ${q} ».` : 'Aucun établissement inscrit pour le moment.'}
+              </T>
+            </View>
+          </Contenu>
+        )}
+        pied={!lieux.erreur && lieux.liste?.length && lieux.reste ? (
+          <Contenu>
+            <Bouton libelle="Voir plus d'établissements" variante="contour" plein chargement={lieux.chargeSuite} onPress={() => { void lieux.chargerSuite(); }} style={{ marginTop: 6 }} />
+          </Contenu>
+        ) : <View style={{ height: 24 }} />}
+        rafraichit={rafraichit}
+        onRafraichir={() => { setRafraichit(true); void lieux.charger().finally(() => setRafraichit(false)); }}
+      />
+    );
+  }
 
   return (
     <EcranListe
