@@ -30,7 +30,7 @@ import { espace, fixe, fs, halo, rayon, sans, taille } from '../../theme';
 import { useTheme } from '../../useTheme';
 
 /** Une couleur par école dans « Qui vient ce soir ? ». */
-const COULEURS_ECOLE = ['#1D55F0', '#7B4DF2', '#22B573', '#FF8A3D', '#F0508A', '#14B8A6'];
+const COULEURS_ECOLE = ['#1D55F0', '#7B4DF2', '#FFB020', '#FF8A3D', '#F0508A', '#0EA5E9'];
 
 /** Une ligne de personne : avatar, nom, école · promo, et l'heure à droite. */
 function LignePersonneSalle({ prenom, nom, ecole, promo, photo, heure, dernier }: {

@@ -109,7 +109,7 @@ function CarteEvenementPartenaire({ ev, onSupprime }: { ev: EvenementPartenaire;
 
   const annule = ev.statut === 'annule';
   const statut = ev.statut === 'actif'
-    ? { fond: c.succesClair, encre: c.succes, point: '#2BD67B' }
+    ? { fond: c.succesClair, encre: c.succes, point: undefined }
     : ev.statut === 'complet' || annule
       ? { fond: c.dangerClair, encre: c.danger, point: undefined }
       : { fond: c.surface2, encre: c.gris, point: undefined };

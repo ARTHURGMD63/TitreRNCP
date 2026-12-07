@@ -48,7 +48,7 @@ type Personne = PersonneScannee;
 type Resultat = { genre: 'valide' | 'refuse' | 'deja'; personne: Personne; message: string };
 
 const STYLES_RESULTAT = {
-  valide: { fond: '#E3F6EC', bord: '#1E9E5A', encre: '#137A44', icone: 'valide', titre: 'ENTRÉE VALIDÉE' },
+  valide: { fond: '#E3EAFF', bord: '#1D55F0', encre: '#1A47C8', icone: 'valide', titre: 'ENTRÉE VALIDÉE' },
   refuse: { fond: '#FFE3E8', bord: '#D21F3C', encre: '#A3132B', icone: 'interdit', titre: 'ENTRÉE REFUSÉE' },
   deja: { fond: '#FFF1DC', bord: '#E08A00', encre: '#9A5B00', icone: 'horloge', titre: 'DÉJÀ SCANNÉ' },
 } as const;

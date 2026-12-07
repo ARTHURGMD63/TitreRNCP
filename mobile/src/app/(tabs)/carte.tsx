@@ -106,7 +106,7 @@ const STYLE_NUIT: MapStyleElement[] = [
   { elementType: 'labels.text.stroke', stylers: [{ color: '#0E0E12' }] },
   { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#16201B' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#1A1A22' }] },
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
   { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#24242C' }] },
   { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#33333D' }] },
@@ -124,9 +124,10 @@ function ombreCarte(mode: Mode) {
     : { shadowColor: fixe.basalte, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 5 };
 }
 
-/** La couleur d'un palier d'affluence : dôme, volt, moutarde, puis rose vif. */
+/** Les paliers d'affluence : dôme, moutarde, orange, puis rose vif (sans vert). */
+const ORANGE_AFFLUENCE = '#FF8A3D';
 function teinteAffluence(c: Couleurs, inscrits: number): string {
-  return [c.bleu, c.lime, c.orange, c.alerteVif][palierAffluence(inscrits)];
+  return [c.bleu, c.orange, ORANGE_AFFLUENCE, c.alerteVif][palierAffluence(inscrits)];
 }
 
 /** Ce qu'un lecteur d'écran annonce sur un repère ou une carte. */
@@ -570,7 +571,7 @@ export default function CarteEvenements() {
     }).catch(() => {});
   }, []);
 
-  const teintes = [c.bleu, c.lime, c.orange, c.alerteVif];
+  const teintes = [c.bleu, c.orange, ORANGE_AFFLUENCE, c.alerteVif];
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

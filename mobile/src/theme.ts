@@ -59,8 +59,10 @@ export const fixe = {
   /** Refonte 2026-11 : la barre d'onglets flottante, sombre dans les deux thèmes. */
   barre: '#16161C',
   barreIcone: '#A7A7B3',
-  /** Point « En cours », pastille de notification, « Squad commun ». */
-  enCours: '#2BD67B',
+  /** Point « En cours », pastille de notification, « Squad commun ».
+   *  Plus de vert dans l'application (retour du 7 décembre 2026) : le
+   *  bleu « dôme ». */
+  enCours: '#5B8CFF',
   notif: '#FF3B30',
   squadCommun: '#FFE58A',
   /** Voile du panneau Filtres. */
@@ -88,8 +90,11 @@ const marque = {
   rougeDeep: '#1A47C8',
   bleu: '#5B8CFF', // dôme
   bleuDeep: '#2A56C0',
-  lime: '#C8F547', // volt
-  limeDeep: '#4D6B00',
+  // L'ancien « volt » vert-jaune, retiré le 7 décembre 2026 (plus de vert
+  // dans l'application) : un bleu glacier clair, sous texte basalte. Le
+  // nom de jeton reste pour les badges enregistrés en « var(--lime) ».
+  lime: '#B8CAFF',
+  limeDeep: '#2A56C0',
   orange: '#FFC23D', // moutarde
   orangeDeep: '#8A5A00',
   alerteVif: '#FF4D6A',
@@ -109,8 +114,9 @@ const clair = {
   /** Texte posé sur un élément « encre » actif (chip, tuile, bouton). */
   surEncre: '#FFFFFF',
 
-  succes: '#137A44',
-  succesClair: '#D9F7E6',
+  // Une réussite se dit en bleu Outsee, plus en vert (7 décembre 2026).
+  succes: '#1A47C8',
+  succesClair: '#E3EAFF',
   danger: '#C4203F',
   dangerClair: '#FFE4E9',
   alerte: '#8A5A00',
@@ -118,12 +124,12 @@ const clair = {
 
   surRougeClair: '#1A47C8',
   surBleuClair: '#2A56C0',
-  surLimeClair: '#137A44',
+  surLimeClair: '#1A47C8',
   surOrangeClair: '#8A5A00',
 
   rougeClair: '#E3EAFF',
   bleuClair: '#E3EBFF',
-  limeClair: '#EEF9CF',
+  limeClair: '#E3EAFF',
   orangeClair: '#FFF1D1',
 };
 
@@ -139,8 +145,8 @@ const sombre: typeof clair = {
   line2: '#3A3A44',
   surEncre: '#111116',
 
-  succes: '#3DDC84',
-  succesClair: '#123222',
+  succes: '#8FA9FF',
+  succesClair: '#18213F',
   danger: '#FF4D6A',
   dangerClair: '#3A151D',
   alerte: '#FFC23D',
@@ -148,12 +154,12 @@ const sombre: typeof clair = {
 
   surRougeClair: '#8FA9FF',
   surBleuClair: '#5B8CFF',
-  surLimeClair: '#3DDC84',
+  surLimeClair: '#8FA9FF',
   surOrangeClair: '#FFC23D',
 
   rougeClair: '#18213F',
   bleuClair: '#18223D',
-  limeClair: '#273011',
+  limeClair: '#18213F',
   orangeClair: '#33280F',
 };
 
@@ -299,22 +305,22 @@ export function teintes(r: Rubrique, mode: Mode): Teintes {
  */
 export const couleursCategorie: Record<string, string> = {
   'pour-moi': '#FFB020',
-  carte: '#22B573',
+  carte: '#1D55F0',
   bar: '#FF8A3D',
   boite: '#8B5CF6',
   resto: '#F0508A',
   padel: '#3B82F6',
-  tennis: '#22B573',
-  golf: '#14B8A6',
+  tennis: '#FFB020',
+  golf: '#0EA5E9',
   squash: '#FF8A3D',
   expo: '#F0508A',
   concert: '#8B5CF6',
   spectacle: '#FFB020',
-  patrimoine: '#14B8A6',
+  patrimoine: '#0EA5E9',
 };
 
 /** Les couleurs des confettis, en plus de l'accent de la rubrique. */
-export const couleursConfettis = ['#FF8A3D', '#FFB020', '#22B573', '#F0508A', '#8B5CF6'] as const;
+export const couleursConfettis = ['#FF8A3D', '#FFB020', '#1D55F0', '#F0508A', '#8B5CF6'] as const;
 
 /**
  * Familles typographiques, une par graisse : React Native ne synthétise pas
