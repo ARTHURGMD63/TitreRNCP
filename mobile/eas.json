@@ -6,7 +6,7 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://outsee.fr"
+        "EXPO_PUBLIC_API_URL": "https://app.outsee.fr"
       },
       "android": {
         "buildType": "apk"
@@ -15,7 +15,7 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://outsee.fr"
+        "EXPO_PUBLIC_API_URL": "https://app.outsee.fr"
       },
       "android": {
         "buildType": "app-bundle"
