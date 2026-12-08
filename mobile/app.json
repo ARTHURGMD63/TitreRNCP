@@ -92,6 +92,13 @@
       ]
     ],
     "scheme": "outsee",
-    "backgroundColor": "#111116"
+    "backgroundColor": "#111116",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "9d61da4c-9b68-42a1-b826-1cf88176ae32"
+      }
+    },
+    "owner": "arthur_gmd63"
   }
 }
