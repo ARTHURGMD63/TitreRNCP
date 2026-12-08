@@ -20,7 +20,7 @@
 #
 #  Revenir à la version précédente :
 #      ln -sfn /var/www/outsee/releases/<ancienne> /var/www/outsee/current
-#      sudo systemctl reload php8.3-fpm
+#      sudo systemctl reload php<version>-fpm   (php -v donne la version)
 #  Une migration déjà appliquée, elle, reste appliquée : pour revenir aussi
 #  sur la base, restaurer shared/sauvegardes_deploiement/avant_<version>.sql.gz
 #  (docs/DEPLOIEMENT_VPS_OVH.md, étape 9).
@@ -31,6 +31,8 @@ VERSION="${1:?Usage : deployer.sh <version>}"
 RACINE=/var/www/outsee
 REL="$RACINE/releases/$VERSION"
 CONFIG="$RACINE/shared/config.local.php"
+# Version de PHP de la distribution : le service s'appelle php<version>-fpm.
+PHP_V="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
 
 [ -d "$REL" ] || { echo "Version introuvable : $REL" >&2; exit 1; }
 [ -f "$CONFIG" ] || { echo "Réglages absents : $CONFIG" >&2; exit 1; }
@@ -38,7 +40,11 @@ CONFIG="$RACINE/shared/config.local.php"
 # La version en service AVANT la bascule : c'est elle, et pas « l'avant-
 # dernier dossier par date », qu'il faut remettre si la nouvelle ne répond
 # pas (un dossier plus récent peut être un déploiement raté).
-PRECEDENTE="$(readlink -f "$RACINE/current" 2>/dev/null || true)"
+# readlink -e et pas -f : au tout premier déploiement, `current` n'existe
+# pas, et -f rendait quand même « /var/www/outsee/current ». Le retour
+# arrière faisait alors pointer current sur lui-même (boucle de liens,
+# site entier en erreur).
+PRECEDENTE="$(readlink -e "$RACINE/current" 2>/dev/null || true)"
 
 echo "== Liens vers les données partagées"
 rm -rf "$REL/uploads"
@@ -79,7 +85,7 @@ APP_ENV=production php "$REL/outils/migrer.php"
 echo "== Bascule"
 ln -sfn "$REL" "$RACINE/current.nouveau"
 mv -Tf "$RACINE/current.nouveau" "$RACINE/current"
-sudo /usr/bin/systemctl reload php8.3-fpm
+sudo /usr/bin/systemctl reload "php$PHP_V-fpm"
 
 echo "== Contrôle"
 DOMAINE="$(php -r 'echo parse_url((require $argv[1])["url_publique"] ?? "", PHP_URL_HOST);' "$CONFIG")"
@@ -91,7 +97,7 @@ if [ -n "$DOMAINE" ]; then
         if [ -n "$PRECEDENTE" ] && [ -d "$PRECEDENTE" ] && [ "$PRECEDENTE" != "$REL" ]; then
             ln -sfn "$PRECEDENTE" "$RACINE/current.nouveau"
             mv -Tf "$RACINE/current.nouveau" "$RACINE/current"
-            sudo /usr/bin/systemctl reload php8.3-fpm
+            sudo /usr/bin/systemctl reload "php$PHP_V-fpm"
             echo "   current → $PRECEDENTE" >&2
         else
             echo "   aucune version précédente valide : rien n'a été changé." >&2
@@ -124,8 +130,8 @@ comparer() {
 comparer "$REL/deploy/sauvegarder.sh" /usr/local/sbin/outsee-sauvegarde
 comparer "$REL/deploy/cron/outsee" /etc/cron.d/outsee
 comparer "$REL/deploy/logrotate/outsee" /etc/logrotate.d/outsee
-comparer "$REL/deploy/php/99-outsee.ini" /etc/php/8.3/fpm/conf.d/99-outsee.ini
-comparer "$REL/deploy/php/outsee-fpm.conf" /etc/php/8.3/fpm/pool.d/outsee.conf
+comparer "$REL/deploy/php/99-outsee.ini" "/etc/php/$PHP_V/fpm/conf.d/99-outsee.ini"
+comparer "$REL/deploy/php/outsee-fpm.conf" "/etc/php/$PHP_V/fpm/pool.d/outsee.conf"
 comparer "$REL/deploy/nginx/outsee-php.conf" /etc/nginx/snippets/outsee-php.conf
 comparer "$REL/deploy/nginx/outsee-entetes.conf" /etc/nginx/snippets/outsee-entetes.conf
 if [ -n "$DOMAINE" ]; then

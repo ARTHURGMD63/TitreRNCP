@@ -290,8 +290,9 @@ function reencoderImage(string $chemin, int $typeImage, int $largeurCible): bool
     $temporaire = $chemin . '.reencodage';
     $ok = (bool) @$ecrire($cible, $temporaire, $qualite);
 
-    imagedestroy($source);
-    imagedestroy($cible);
+    // imagedestroy() ne fait plus rien depuis PHP 8.0 et devient obsolète
+    // en 8.5 (le VPS de production) : libérer les images en les oubliant.
+    unset($source, $cible);
 
     if (!$ok || !@rename($temporaire, $chemin)) {
         @unlink($temporaire);

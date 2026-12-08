@@ -56,11 +56,14 @@ echo "== Rotation des journaux"
 install -o root -g root -m 644 "$ICI/logrotate/outsee" /etc/logrotate.d/outsee
 
 echo "== PHP"
-install -o root -g root -m 644 "$ICI/php/99-outsee.ini" /etc/php/8.3/fpm/conf.d/99-outsee.ini
-install -o root -g root -m 644 "$ICI/php/outsee-fpm.conf" /etc/php/8.3/fpm/pool.d/outsee.conf
-rm -f /etc/php/8.3/fpm/pool.d/www.conf
-php-fpm8.3 -t
-systemctl reload php8.3-fpm
+# Version de PHP de la distribution (8.3 sous Ubuntu 24.04, 8.5 sous 26.04).
+PHP_V="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
+[ -d "/etc/php/$PHP_V/fpm" ] || { echo "PHP-FPM $PHP_V introuvable (/etc/php/$PHP_V/fpm)." >&2; exit 1; }
+install -o root -g root -m 644 "$ICI/php/99-outsee.ini" "/etc/php/$PHP_V/fpm/conf.d/99-outsee.ini"
+install -o root -g root -m 644 "$ICI/php/outsee-fpm.conf" "/etc/php/$PHP_V/fpm/pool.d/outsee.conf"
+rm -f "/etc/php/$PHP_V/fpm/pool.d/www.conf"
+"php-fpm$PHP_V" -t
+systemctl reload "php$PHP_V-fpm"
 
 echo "== nginx"
 install -o root -g root -m 644 "$ICI/nginx/outsee-php.conf" /etc/nginx/snippets/outsee-php.conf
@@ -71,7 +74,15 @@ ln -sf /etc/nginx/sites-available/outsee.conf /etc/nginx/sites-enabled/outsee.co
 rm -f /etc/nginx/sites-enabled/default
 sed -i 's/worker_connections [0-9]*;/worker_connections 8192;/' /etc/nginx/nginx.conf
 grep -q 'worker_rlimit_nofile' /etc/nginx/nginx.conf || sed -i '1i worker_rlimit_nofile 65535;' /etc/nginx/nginx.conf
-cat > /etc/nginx/conf.d/outsee-gzip.conf <<'EOF'
+# Une directive déjà active dans nginx.conf (Ubuntu y met « gzip on; ») ne
+# peut pas être redonnée ici : nginx refuserait de démarrer (« duplicate »).
+# On n'écrit donc que celles que nginx.conf ne pose pas déjà.
+: > /etc/nginx/conf.d/outsee-gzip.conf
+while read -r directive valeur; do
+    if ! grep -qE "^[[:space:]]*${directive}[[:space:]]" /etc/nginx/nginx.conf; then
+        echo "${directive} ${valeur}" >> /etc/nginx/conf.d/outsee-gzip.conf
+    fi
+done <<'EOF'
 gzip on;
 gzip_comp_level 5;
 gzip_min_length 1024;

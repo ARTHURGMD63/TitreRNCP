@@ -35,5 +35,8 @@ parameters:
         # DB_HOST, DB_NAME… sont posees par define() dans includes/db.php,
         # que l'analyse ne suit pas davantage que la variable ci-dessus.
         - '#Constant DB_[A-Z_]+ not found#'
+        # $argv existe toujours en ligne de commande (outils/*.php) ; PHPStan,
+        # sous PHP 8.5, le croit facultatif (register_argc_argv).
+        - '#Variable \$argv might not be defined#'
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: false

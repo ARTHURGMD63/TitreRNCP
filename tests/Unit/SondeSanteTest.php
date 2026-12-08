@@ -19,4 +19,22 @@ final class SondeSanteTest extends TestCase
         $nginx = (string) file_get_contents($racine . '/deploy/nginx/outsee.conf');
         $this->assertMatchesRegularExpression('/location = \/sante\.php \{\s*limit_req zone=outsee_sante/', $nginx);
     }
+
+    /** Une base neuve, sans aucun compte, n'est pas une base en panne. */
+    public function testUneBaseSansCompteEstEnBonneSante(): void
+    {
+        require_once dirname(__DIR__, 2) . '/includes/sante.php';
+        $pdo = new \PDO('sqlite::memory:', null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+        $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY)');
+
+        $this->assertTrue(santeBase($pdo));
+    }
+
+    public function testUneTableAbsenteEstUnePanne(): void
+    {
+        require_once dirname(__DIR__, 2) . '/includes/sante.php';
+        $pdo = new \PDO('sqlite::memory:', null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+
+        $this->assertFalse(santeBase($pdo));
+    }
 }

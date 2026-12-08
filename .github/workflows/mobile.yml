@@ -21,7 +21,7 @@
 #  À régler UNE fois : Settings → Secrets and variables → Actions →
 #  onglet « Variables » → New repository variable :
 #
-#    EXPO_PUBLIC_API_URL   https://outsee.fr   (le domaine du VPS OVH)
+#    EXPO_PUBLIC_API_URL   https://app.outsee.fr   (le VPS ; outsee.fr reste le site de lancement)
 #
 #  L'adresse publique du serveur, en https, sans barre finale. Elle est
 #  inscrite dans l'application au moment de la construction : la changer

@@ -7,6 +7,14 @@ et le projet adhère au [versioning sémantique](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+- **Production sur un VPS Hostinger KVM 4** (`https://app.outsee.fr`, Ubuntu 26.04, PHP 8.5, 4 vCPU, 16 Go) : le kit `deploy/` détecte la version de PHP, est dimensionné pour 16 Go (40 processus PHP-FPM, 6 Go de cache MariaDB) et gère un sous-domaine sans www ; les e-mails partent de `contact@outsee.fr`. L'application appelle `https://app.outsee.fr`.
+
+### Fixed
+- **Sonde de santé sur une base neuve** : une base sans aucun compte n'est plus déclarée en panne.
+- **Premier déploiement** : le retour arrière ne fait plus pointer `current` sur lui-même ; nginx ne refuse plus de démarrer sur une directive `gzip` en double.
+- **PHP 8.5** : `imagedestroy()`, obsolète, n'est plus appelé ; la CI teste aussi PHP 8.5.
+
 ### Removed
 - **« Tes économies » retiré du Pass** de l'app : les économies du mois et de l'année restent affichées dans l'onglet Moi, qui les montrait déjà.
 - **Code mort des anciennes pages étudiantes du site** (explore, wallet, profil, squads, classement, carte, notifications, abonnements, avis, onboarding, view_event, view_profile) : environ 3 700 lignes qui ne s'exécutaient plus, puisque ces pages renvoient vers l'application. Les fichiers restent, réduits à la redirection, pour que les anciens liens ne tombent pas en 404.

@@ -57,14 +57,14 @@ return [
     'ovh_sms_expediteur'   => 'Outsee',  // expéditeur à faire valider par OVH, sinon ''
 
     // ─── E-mails (voir docs/EMAIL.md : SPF, DKIM, DMARC) ────────────────
-    'mail_from'             => 'noreply@__DOMAINE__',
+    'mail_from'             => 'contact@__DOMAINE__',
     'mail_from_nom'         => 'Outsee',
-    'mail_return_path'      => 'rebonds@__DOMAINE__',
+    'mail_return_path'      => 'contact@__DOMAINE__',
     'mail_transport'        => 'smtp',
-    'mail_smtp_hote'        => 'ssl0.ovh.net',
+    'mail_smtp_hote'        => 'ssl0.ovh.net',   // MX Plan et Zimbra OVH
     'mail_smtp_port'        => '465',
     'mail_smtp_chiffrement' => 'ssl',
-    'mail_smtp_utilisateur' => 'noreply@__DOMAINE__',
+    'mail_smtp_utilisateur' => 'contact@__DOMAINE__',   // la boîte Zimbra qui envoie
     'mail_smtp_motdepasse'  => '',
 
     // ─── Surveillance (cron/sante.php) ──────────────────────────────────

@@ -24,7 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['8.1', '8.2', '8.3']
+        # 8.5 : la version du VPS de production (Ubuntu 26.04).
+        php-version: ['8.1', '8.2', '8.3', '8.5']
 
     steps:
       - name: Checkout

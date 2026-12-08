@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Outsee — préparation du VPS OVH (Ubuntu 24.04 LTS).
+#  Outsee — préparation du VPS (Ubuntu 24.04 ou 26.04 LTS).
+#
+#  La version de PHP n'est pas figée : on installe celle de la distribution
+#  (8.3 sous 24.04, 8.5 sous 26.04) et on la détecte ensuite.
 #
 #  À lancer en root sur le VPS neuf, depuis une copie de ce dossier deploy/ :
 #      sudo bash installer_serveur.sh outsee.fr arthur@exemple.fr
@@ -13,7 +16,7 @@
 #
 #  Ce que fait le script, et rien d'autre :
 #    - pare-feu (SSH, HTTP, HTTPS), fail2ban, mises à jour de sécurité auto ;
-#    - nginx, PHP 8.3-FPM (+ APCu, GD, cURL…), MariaDB, certbot ;
+#    - nginx, PHP-FPM de la distribution (+ APCu, GD, cURL…), MariaDB, certbot ;
 #    - un compte « deploy » pour GitHub Actions, sans mot de passe ;
 #    - l'arborescence /var/www/outsee/{releases,shared,current} ;
 #    - la base « outsee » et son utilisateur aux droits limités ;
@@ -30,6 +33,14 @@ DOMAINE="${1:?Usage : installer_serveur.sh <domaine> <email-letsencrypt>}"
 EMAIL_CERT="${2:?Usage : installer_serveur.sh <domaine> <email-letsencrypt>}"
 ICI="$(cd "$(dirname "$0")" && pwd)"
 RACINE=/var/www/outsee
+# Domaine nu (outsee.fr) : on demande aussi www.<domaine>. Sous-domaine
+# (app.outsee.fr) : lui seul. Les e-mails partent toujours du domaine nu.
+DOMAINE_MAIL="$(printf '%s' "$DOMAINE" | awk -F. '{print $(NF-1) "." $NF}')"
+if [ "$DOMAINE" = "$DOMAINE_MAIL" ]; then
+    NOMS_CERT=(-d "$DOMAINE" -d "www.$DOMAINE")
+else
+    NOMS_CERT=(-d "$DOMAINE")
+fi
 
 echo "== Système"
 timedatectl set-timezone Europe/Paris
@@ -37,9 +48,18 @@ apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
 DEBIAN_FRONTEND=noninteractive apt-get -y install \
     nginx mariadb-server certbot \
-    php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-gd php8.3-curl \
-    php8.3-intl php8.3-xml php8.3-zip php8.3-apcu php8.3-opcache \
+    php-fpm php-cli php-mysql php-mbstring php-gd php-curl \
+    php-intl php-xml php-zip php-apcu \
     ufw fail2ban unattended-upgrades rsync acl logrotate gnupg
+# Version de PHP fournie par la distribution (8.3 sous 24.04, 8.5 sous 26.04).
+PHP_V="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
+# OPcache : paquet à part jusqu'à PHP 8.4, intégré à PHP depuis 8.5.
+if apt-cache policy "php${PHP_V}-opcache" | grep -q 'Candidate: [0-9]'; then
+    DEBIAN_FRONTEND=noninteractive apt-get -y install "php${PHP_V}-opcache"
+fi
+php -r 'exit(function_exists("opcache_get_status") ? 0 : 1);' \
+    || { echo "OPcache absent de PHP ${PHP_V}." >&2; exit 1; }
+echo "   PHP ${PHP_V}"
 
 echo "== Pare-feu"
 ufw allow OpenSSH
@@ -67,7 +87,7 @@ chmod 600 /home/deploy/.ssh/authorized_keys
 # Le déploiement recharge PHP-FPM, et rien d'autre. Ne JAMAIS ajouter ici
 # appliquer_config.sh ni un script de /var/www/outsee : le compte deploy peut
 # réécrire ces fichiers, ce serait lui donner root.
-echo 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.3-fpm' > /etc/sudoers.d/outsee-deploy
+echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php${PHP_V}-fpm" > /etc/sudoers.d/outsee-deploy
 chmod 440 /etc/sudoers.d/outsee-deploy
 visudo -cf /etc/sudoers.d/outsee-deploy
 
@@ -119,7 +139,8 @@ if [ ! -f "$CONFIG" ]; then
     # Le compte peut venir d'une installation précédente sans
     # config.local.php : il reçoit le mot de passe qu'on va y écrire.
     mariadb -e "ALTER USER 'outsee'@'localhost' IDENTIFIED BY '${MDP_SQL}';"
-    sed -e "s|__DOMAINE__|${DOMAINE}|g" -e "s|__MOT_DE_PASSE_BASE__|${MDP_BASE}|g" \
+    sed -e "s|@__DOMAINE__|@${DOMAINE_MAIL}|g" -e "s|__DOMAINE__|${DOMAINE}|g" \
+        -e "s|__MOT_DE_PASSE_BASE__|${MDP_BASE}|g" \
         "$ICI/config.local.production.example.php" > "$CONFIG"
     chown deploy:www-data "$CONFIG"
     chmod 640 "$CONFIG"
@@ -138,7 +159,7 @@ server { listen 80; listen [::]:80; server_name ${DOMAINE} www.${DOMAINE};
 EOF
     ln -sf /etc/nginx/sites-available/outsee-acme.conf /etc/nginx/sites-enabled/outsee-acme.conf
     systemctl reload nginx
-    certbot certonly --webroot -w /var/www/certbot -d "$DOMAINE" -d "www.$DOMAINE" \
+    certbot certonly --webroot -w /var/www/certbot "${NOMS_CERT[@]}" \
         --email "$EMAIL_CERT" --agree-tos --non-interactive
     rm -f /etc/nginx/sites-enabled/outsee-acme.conf
 else
