@@ -37,7 +37,7 @@ const TYPES = TYPES_ETABLISSEMENT;
 
 type Position = { latitude: number; longitude: number };
 /** Les champs modifiables de la fiche, tels que le serveur les connaît. */
-type Fiche = { nom: string; type: string; ville: string; adresse: string; ambiance: string; position: Position | null };
+type Fiche = { nom: string; type: string; ville: string; adresse: string; ambiance: string; description: string; horaires: string; position: Position | null };
 
 /** Un raccourci : carré d'icône, libellé, chevron. */
 function Raccourci({ icone, libelle, detail, onPress }: { icone: NomIcone; libelle: string; detail: string; onPress: () => void }) {
@@ -77,6 +77,9 @@ export default function MoiPartenaire() {
   // Le thème d'un bar ou la cuisine d'un resto (v48) : c'est le filtre
   // qu'un étudiant choisit dans Explorer (retour du 4 décembre 2026).
   const [ambiance, setAmbiance] = useState('');
+  // La présentation et les horaires de la fiche publique du lieu (v49).
+  const [description, setDescription] = useState('');
+  const [horaires, setHoraires] = useState('');
   const [catalogues, setCatalogues] = useState<{ bar: Option[]; resto: Option[] }>({ bar: [], resto: [] });
   const [position, setPosition] = useState<Position | null>(null);
   // La fiche telle que le serveur la connaît (dernier chargement ou dernier
@@ -93,6 +96,7 @@ export default function MoiPartenaire() {
       const et = rep.etablissement;
       const serveur: Fiche = {
         nom: et.nom, type: et.type, ville: et.ville, adresse: et.adresse, ambiance: et.ambiance ?? '',
+        description: et.description ?? '', horaires: et.horaires ?? '',
         position: et.latitude !== null && et.longitude !== null ? { latitude: et.latitude, longitude: et.longitude } : null,
       };
       const avant = reference.current ?? undefined;
@@ -104,6 +108,8 @@ export default function MoiPartenaire() {
       setVille((v) => reprendreChamp(serveur.ville, v, avant?.ville));
       setAdresse((v) => reprendreChamp(serveur.adresse, v, avant?.adresse));
       setAmbiance((v) => reprendreChamp(serveur.ambiance, v, avant?.ambiance));
+      setDescription((v) => reprendreChamp(serveur.description, v, avant?.description));
+      setHoraires((v) => reprendreChamp(serveur.horaires, v, avant?.horaires));
       const versOptions = (l?: OptionFiltre[]) => (l ?? []).map((o) => ({ valeur: o.code, libelle: o.libelle }));
       setCatalogues({ bar: versOptions(rep.themes_bar), resto: versOptions(rep.types_resto) });
       setPosition((v) => reprendreChamp(serveur.position, v, avant?.position, memePosition));
@@ -128,10 +134,10 @@ export default function MoiPartenaire() {
     setSucces(null);
     // Un bar devenu resto ne garde pas son thème de bar.
     const ambianceEnvoyee = optionsAmbiance.some((o) => o.valeur === ambiance) ? ambiance : '';
-    const envoyee: Fiche = { nom, type, ville, adresse, ambiance: ambianceEnvoyee, position };
+    const envoyee: Fiche = { nom, type, ville, adresse, ambiance: ambianceEnvoyee, description, horaires, position };
     try {
       const rep = await api.partenaireEnregistrerProfil(jeton, {
-        nom, type, ville, adresse, ambiance: ambianceEnvoyee,
+        nom, type, ville, adresse, ambiance: ambianceEnvoyee, description, horaires,
         ...(position ? { latitude: position.latitude, longitude: position.longitude } : {}),
       });
       // Enregistrée : c'est désormais la fiche du serveur, le prochain
@@ -208,6 +214,10 @@ export default function MoiPartenaire() {
           ) : null}
           <Champ etiquette="Ville" value={ville} onChangeText={setVille} />
           <Champ etiquette="Adresse" value={adresse} onChangeText={setAdresse} placeholder="Numéro et rue" />
+          <Champ etiquette="Horaires" value={horaires} onChangeText={setHoraires} maxLength={200}
+            placeholder="Du mardi au samedi, 18 h - 2 h" aide="Affichés sur ta fiche, que les étudiants ouvrent depuis Réseau ou tes événements." />
+          <Champ etiquette="Présentation" value={description} onChangeText={setDescription} multiligne maxLength={600} numberOfLines={4}
+            placeholder="Ce qui fait ton lieu : l’ambiance, la spécialité, la terrasse..." />
 
           <T taille={fs[4]} poids={500} couleur={c.gris} style={{ marginBottom: 4 }}>Position sur la carte</T>
           <T taille={fs[4]} couleur={c.gris} style={{ marginBottom: 10 }}>

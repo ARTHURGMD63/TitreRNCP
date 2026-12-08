@@ -276,7 +276,7 @@ export default function Hub() {
         ) : (
           <View style={{ marginTop: 20, gap: 10, alignSelf: 'stretch' }}>
             <Bouton libelle="Trouver des gens à suivre" icone="personnes" plein onPress={() => router.navigate('/personnes')} />
-            <Bouton libelle="Voir la culture" icone="musee" variante="contour" plein onPress={() => router.navigate('/culture')} />
+            <Bouton libelle="Voir la culture" icone="musee" variante="contour" plein onPress={() => router.navigate('/(tabs)/culture')} />
           </View>
         )}
       </View>

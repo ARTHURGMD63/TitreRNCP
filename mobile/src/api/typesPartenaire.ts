@@ -264,7 +264,12 @@ export type SuiviEvenementPartenaire = {
   cout: { supplement: number; sponsoring: number; total: number };
 };
 
-export type PhotoEtablissement = { id: number; url: string | null; legende: string | null; position: number };
+/** `categorie` (v49) : photo du lieu ou page de la carte ; absente d'un ancien serveur, c'est le lieu. */
+export type PhotoEtablissement = { id: number; url: string | null; legende: string | null; position: number; categorie?: 'lieu' | 'carte' };
 
-export type ReponsePhotosPartenaire = { max: number; photos: PhotoEtablissement[] };
+export type ReponsePhotosPartenaire = {
+  max: number; photos: PhotoEtablissement[];
+  /** Pages de carte au plus, et si ce lieu peut en avoir une (resto, bar), v49. */
+  max_carte?: number; carte_possible?: boolean;
+};
 

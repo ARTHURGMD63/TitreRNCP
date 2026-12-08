@@ -104,7 +104,7 @@ export default function Abonnements() {
   const entete = (
     <>
       <EnTete style={{ paddingBottom: 10 }}>
-        <BoutonRetour vers="/moi" libelle="Retour à mon profil" style={{ marginBottom: 18 }} />
+        <BoutonRetour vers="/(tabs)/moi" libelle="Retour à mon profil" style={{ marginBottom: 18 }} />
 
         <Segments
           style={{ marginBottom: 20 }}

@@ -29,7 +29,7 @@ import { T } from '../../composants/Texte';
 import { useJeton, useSession } from '../../session';
 import { fs, gutter, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
-import { preparerPhoto } from '../../photoEnvoi';
+import { joindrePhoto } from '../../photoEnvoi';
 
 export default function ModifierProfil() {
   const { c } = useTheme();
@@ -92,7 +92,7 @@ export default function ModifierProfil() {
       if (retirer) f.append('supprimer_photo', '1');
       if (photo && !retirer) {
         // Avatar : 800 px suffisent (le serveur le ramène à 400).
-        f.append('photo', (await preparerPhoto(photo, 800)) as unknown as Blob);
+        await joindrePhoto(f, 'photo', photo, 800);
       }
       const rep = await api.enregistrerProfil(jeton, f);
       mettreAJour(rep.utilisateur);
@@ -103,7 +103,7 @@ export default function ModifierProfil() {
       await charger();
       defilement.current?.scrollTo({ y: 0, animated: true });
     } catch (e) {
-      setErreurPhoto(e instanceof ErreurApi ? e.message : 'Erreur réseau');
+      setErreurPhoto(e instanceof ErreurApi ? e.message : 'La photo n’a pas pu être envoyée. Réessaie.');
     } finally {
       setEnregistrement(false);
     }
@@ -112,7 +112,7 @@ export default function ModifierProfil() {
   const enTete = (
     <EnTete style={{ paddingBottom: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46 }}>
-        <BoutonRetour vers="/moi" libelle="Retour à mon profil" />
+        <BoutonRetour vers="/(tabs)/moi" libelle="Retour à mon profil" />
         <T taille={17} poids={700} accessibilityRole="header" style={{ flex: 1, textAlign: 'center', marginRight: 46, letterSpacing: -0.02 * 17 }}>
           Modifier le profil
         </T>

@@ -104,6 +104,29 @@ export type EtablissementAnnuaire = {
   couverture: string | null; suivi: boolean; abonnes: number; a_venir: number;
 };
 
+/** Une photo de la fiche d'un lieu : photo du lieu ou page de sa carte (v49). */
+export type PhotoLieu = { id: number; url: string; mini: string; legende: string | null };
+
+/** La fiche publique d'un établissement (etablissement.php). */
+export type FicheEtablissement = {
+  id: number; nom: string; type: string; type_libelle: string;
+  ambiance: string | null; description: string | null; horaires: string | null;
+  adresse: string; ville: string; latitude: number | null; longitude: number | null;
+  note: number | null; nb_avis: number; suivi: boolean; abonnes: number;
+  /** Photos du lieu, la première est la couverture. */
+  photos: PhotoLieu[];
+  /** Pages de la carte (restaurant, bar), dans l'ordre ; vide sinon. */
+  carte: PhotoLieu[];
+  /** Codes des disciplines d'un club sportif (catalogue SPORTS). */
+  sports: string[];
+};
+
+/** Un événement à venir, dans la fiche de son établissement. */
+export type EvenementDuLieu = {
+  id: number; titre: string; type: string; date_heure: string; en_cours: boolean;
+  inscrits: number; complet: boolean; gratuit: boolean; prix: number; deja_inscrit: boolean;
+};
+
 /** Un filtre d'ambiance : thème de bar ou cuisine de resto (v48). */
 export type OptionFiltre = { code: string; libelle: string };
 

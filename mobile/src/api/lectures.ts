@@ -9,6 +9,8 @@ import type {
   Etudiant,
   EvenementCultureDetail,
   EvenementDetail,
+  EvenementDuLieu,
+  FicheEtablissement,
   NiveauSport,
   Notification,
   OptionFiltre,
@@ -117,6 +119,8 @@ export const api = {
   /** `type: 'sport'` (et `discipline`) : les événements de club, pour l'espace Clubs de Sport. */
   evenements: (jeton: string, params?: { type?: string; musique?: string; ambiance?: string; discipline?: string; q?: string; pe?: number; tranche?: 1 }) =>
     appelApi<ReponseEvenements>('evenements.php', { jeton, params }),
+  etablissement: (jeton: string, id: number) =>
+    appelApi<{ etablissement: FicheEtablissement; evenements: EvenementDuLieu[] }>('etablissement.php', { jeton, params: { id } }),
   etablissements: (jeton: string, params: { q?: string; suivis?: 1; p?: number; tranche?: 1 }) =>
     appelApi<{ etablissements: EtablissementAnnuaire[]; pagination: { page: number; a_suivre: boolean } }>('etablissements.php', { jeton, params }),
   /** Qui est inscrit (seulement les personnes visibles) ; `culture` pour l'espace Culture. */
@@ -191,10 +195,10 @@ export const api = {
   adminErreurAction: (jeton: string, corps: { action: 'resoudre' | 'rouvrir'; id: number } | { action: 'resoudre_tout'; source?: 'serveur' | 'app' }) =>
     appelApi<Ok & { resolues?: number }>('admin_erreurs.php', { methode: 'POST', jeton, corps }),
   partenaireProfil: (jeton: string) =>
-    appelApi<{ success: true; compte: { prenom: string; nom: string; email: string }; etablissement: { nom: string; type: string; type_modifiable: boolean; verification: string; ville: string; adresse: string; ambiance?: string | null; latitude: number | null; longitude: number | null }; themes_bar?: OptionFiltre[]; types_resto?: OptionFiltre[] }>(
+    appelApi<{ success: true; compte: { prenom: string; nom: string; email: string }; etablissement: { nom: string; type: string; type_modifiable: boolean; verification: string; ville: string; adresse: string; ambiance?: string | null; description?: string; horaires?: string; latitude: number | null; longitude: number | null }; themes_bar?: OptionFiltre[]; types_resto?: OptionFiltre[] }>(
       'partenaire_profil.php', { jeton }
     ),
-  partenaireEnregistrerProfil: (jeton: string, corps: { nom: string; type: string; ville: string; adresse: string; ambiance?: string; latitude?: number; longitude?: number }) =>
+  partenaireEnregistrerProfil: (jeton: string, corps: { nom: string; type: string; ville: string; adresse: string; ambiance?: string; description?: string; horaires?: string; latitude?: number; longitude?: number }) =>
     appelApi<Ok>('partenaire_profil.php', { methode: 'POST', jeton, corps }),
   partenaireAbonnement: (jeton: string) =>
     appelApi<{ success: true } & ReponseAbonnementPartenaire>('partenaire_abonnement.php', { jeton }),

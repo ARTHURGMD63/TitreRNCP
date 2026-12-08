@@ -53,7 +53,7 @@ export default function Classement() {
 
   useChargementAuRetour(charger);
 
-  const ouvrir = (l: LigneClassement) => (l.moi ? router.navigate('/moi') : router.push({ pathname: '/etudiant/[id]', params: { id: String(l.id) } }));
+  const ouvrir = (l: LigneClassement) => (l.moi ? router.navigate('/(tabs)/moi') : router.push({ pathname: '/etudiant/[id]', params: { id: String(l.id) } }));
 
   const lignes = donnees?.lignes ?? [];
   const podium = lignes.slice(0, 3);
@@ -70,7 +70,7 @@ export default function Classement() {
   return (
     <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(); }}>
       <EnTete>
-        <BoutonRetour vers="/moi" libelle="Retour à mon profil" style={{ marginBottom: 18 }} />
+        <BoutonRetour vers="/(tabs)/moi" libelle="Retour à mon profil" style={{ marginBottom: 18 }} />
         <Display taille={fs[7]} interligne={lh.tight} accessibilityRole="header" style={{ marginBottom: 22 }}>Classement</Display>
         <Segments
           options={[{ code: 'amis', libelle: 'Amis' }, { code: 'ecole', libelle: 'Mon école' }, { code: 'ville', libelle: 'Clermont' }]}
@@ -118,7 +118,7 @@ export default function Classement() {
               {donnees.moi && !lignes.some((l) => l.id === donnees.moi!.id) ? (
                 <>
                   <Text style={{ textAlign: 'center', color: c.gris, fontFamily: mono(400), fontSize: fs[2], paddingVertical: 2 }}>…</Text>
-                  <Ligne l={{ ...donnees.moi, photo_url: null }} onPress={() => router.navigate('/moi')} />
+                  <Ligne l={{ ...donnees.moi, photo_url: null }} onPress={() => router.navigate('/(tabs)/moi')} />
                 </>
               ) : null}
             </View>

@@ -299,26 +299,6 @@ export function teintes(r: Rubrique, mode: Mode): Teintes {
   return TEINTES[r][mode];
 }
 
-/**
- * Le petit carré coloré des chips de catégorie (28 px, rayon 10, icône
- * blanche). La clé est le code de la catégorie côté API.
- */
-export const couleursCategorie: Record<string, string> = {
-  'pour-moi': '#FFB020',
-  carte: '#1D55F0',
-  bar: '#FF8A3D',
-  boite: '#8B5CF6',
-  resto: '#F0508A',
-  padel: '#3B82F6',
-  tennis: '#FFB020',
-  golf: '#0EA5E9',
-  squash: '#FF8A3D',
-  expo: '#F0508A',
-  concert: '#8B5CF6',
-  spectacle: '#FFB020',
-  patrimoine: '#0EA5E9',
-};
-
 /** Les couleurs des confettis, en plus de l'accent de la rubrique. */
 export const couleursConfettis = ['#FF8A3D', '#FFB020', '#1D55F0', '#F0508A', '#8B5CF6'] as const;
 
