@@ -103,8 +103,8 @@ includes/config.local.php
 
 # PDF reconstructibles depuis le HTML versionné de docs/
 docs/*.pdf
-# et depuis Script_Oral_Outsee.docx
-Script_Oral_Outsee.pdf
+# et depuis docs/soutenance/Script_Oral_Outsee.docx
+docs/soutenance/Script_Oral_Outsee.pdf
 
 # ─── Documents internes non publiables (dépôt public) ─────────────────────
 #

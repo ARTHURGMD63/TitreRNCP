@@ -140,7 +140,7 @@ final class DepotTest extends TestCase
             'docs/Flyer_Bars_Outsee.html',
             'docs/Plaquette_Etudiants_Outsee.html',
             'docs/Plaquette_Partenaires_Outsee.html',
-            'Script_Oral_Outsee.docx',
+            'docs/soutenance/Script_Oral_Outsee.docx',
         ] as $source) {
             $this->assertArrayHasKey(
                 $source,

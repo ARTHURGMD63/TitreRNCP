@@ -22,17 +22,17 @@ documentation. Trois raisons de les en sortir :
 
 | Fichier | Poids | Nature |
 | --- | --- | --- |
-| `Outsee_Teaser.mp4` | 11,0 Mo | média |
-| `Presentation_Outsee.pptx` | 7,8 Mo | diaporama |
-| `Presentation_Outsee_v3.pptx` | 7,8 Mo | diaporama |
-| `Presentation_Outsee_v2.pptx` | 5,4 Mo | diaporama |
-| `Diaporama_Soutenance_Outsee.pptx` | 3,3 Mo | diaporama |
+| `docs/soutenance/Outsee_Teaser.mp4` | 11,0 Mo | média |
+| `docs/soutenance/Presentation_Outsee.pptx` | 7,8 Mo | diaporama |
+| `docs/soutenance/Presentation_Outsee_v3.pptx` | 7,8 Mo | diaporama |
+| `docs/soutenance/Presentation_Outsee_v2.pptx` | 5,4 Mo | diaporama |
+| `docs/soutenance/Diaporama_Soutenance_Outsee.pptx` | 3,3 Mo | diaporama |
 | `docs/*.pdf` (6 fichiers) | 8,1 Mo | **reconstructible** |
-| `Script_Oral_Outsee.pdf` | 0,7 Mo | **reconstructible** |
+| `docs/soutenance/Script_Oral_Outsee.pdf` | 0,7 Mo | **reconstructible** |
 
 ## Ce qui reste versionné, et pourquoi
 
-- **Les `.docx` sources** (`Dossier_de_projet`, `Guide_Oral`, `Script_Oral`) —
+- **Les `.docx` sources** de `docs/soutenance/` (`Dossier_de_projet`, `Guide_Oral`, `Script_Oral`) —
   1,4 Mo au total. Ils ne se régénèrent depuis rien, et le dépôt est leur
   seule sauvegarde. Le coût est négligeable au regard du risque.
 - **Tout le HTML de `docs/`** — c'est la source des PDF ci-dessus, et il se
