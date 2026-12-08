@@ -1,8 +1,8 @@
-# Mise en production sur le VPS OVH
+# Mise en production sur le VPS
 
-**État au 18/11/2026 : le VPS n'est pas encore installé.** L'API de l'application tourne aujourd'hui sur Render (image Docker, Apache, `APP_ENV=production` et `APP_URL` réglés dans Render), avec une base TiDB Cloud. L'ancien hébergement mutualisé (FTP) existe encore ; son workflow ne se lance plus qu'à la main. Ce document décrit la bascule.
+**État au 08/12/2026 : le VPS est installé et sert `https://app.outsee.fr`** (Hostinger KVM 4, base neuve, migrations jusqu'à v48). L'application installée avant `mobile-v61` appelle encore Render et TiDB, à couper une fois la nouvelle version diffusée. `outsee.fr` reste le site de lancement statique sur le mutualisé OVH. Restent à régler : Stripe, SMS OVH, sauvegarde hors du VPS (étape 9) et déploiement depuis GitHub.
 
-Ce document remplace, pour la production, l'hébergement mutualisé (FTP), Render et TiDB Cloud. Un seul serveur OVH VPS-4 (Ubuntu 24.04, 12 vCores, 48 Go) héberge le site vitrine, l'espace pro des établissements, l'API de l'application et la base MariaDB. Le domaine est chez OVH.
+Ce document remplace, pour la production, l'hébergement mutualisé (FTP), Render et TiDB Cloud. Un seul VPS héberge le site vitrine, l'espace pro des établissements, l'API de l'application et la base MariaDB. Depuis le 2026-12-08, c'est un **VPS Hostinger KVM 4** en France (Ubuntu 26.04, PHP 8.5, 4 vCPU, 16 Go), faute de VPS OVH disponible en France ; le kit marche aussi sur un VPS OVH sous Ubuntu 24.04 (PHP 8.3), la version de PHP étant détectée. Le domaine, la messagerie et les SMS restent chez OVH : seul le DNS pointe vers le VPS.
 
 ```
  Application (iOS, Android) ──┐
@@ -19,8 +19,8 @@ Les fichiers de configuration sont dans `deploy/` ; ils ne servent qu'au serveur
 | `deploy/installer_serveur.sh` | Prépare le VPS neuf ; peut être relancé (mot de passe de la base et certificat conservés) |
 | `deploy/appliquer_config.sh` | Réinstalle, en root, cron, nginx, PHP-FPM, logrotate et la sauvegarde depuis une version |
 | `deploy/nginx/outsee.conf`, `outsee-php.conf`, `outsee-entetes.conf` | Site HTTPS, protections (remplacent les `.htaccess`), en-têtes de sécurité |
-| `deploy/php/outsee-fpm.conf`, `99-outsee.ini` | PHP-FPM (80 processus), OPcache, APCu, sessions |
-| `deploy/mariadb/99-outsee.cnf` | Base locale, 12 Go de cache, requêtes lentes journalisées |
+| `deploy/php/outsee-fpm.conf`, `99-outsee.ini` | PHP-FPM (40 processus sur 4 vCPU), OPcache, APCu, sessions |
+| `deploy/mariadb/99-outsee.cnf` | Base locale, 6 Go de cache sur 16 Go, requêtes lentes journalisées |
 | `deploy/cron/outsee` | Stripe (5 min), push, rappels, entretien, sauvegarde, surveillance ; chaque ligne sous `flock` |
 | `deploy/logrotate/outsee` | Rotation hebdomadaire de `/var/log/outsee` et `/var/log/outsee-sauvegarde`, 8 semaines gardées |
 | `deploy/deployer.sh` | Sauvegarde de la base, migrations, bascule atomique, retour arrière automatique |
@@ -32,7 +32,8 @@ Les fichiers de configuration sont dans `deploy/` ; ils ne servent qu'au serveur
 
 ## 1. Commander
 
-1. **VPS-4** chez OVH, image **Ubuntu 24.04 LTS**, avec ta clé SSH publique. Noter l'adresse IPv4 et IPv6.
+1. **VPS** en France, image **Ubuntu 24.04 ou 26.04 LTS** sans panneau de contrôle, avec ta clé SSH publique. Noter l'adresse IPv4 et IPv6. Hostinger ne crée que le compte `root` (connexion par clé) ; un VPS OVH crée `ubuntu` : remplacer `root@` par `ubuntu@` dans les commandes ci-dessous.
+   Si la machine n'a pas 4 vCPU et 16 Go, adapter `pm.max_children` (`deploy/php/outsee-fpm.conf`) et `innodb_buffer_pool_size` / `thread_pool_size` (`deploy/mariadb/99-outsee.cnf`) : les valeurs pour 32 et 48 Go sont en commentaire.
 2. **Domaine** chez OVH. Dans sa zone DNS :
    - `A` et `AAAA` pour `@` et `www` → les adresses du VPS ;
    - la messagerie (offre e-mail OVH ou autre) : `MX`, puis **SPF, DKIM et DMARC** comme décrit dans `docs/EMAIL.md`. Sans eux, les e-mails de réinitialisation de mot de passe arrivent en indésirables.
@@ -41,24 +42,36 @@ Les fichiers de configuration sont dans `deploy/` ; ils ne servent qu'au serveur
 ## 2. Premier accès
 
 ```bash
-ssh ubuntu@<ip-du-vps>
+ssh root@<ip-du-vps>
 ```
 
-Dans `/etc/ssh/sshd_config` : `PasswordAuthentication no` et `PermitRootLogin prohibit-password`, puis `sudo systemctl reload ssh`. Garder la session ouverte et vérifier qu'une seconde connexion fonctionne avant de fermer.
+Couper la connexion par mot de passe. Ne pas modifier `/etc/ssh/sshd_config` : sur Hostinger, `/etc/ssh/sshd_config.d/50-cloud-init.conf` y remet `PasswordAuthentication yes`, et sshd garde la première valeur lue (fichiers de `sshd_config.d/` par ordre alphabétique, avant `sshd_config`). Un fichier `00-` passe donc devant :
+
+```bash
+printf 'PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+' > /etc/ssh/sshd_config.d/00-outsee.conf
+sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config.d/50-cloud-init.conf
+sshd -t && systemctl reload ssh
+sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin) '
+```
+
+Garder une session ouverte pendant ce temps. Depuis le poste, `ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password root@<ip-du-vps>` doit répondre `Permission denied (publickey)`, et une connexion normale doit passer. Le mot de passe root ne sert plus qu'à la console du tableau de bord Hostinger, en secours.
 
 ## 3. Préparer le serveur
 
 Depuis le poste de développement, copier le dossier `deploy/` sur le VPS puis lancer le script :
 
 ```bash
-scp -r deploy ubuntu@<ip-du-vps>:~/deploy
+scp -r deploy root@<ip-du-vps>:~/deploy
 ```
 
 ```bash
-ssh ubuntu@<ip-du-vps> "sudo bash ~/deploy/installer_serveur.sh <domaine> <email-pour-letsencrypt>"
+ssh root@<ip-du-vps> "bash ~/deploy/installer_serveur.sh <domaine> <email-pour-letsencrypt>"
 ```
 
-Le script installe nginx, PHP 8.3-FPM (avec APCu), MariaDB et certbot. Il ferme le pare-feu sauf SSH, HTTP et HTTPS, et active fail2ban et les mises à jour de sécurité automatiques. Il crée le compte `deploy`, la base `outsee` et son utilisateur à droits limités, ainsi que `/var/www/outsee/shared/config.local.php`, avec le mot de passe de la base déjà rempli. Il obtient le certificat HTTPS, puis lance `appliquer_config.sh` : nginx, PHP-FPM, tâches planifiées, rotation des journaux, et la sauvegarde copiée en `root:root` dans `/usr/local/sbin/outsee-sauvegarde`.
+Le script installe nginx, le PHP-FPM de la distribution (8.3 sous Ubuntu 24.04, 8.5 sous 26.04, avec APCu), MariaDB et certbot. Il ferme le pare-feu sauf SSH, HTTP et HTTPS, et active fail2ban et les mises à jour de sécurité automatiques. Il crée le compte `deploy`, la base `outsee` et son utilisateur à droits limités, ainsi que `/var/www/outsee/shared/config.local.php`, avec le mot de passe de la base déjà rempli. Il obtient le certificat HTTPS, puis lance `appliquer_config.sh` : nginx, PHP-FPM, tâches planifiées, rotation des journaux, et la sauvegarde copiée en `root:root` dans `/usr/local/sbin/outsee-sauvegarde`.
 
 Le relancer ne casse rien : si `config.local.php` existe, le mot de passe de la base est gardé ; si le certificat existe, il n'est pas redemandé.
 
@@ -77,7 +90,7 @@ Ce script n'est volontairement **pas** autorisé au compte `deploy` dans le sudo
 Sur le VPS : `sudo nano /var/www/outsee/shared/config.local.php` (modèle commenté : `deploy/config.local.production.example.php`). À remplir :
 
 - `stripe_secret`, `stripe_webhook`, `stripe_taux_tva` : voir l'étape 6 ;
-- SMTP (`mail_smtp_*`) : la boîte `noreply@<domaine>` ;
+- SMTP (`mail_smtp_*`) : la boîte `contact@<domaine nu>` (Zimbra chez OVH, serveur `ssl0.ovh.net`, port 465) ; seul `mail_smtp_motdepasse` reste à remplir ;
 - `alerte_email` : la boîte qui reçoit les alertes de panne et de sauvegarde manquée (lue chaque jour) ;
 - `app_store_url`, `play_store_url` une fois l'application publiée (la vitrine affiche « Bientôt » d'ici là).
 
@@ -94,11 +107,11 @@ mysqldump -h <hote-tidb> -P 4000 -u <utilisateur> -p --ssl-mode=REQUIRED --singl
 ```
 
 ```bash
-scp linkee_prod.sql ubuntu@<ip-du-vps>:~
+scp linkee_prod.sql root@<ip-du-vps>:~
 ```
 
 ```bash
-ssh ubuntu@<ip-du-vps> "sudo mariadb outsee < ~/linkee_prod.sql && rm ~/linkee_prod.sql"
+ssh root@<ip-du-vps> "mariadb outsee < ~/linkee_prod.sql && rm ~/linkee_prod.sql"
 ```
 
 La migration v33 (Stripe et index de connexion) s'appliquera au premier déploiement.
@@ -231,25 +244,25 @@ Seuls des fichiers chiffrés (`.age` ou `.gpg`) partent ; sans moyen de chiffrer
    sudo mariadb -e "DROP DATABASE outsee_essai"
    ```
 
-3. Restauration réelle (panne, migration ratée) : mettre le site en maintenance en arrêtant PHP (`sudo systemctl stop php8.3-fpm`), faire d'abord une copie de l'état actuel (`sudo mariadb-dump --single-transaction outsee | gzip > ~/avant_restauration.sql.gz`), puis :
+3. Restauration réelle (panne, migration ratée) : mettre le site en maintenance en arrêtant PHP (`sudo systemctl stop php8.5-fpm`, ou `php8.3-fpm` sous Ubuntu 24.04 : `php -v` donne la version), faire d'abord une copie de l'état actuel (`sudo mariadb-dump --single-transaction outsee | gzip > ~/avant_restauration.sql.gz`), puis :
 
    ```bash
    sudo mariadb -e "DROP DATABASE outsee; CREATE DATABASE outsee CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
    gunzip -c outsee_<date>.sql.gz | sudo mariadb outsee
    sudo tar -xzf uploads_<date>.tar.gz -C /var/www/outsee/shared
    sudo chown -R www-data:www-data /var/www/outsee/shared/uploads
-   sudo systemctl start php8.3-fpm
+   sudo systemctl start php8.5-fpm
    ```
 
    Après une migration ratée, utiliser plutôt `shared/sauvegardes_deploiement/avant_<version>.sql.gz` et remettre `current` sur la version précédente (en tête de `deploy/deployer.sh`). Les écritures faites entre la sauvegarde et la panne sont perdues : le noter pour les comptes concernés (paiements Stripe en particulier, à rapprocher depuis le tableau de bord Stripe).
 
 ### Autres protections et journaux
 
-- Activer les **snapshots automatiques** du VPS dans l'espace client OVH.
+- Prendre un **instantané** du VPS (tableau de bord Hostinger, ou espace client OVH) avant chaque grosse modification.
 - Journaux (tournés chaque semaine, 8 semaines gardées, `/etc/logrotate.d/outsee`) :
   - `/var/log/outsee/` : tâches planifiées et `php.log` (erreurs PHP) ;
   - `/var/log/outsee-sauvegarde/` : sauvegarde nocturne (root) ;
-  - `/var/log/php8.3-fpm-outsee-lent.log` : requêtes de plus de 3 s ;
+  - `/var/log/php-fpm-outsee-lent.log` : requêtes de plus de 3 s ;
   - `/var/log/mysql/lentes.log` : requêtes SQL de plus de 200 ms ;
   - `/var/log/nginx/`.
 - Une sonde externe (OVH, UptimeRobot…) sur `https://<domaine>/sante.php` (voir l'étape 12).
@@ -282,7 +295,7 @@ php outils/charge.php --url=https://<domaine>/api/v1/personnes.php     --bearers
 rm /tmp/jetons.txt
 ```
 
-À lire : le p95 (pas la moyenne) et la ligne des codes HTTP. Tout ce qui n'est pas 200 signale que le serveur lâche. Mesure local de référence (serveur PHP intégré, une requête à la fois, donc très inférieure au VPS) : 32 requêtes/s sur 50 comptes distincts. Les chiffres du VPS (80 processus PHP-FPM) restent à relever : ils ne sont pas encore mesurés.
+À lire : le p95 (pas la moyenne) et la ligne des codes HTTP. Tout ce qui n'est pas 200 signale que le serveur lâche. Mesure local de référence (serveur PHP intégré, une requête à la fois, donc très inférieure au VPS) : 32 requêtes/s sur 50 comptes distincts. Les chiffres du VPS (40 processus PHP-FPM sur 4 vCPU) restent à relever : ils ne sont pas encore mesurés.
 
 Un seul VPS est un point de défaillance unique. Les snapshots et les sauvegardes externes réduisent la durée d'une panne, pas son risque.
 
