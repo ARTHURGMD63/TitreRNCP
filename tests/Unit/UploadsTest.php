@@ -205,7 +205,7 @@ final class UploadsTest extends TestCase
         $chemin = $this->dossier . '/photo.jpg';
         $image  = imagecreatetruecolor(300, 200);
         imagejpeg($image, $chemin, 90);
-        imagedestroy($image);
+        unset($image);
 
         // APP1 « Exif » juste après le marqueur de début, puis un polyglotte.
         $exif   = "Exif\0\0GPS-45.7772N-3.0870E";
@@ -232,7 +232,7 @@ final class UploadsTest extends TestCase
         $chemin = $this->dossier . '/large.png';
         $image  = imagecreatetruecolor(800, 400);
         imagepng($image, $chemin);
-        imagedestroy($image);
+        unset($image);
 
         $this->assertTrue(reencoderImage($chemin, IMAGETYPE_PNG, 400));
         $this->assertSame([400, 200], array_slice((array) getimagesize($chemin), 0, 2));
