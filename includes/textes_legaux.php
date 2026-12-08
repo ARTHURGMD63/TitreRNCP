@@ -51,7 +51,7 @@ function textesLegaux(): array
     return [
         'mentions-legales' => [
             'titre'    => 'Mentions légales',
-            'maj'      => '2026-12-07',
+            'maj'      => '2026-12-08',
             'sections' => [
                 ['titre' => 'Éditeur', 'blocs' => [
                     $p($identite),
@@ -64,8 +64,7 @@ function textesLegaux(): array
                 ]],
                 ['titre' => 'Hébergement', 'blocs' => [
                     $liste(
-                        "**Application et API :** Render Services, Inc., San Francisco, Californie, États-Unis (render.com).",
-                        "**Base de données :** TiDB Cloud, PingCAP (pingcap.com).",
+                        "**Application, API et base de données :** Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Chypre (hostinger.fr), sur un serveur situé en France.",
                         "**Nom de domaine et messagerie :** OVH SAS, 2 rue Kellermann, 59100 Roubaix, France (ovhcloud.com)."
                     ),
                 ]],
@@ -169,7 +168,7 @@ function textesLegaux(): array
 
         'confidentialite' => [
             'titre'    => 'Politique de confidentialité',
-            'maj'      => '2026-12-07',
+            'maj'      => '2026-12-08',
             'sections' => [
                 ['blocs' => [
                     $p("Cette politique explique quelles données Outsee collecte, pourquoi, avec qui elles sont partagées et combien de temps elles sont gardées, conformément au Règlement Général sur la Protection des Données (RGPD)."),
@@ -206,7 +205,7 @@ function textesLegaux(): array
                     $p("Tes données sont accessibles à l'éditeur, et :"),
                     $liste(
                         "**Les établissements**, pour les événements auxquels tu t'inscris : prénom, nom, école, promotion, présence et numéro de téléphone, pour la seule gestion de l'événement. Le numéro ne leur est plus affiché 30 jours après la fin de l'événement ; ils s'engagent à ne pas s'en servir à d'autres fins (CGV, article 9)",
-                        "**Render** (hébergement de l'application, États-Unis) et **TiDB Cloud / PingCAP** (base de données)",
+                        "**Hostinger** (hébergement de l'application et de la base de données, sur un serveur situé en France)",
                         "**OVH** (messagerie électronique et envoi des SMS de vérification, France)",
                         "**Stripe** (paiement des établissements)",
                         "**Expo, Google Firebase et Apple** (acheminement des notifications)",
