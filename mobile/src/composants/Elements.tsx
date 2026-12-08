@@ -198,7 +198,12 @@ export function Separateur({ libelle, style }: { libelle?: string; style?: Style
 
 export function BoutonRetour({ media, vers, style, libelle = 'Retour' }: {
   media?: boolean;
-  /** Route explicite ; sinon retour dans l'historique. */
+  /**
+   * Route explicite ; sinon retour dans l'historique. Toujours avec son
+   * groupe (« /(tabs)/moi ») : moi, index, evenements et culture existent
+   * dans plusieurs espaces, et « /moi » tout court visait celui du pro,
+   * fermé à l'étudiant — le bouton ne faisait rien (essai du 2026-12-08).
+   */
   vers?: string;
   style?: StyleProp<ViewStyle>;
   libelle?: string;

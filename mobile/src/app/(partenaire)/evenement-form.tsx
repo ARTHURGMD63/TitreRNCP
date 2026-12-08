@@ -173,7 +173,7 @@ function FormulaireEvenementPartenaire() {
         accepte_supplement: false,
       });
       toast(rep.message ?? 'Enregistré.', 'success');
-      router.replace('/evenements');
+      router.replace('/(partenaire)/evenements');
     } catch (e) {
       const message = e instanceof ErreurApi ? e.message : 'Erreur réseau';
       setErreurEnregistrement(message);
@@ -222,7 +222,7 @@ function FormulaireEvenementPartenaire() {
     <Ecran>
       <EnTete style={{ paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-          <BoutonRetour vers="/evenements" libelle="Retour à mes événements" />
+          <BoutonRetour vers="/(partenaire)/evenements" libelle="Retour à mes événements" />
         </View>
         <TitreEcran avant={evenementId ? 'Modifier' : 'Créer'} surligne="un événement." rubrique={club ? 'sport' : 'bleu'} style={{ marginBottom: 16 }} />
       </EnTete>

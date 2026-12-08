@@ -50,7 +50,7 @@ import { CarteActivite, CartePass, CarteSquadAgenda, clePass, genreDe, GENRES, o
  * « 1 pass actif » et la pastille « Agenda ». La pastille a l'air d'un
  * bouton (flèche) : elle en est un, vers l'onglet qui remplit la liste.
  */
-function EnTeteListe({ titre, droite, vers, style }: { titre: string; droite: string; vers: '/' | '/squads'; style?: object }) {
+function EnTeteListe({ titre, droite, vers, style }: { titre: string; droite: string; vers: '/(tabs)' | '/(tabs)/squads'; style?: object }) {
   const { c } = useTheme();
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, style]}>
@@ -209,7 +209,7 @@ export default function Wallet() {
                   <View style={{ marginBottom: 16 }}><Icone nom="ticket" taille={48} couleur={c.gris} trait={1.5} /></View>
                   <T taille={19} poids={700} interligne={lh.tight} style={{ marginBottom: 6, textAlign: 'center', letterSpacing: -0.03 * 19 }}>Aucun pass actif</T>
                   <T taille={fs[4]} couleur={c.gris} style={{ marginBottom: 18, textAlign: 'center' }}>Inscris-toi à un événement pour obtenir ton pass.</T>
-                  <Bouton libelle="Explorer les événements" onPress={() => router.navigate('/')} style={{ alignSelf: 'center' }} />
+                  <Bouton libelle="Explorer les événements" onPress={() => router.navigate('/(tabs)')} style={{ alignSelf: 'center' }} />
                 </View>
               )}
             </Apparition>
@@ -221,7 +221,7 @@ export default function Wallet() {
 
             {passes.length ? (
               <Apparition index={3} style={{ marginTop: 8 }}>
-                <EnTeteListe titre={`${passes.length} pass actif${passes.length > 1 ? 's' : ''}`} droite="Agenda" vers="/" />
+                <EnTeteListe titre={`${passes.length} pass actif${passes.length > 1 ? 's' : ''}`} droite="Agenda" vers="/(tabs)" />
                 <View style={{ gap: 10, marginBottom: 16 }}>
                   {jours.map((g, i) => (
                     <GroupeJour key={g.cle} groupe={g} couleurType={couleurType}
@@ -234,7 +234,7 @@ export default function Wallet() {
 
             {squads.length ? (
               <Apparition index={4}>
-                <EnTeteListe titre={squads.length > 1 ? `${squads.length} parties de sport prévues` : '1 partie de sport prévue'} droite="Sport" vers="/squads" />
+                <EnTeteListe titre={squads.length > 1 ? `${squads.length} parties de sport prévues` : '1 partie de sport prévue'} droite="Sport" vers="/(tabs)/squads" />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={largeurCarte * 0.88 + 12} decelerationRate="fast"
                   style={{ flexGrow: 0, marginHorizontal: -gutter, marginBottom: 16 }} contentContainerStyle={{ gap: 12, paddingHorizontal: gutter }}>
                   {squads.map((sq) => <CarteSquadAgenda key={sq.id} sq={sq} largeur={largeurCarte * 0.88} onQuitte={() => charger()} />)}

@@ -112,7 +112,7 @@ export default function ModifierProfil() {
   const enTete = (
     <EnTete style={{ paddingBottom: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46 }}>
-        <BoutonRetour vers="/moi" libelle="Retour à mon profil" />
+        <BoutonRetour vers="/(tabs)/moi" libelle="Retour à mon profil" />
         <T taille={17} poids={700} accessibilityRole="header" style={{ flex: 1, textAlign: 'center', marginRight: 46, letterSpacing: -0.02 * 17 }}>
           Modifier le profil
         </T>

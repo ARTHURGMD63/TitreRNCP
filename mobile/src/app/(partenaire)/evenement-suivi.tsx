@@ -89,7 +89,7 @@ export default function SuiviEvenement() {
     <Ecran rafraichit={rafraichit} onRafraichir={() => { setRafraichit(true); void charger(); }}>
       <EnTete style={{ paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-          <BoutonRetour vers="/evenements" libelle="Retour à mes événements" />
+          <BoutonRetour vers="/(partenaire)/evenements" libelle="Retour à mes événements" />
         </View>
         <Mono style={{ marginBottom: 8 }}>{dateFr(ev.date_heure, 'l j F à H\\hi')}{ev.lieu ? `, ${ev.lieu}` : ''}</Mono>
         <TitreEcran avant="Suivi de" surligne={`${ev.titre}.`} style={{ marginBottom: 12 }} />
