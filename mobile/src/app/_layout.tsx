@@ -29,6 +29,7 @@ import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } f
 import { FournisseurSession, useSession } from '../session';
 import { FournisseurTheme, useTheme } from '../useTheme';
 import { FournisseurToast } from '../composants/Toast';
+import { HoteFeuilles } from '../composants/Feuille';
 import { IntroSplash } from '../composants/IntroSplash';
 import { FeuilleInscritsGlobale } from '../composants/Inscrits';
 import { Ecran, Erreur } from '../composants/Ecran';
@@ -197,9 +198,12 @@ export default function Racine() {
         <FournisseurTheme>
           <FournisseurSession>
             <FournisseurToast>
-              <GardeVersion>
-                <Navigation />
-              </GardeVersion>
+              {/* Les feuilles se dessinent au-dessus de la navigation, sous le toast. */}
+              <HoteFeuilles>
+                <GardeVersion>
+                  <Navigation />
+                </GardeVersion>
+              </HoteFeuilles>
             </FournisseurToast>
           </FournisseurSession>
         </FournisseurTheme>

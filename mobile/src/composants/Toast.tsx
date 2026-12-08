@@ -6,9 +6,8 @@
  * Un seul pour toute l'application, appelé par toast('…', 'success').
  *
  * Sur le site le toast passe au-dessus des feuilles modales (z-index 300
- * contre 200). Une Modal native, elle, recouvre tout ce qui est dessiné hors
- * d'elle : la feuille affiche donc sa propre copie du même toast (<VueToast>),
- * sans quoi « Invitation envoyée ! » s'afficherait sous la feuille, invisible.
+ * contre 200). Ici aussi : les feuilles se dessinent dans <HoteFeuilles>,
+ * posé sous le fournisseur, et le toast est dessiné après elles.
  */
 
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
@@ -61,8 +60,8 @@ export function FournisseurToast({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Le dessin du toast ; posé à la racine, et dans chaque feuille ouverte. */
-export function VueToast() {
+/** Le dessin du toast, posé à la racine au-dessus des feuilles. */
+function VueToast() {
   const ctx = useContext(Contexte);
   const { c, ombre } = useTheme();
   const bas = useSafeAreaInsets().bottom;
