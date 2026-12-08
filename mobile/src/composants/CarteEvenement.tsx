@@ -20,7 +20,7 @@ import { dateFr, dureeCourte, heure, ts } from '../format';
 import { creerHorloge } from '../horloge';
 import { ageMinimum, libelleApresEchecInscription, libelleBoutonCarte, rubriqueEvenement } from '../regles';
 import { useJeton } from '../session';
-import { espace, fixe, fs, rayon, sans } from '../theme';
+import { espace, fixe, fs, hauteurBouton, rayon, sans } from '../theme';
 import { useTheme } from '../useTheme';
 import { PressableAnime } from './Animations';
 import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, useRubrique } from './Design';
@@ -139,7 +139,8 @@ export function libelleDebut(debut: number, maintenant: number) {
  * « + Suivre » / « Suivi ». `media` : posé sur une carte accent ou une
  * photo — contour blanc translucide.
  */
-function BoutonSuivreLieu({ etabId, suivi, media }: { etabId: number; suivi: boolean; media?: boolean }) {
+/** `grand` : à la taille des boutons d'action (fiche du lieu, à côté d'« Itinéraire »). */
+function BoutonSuivreLieu({ etabId, suivi, media, grand }: { etabId: number; suivi: boolean; media?: boolean; grand?: boolean }) {
   const { c } = useTheme();
   const jeton = useJeton();
   const toast = useToast();
@@ -183,13 +184,13 @@ function BoutonSuivreLieu({ etabId, suivi, media }: { etabId: number; suivi: boo
       accessibilityState={{ busy: attente, checked: abonne }}
       disabled={attente}
       hitSlop={8}
-      style={{ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: filet, borderRadius: 8, minHeight: 30, paddingHorizontal: 10, backgroundColor: fond }}
+      style={{ flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: grand ? 6 : 4, borderWidth: 1.5, borderColor: filet, borderRadius: grand ? rayon.bouton : 8, minHeight: grand ? hauteurBouton.normal : 30, paddingHorizontal: grand ? 14 : 10, backgroundColor: fond }}
     >
       {/* Même règle que les autres boutons : en attente, la roue prend la
           place de l'icône et le libellé reste, la largeur ne bouge pas. */}
       {attente ? <ActivityIndicator size="small" color={encre} style={{ width: 12, height: 12, transform: [{ scale: 0.7 }] }} />
         : abonne ? <Icone nom="check" taille={12} couleur={encre} trait={2.5} /> : null}
-      <Text style={{ fontFamily: sans(600), fontSize: fs[2], color: encre }}>{abonne ? 'Suivi' : '+ Suivre'}</Text>
+      <Text style={{ fontFamily: sans(600), fontSize: grand ? fs[4] + 1 : fs[2], color: encre }}>{abonne ? 'Suivi' : '+ Suivre'}</Text>
     </PressableAnime>
   );
 }

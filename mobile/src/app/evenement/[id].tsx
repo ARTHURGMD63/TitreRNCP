@@ -367,7 +367,8 @@ export default function FicheEvenement() {
       <View style={{ paddingHorizontal: gutter, marginTop: 20 }}>
         {!e.annule ? (
           <View style={{ marginBottom: 24 }}>
-            <BandeOrganisateur nom={e.etablissement.nom} detail={e.etablissement.ville} photo={e.etablissement.couverture ?? null}>
+            <BandeOrganisateur nom={e.etablissement.nom} detail={e.etablissement.ville} photo={e.etablissement.couverture ?? null}
+              onPress={() => router.push({ pathname: '/etablissement/[id]', params: { id: String(e.etablissement.id) } })}>
               <BoutonContour libelle="Inviter" icone="ajout-personne" onPress={() => setInvitation({ type: 'event', id: e.id, nom: e.titre })} />
               <BoutonAction
                 fin

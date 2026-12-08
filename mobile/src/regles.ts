@@ -407,3 +407,25 @@ export function refusInscription(champs: {
 export function rubriqueEvenement(e: { sport?: string | null }): 'sport' | 'bleu' {
   return e.sport ? 'sport' : 'bleu';
 }
+
+/**
+ * Le lien « Itinéraire » d'un lieu : Plans sur iOS, l'application de cartes
+ * par défaut ailleurs (geo:), sur sa position si elle est connue, sinon sur
+ * son adresse. null quand on ne sait pas où il est.
+ */
+export function lienItineraire(
+  os: string,
+  lieu: { nom: string; adresse: string; ville: string; latitude: number | null; longitude: number | null },
+): string | null {
+  const adresse = [lieu.adresse, lieu.ville].map((x) => x.trim()).filter(Boolean).join(', ');
+  const position = lieu.latitude !== null && lieu.longitude !== null ? `${lieu.latitude},${lieu.longitude}` : null;
+  if (!position && !adresse) return null;
+  if (os === 'ios') {
+    return position
+      ? `https://maps.apple.com/?ll=${position}&q=${encodeURIComponent(lieu.nom)}`
+      : `https://maps.apple.com/?q=${encodeURIComponent(`${lieu.nom}, ${adresse}`)}`;
+  }
+  return position
+    ? `geo:${position}?q=${position}(${encodeURIComponent(lieu.nom)})`
+    : `geo:0,0?q=${encodeURIComponent(`${lieu.nom}, ${adresse}`)}`;
+}

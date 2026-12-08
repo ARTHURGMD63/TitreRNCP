@@ -10,12 +10,14 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { router } from 'expo-router';
 
 import { api, type EtablissementAnnuaire } from '../api';
 import { LIBELLES_TYPE } from '../catalogue';
 import { ajouterSansDoublon } from '../listes';
 import { fs } from '../theme';
 import { useTheme } from '../useTheme';
+import { PressableAnime } from './Animations';
 import { BoutonSuivreLieu } from './CarteEvenement';
 import { teinteAvatar } from './Design';
 import { Avatar } from './Elements';
@@ -65,20 +67,29 @@ export function useAnnuaireEtablissements(jeton: string, q: string) {
   return { liste, reste, erreur, charger, chargerSuite, chargeSuite };
 }
 
-/** Une ligne de l'annuaire : photo ronde, nom, type et ville, « + Suivre ». */
+/**
+ * Une ligne de l'annuaire : photo ronde, nom, type et ville, « + Suivre ».
+ * Toute la ligne ouvre la fiche du lieu ; « + Suivre » garde son action.
+ */
 export const LigneEtablissement = React.memo(function LigneEtablissement({ e }: { e: EtablissementAnnuaire }) {
   const { c } = useTheme();
   const detail = [e.ambiance ?? LIBELLES_TYPE[e.type] ?? e.type, e.ville].filter(Boolean).join(', ');
   const aVenir = e.a_venir > 0 ? `${e.a_venir} événement${e.a_venir > 1 ? 's' : ''} à venir` : null;
   return (
-    <View style={{ backgroundColor: c.blanc, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <PressableAnime
+      onPress={() => router.push({ pathname: '/etablissement/[id]', params: { id: String(e.id) } })}
+      accessibilityRole="link"
+      accessibilityLabel={[e.nom, detail, aVenir].filter(Boolean).join(', ')}
+      accessibilityHint="Ouvre la fiche du lieu"
+      style={{ backgroundColor: c.blanc, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+    >
       <Avatar photo={e.couverture} prenom={e.nom} taille={44} fond={teinteAvatar(e.nom)} />
-      <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityLabel={[e.nom, detail, aVenir].filter(Boolean).join(', ')}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <T numberOfLines={1} taille={15} poids={600}>{e.nom}</T>
         <T numberOfLines={1} taille={fs[3]} couleur={c.gris}>{detail}</T>
         {aVenir ? <T numberOfLines={1} taille={fs[3]} couleur={c.grisFonce}>{aVenir}</T> : null}
       </View>
       <BoutonSuivreLieu etabId={e.id} suivi={e.suivi} />
-    </View>
+    </PressableAnime>
   );
 });

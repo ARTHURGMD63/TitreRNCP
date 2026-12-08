@@ -136,6 +136,7 @@ function Navigation() {
           <Stack.Screen name="creneau/[id]" />
           <Stack.Screen name="culture/[id]" />
           <Stack.Screen name="etudiant/[id]" />
+          <Stack.Screen name="etablissement/[id]" />
           <Stack.Screen name="avis/[id]" />
           <Stack.Screen name="profil/modifier" />
           <Stack.Screen name="bloques" />
