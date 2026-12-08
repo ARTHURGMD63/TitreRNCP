@@ -6,7 +6,7 @@
 # à Apache, tout cela ralentit la construction et grossit l'image.
 #
 # Ne figurent PAS ici : vendor/ (l'image ne lance pas composer), outils/ et
-# les db_migrations_v*.sql (les migrations se jouent depuis le conteneur).
+# migrations/ (les migrations se jouent depuis le conteneur).
 
 # Historique et métadonnées du dépôt
 .git

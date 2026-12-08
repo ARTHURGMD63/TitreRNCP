@@ -49,7 +49,7 @@ require_once __DIR__ . '/../includes/migrations.php';
 
 $toutes = listerMigrations();
 if (!$toutes) {
-    fwrite(STDERR, "Aucun fichier db_migrations_v*.sql trouvé à la racine du projet.\n");
+    fwrite(STDERR, "Aucun fichier db_migrations_v*.sql trouvé dans migrations/.\n");
     exit(1);
 }
 

@@ -174,11 +174,13 @@ function versionMigration(string $fichier): ?string
 /**
  * Inventaire des migrations présentes sur le disque, dans l'ordre d'application.
  *
+ * Par défaut, le dossier migrations/ du projet ; un test peut en passer un autre.
+ *
  * @return array<string,string> version => chemin absolu
  */
 function listerMigrations(?string $dossier = null): array
 {
-    $dossier ??= dirname(__DIR__);
+    $dossier ??= dirname(__DIR__) . '/migrations';
     $trouvees = [];
 
     foreach (glob($dossier . '/db_migrations_v*.sql') ?: [] as $chemin) {

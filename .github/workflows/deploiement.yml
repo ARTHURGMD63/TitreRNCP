@@ -94,7 +94,7 @@ jobs:
             --exclude '__shot.php' \
             --exclude 'install_mutualise.sql' \
             --exclude 'db_setup.sql' \
-            --exclude 'db_migrations_v*.sql' \
+            --exclude 'migrations/' \
             --exclude 'includes/config.local.example.php' \
             --exclude '*.md' \
             --exclude '*.mp4' \

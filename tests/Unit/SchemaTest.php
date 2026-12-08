@@ -89,7 +89,7 @@ final class SchemaTest extends TestCase
     {
         $migrations = $this->colonnesAjoutees(implode("\n", array_map(
             static fn (string $f): string => (string) file_get_contents($f),
-            glob($this->racine . '/db_migrations_v*.sql') ?: []
+            glob($this->racine . '/migrations/db_migrations_v*.sql') ?: []
         )));
 
         $this->assertNotEmpty($migrations, 'Aucune colonne lue dans les migrations : le test ne contrôle plus rien.');
@@ -214,7 +214,7 @@ final class SchemaTest extends TestCase
     private function versionsSurLeDisque(): array
     {
         $versions = [];
-        foreach (glob($this->racine . '/db_migrations_v*.sql') ?: [] as $chemin) {
+        foreach (glob($this->racine . '/migrations/db_migrations_v*.sql') ?: [] as $chemin) {
             if (preg_match('/db_migrations_(v\d+)\.sql$/i', basename($chemin), $m)) {
                 $versions[] = strtolower($m[1]);
             }
