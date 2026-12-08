@@ -88,6 +88,23 @@ jobs:
             mobile-v[0-9]*) echo "OUTSEE_BUILD=${GITHUB_REF_NAME#mobile-v}" >> "$GITHUB_ENV" ;;
           esac
 
+      # Notifications push sur Android : FCM exige google-services.json (projet
+      # Firebase, app fr.outsee.app). Son contenu est le secret
+      # GOOGLE_SERVICES_JSON ; le fichier n'est jamais versionné. Sans le
+      # secret, l'APK se construit quand même, mais sans notifications.
+      - name: Fichier Firebase (notifications)
+        shell: bash
+        env:
+          CONTENU: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$CONTENU" ]; then
+            printf '%s' "$CONTENU" > google-services.json
+            echo "GOOGLE_SERVICES_JSON=$PWD/google-services.json" >> "$GITHUB_ENV"
+            echo "google-services.json écrit : notifications Android actives."
+          else
+            echo "::warning::Secret GOOGLE_SERVICES_JSON absent : APK sans notifications push."
+          fi
+
       # Génère le projet Android natif à partir d'app.json (dossier jetable,
       # jamais versionné).
       - run: npx expo prebuild --platform android --no-install
