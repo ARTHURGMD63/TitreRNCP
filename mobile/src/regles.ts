@@ -429,3 +429,25 @@ export function lienItineraire(
     ? `geo:${position}?q=${position}(${encodeURIComponent(lieu.nom)})`
     : `geo:0,0?q=${encodeURIComponent(`${lieu.nom}, ${adresse}`)}`;
 }
+
+/**
+ * Ce qui distingue une soirée dans le fil (retour du 2026-12-09) : une offre
+ * flash encore valable, une soirée commencée, une mise en avant payée. Par
+ * ordre d'importance : le halo de la carte prend la couleur du premier.
+ */
+export type StatutCarte = 'flash' | 'en_cours' | 'une';
+
+export function statutsCarte(etat: { flash: boolean; enCours: boolean; sponsorise: boolean }): StatutCarte[] {
+  const statuts: StatutCarte[] = [];
+  if (etat.flash) statuts.push('flash');
+  if (etat.enCours) statuts.push('en_cours');
+  if (etat.sponsorise) statuts.push('une');
+  return statuts;
+}
+
+/** Les filtres de statut d'Explorer, dans l'ordre de la rangée de puces. */
+export const FILTRES_STATUT: { code: StatutCarte; libelle: string }[] = [
+  { code: 'en_cours', libelle: 'En cours' },
+  { code: 'flash', libelle: 'Flash' },
+  { code: 'une', libelle: 'À la une' },
+];
