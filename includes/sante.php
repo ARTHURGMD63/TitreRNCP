@@ -20,7 +20,12 @@ function santeBase(PDO $pdo): bool
     try {
         // Une ligne suffit à prouver la lecture : un COUNT(*) parcourait la
         // table à chaque appel de cette page publique (audit INF-16).
-        return $pdo->query('SELECT 1 FROM users LIMIT 1')->fetchColumn() !== false;
+        // C'est la lecture qui compte, pas son résultat : une base neuve n'a
+        // encore aucun compte, et « aucune ligne » la déclarait en panne. Une
+        // vraie panne (connexion, table absente) lève une exception.
+        $pdo->query('SELECT 1 FROM users LIMIT 1')->fetchAll();
+
+        return true;
     } catch (Throwable $e) {
         logErreur('Contrôle de santé : lecture de la base impossible', $e);
 
