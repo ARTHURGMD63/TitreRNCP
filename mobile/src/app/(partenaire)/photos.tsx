@@ -24,7 +24,7 @@ import { confirmer } from '../../confirmer';
 import { useJeton } from '../../session';
 import { espace, fixe, fs, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
-import { preparerPhoto } from '../../photoEnvoi';
+import { joindrePhoto } from '../../photoEnvoi';
 
 export default function PhotosPartenaire() {
   const { c } = useTheme();
@@ -66,12 +66,12 @@ export default function PhotosPartenaire() {
     setEnvoi(true);
     try {
       const f = new FormData();
-      f.append('photo', (await preparerPhoto(photo, 1600)) as unknown as Blob);
+      await joindrePhoto(f, 'photo', photo, 1600);
       const rep = await api.partenaireAjouterPhoto(jeton, f);
       setDonnees((d) => (d ? { ...d, photos: [...d.photos, rep.photo] } : d));
       toast('Photo ajoutée.', 'success');
     } catch (e) {
-      toast(e instanceof ErreurApi ? e.message : 'Erreur réseau', 'error');
+      toast(e instanceof ErreurApi ? e.message : 'La photo n’a pas pu être envoyée. Réessaie.', 'error');
     } finally {
       setEnvoi(false);
     }
