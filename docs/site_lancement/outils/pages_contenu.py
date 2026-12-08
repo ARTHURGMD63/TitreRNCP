@@ -2,7 +2,7 @@
 
     python docs/site_lancement/outils/pages_contenu.py
 
-Chaque page : une intention de recherche, un H1 unique, une FAQ balisée,
+Chaque page : une intention de recherche, un H1 unique,
 des liens vers son pilier et vers les pages voisines. Les faits cités sont
 ceux du produit et de l'entreprise : aucun chiffre ni avis inventé.
 """
@@ -32,6 +32,7 @@ def tete(titre, description, chemin, image):
 <meta name="theme-color" content="#1D55F0">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icone-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="article">
@@ -45,7 +46,7 @@ def tete(titre, description, chemin, image):
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/polices/Onest_700Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=14">
 '''
 
 
@@ -75,7 +76,7 @@ NAV = '''<header class="nav" id="nav">
 PIED = '''<footer class="cadre pied pied--riche">
   <div class="pied__marque">
     <a class="marque" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><span>Outs<span class="marque__ee">ee</span></span></a>
-    <p>L'appli des sorties étudiantes à Clermont-Ferrand. Bientôt sur iPhone et Android.</p>
+    <p>L'appli des sorties étudiantes à Clermont-Ferrand. Sur iPhone et Android en janvier 2027.</p>
     <span>© 2026 Outsee · Clermont-Ferrand</span>
   </div>
   <nav aria-label="Pour les étudiants">
@@ -84,7 +85,6 @@ PIED = '''<footer class="cadre pied pied--riche">
     <a href="/soirees-etudiantes-clermont-ferrand.html">Soirées étudiantes à Clermont</a>
     <a href="/sport-etudiant-clermont-ferrand.html">Sport entre étudiants</a>
     <a href="/sorties-culturelles-etudiant-clermont-ferrand.html">Sorties culturelles</a>
-    <a href="/#questions">Questions fréquentes</a>
   </nav>
   <nav aria-label="Pour les établissements">
     <strong>Établissements</strong>
@@ -109,7 +109,7 @@ PIED = '''<footer class="cadre pied pied--riche">
 
 def telephone(ecran, alt):
     return (f'<div class="tel" style="--taille:250px"><div class="tel__ecran"><div class="tel__ile"></div>'
-            f'<div class="tel__statut"><span>21:30</span><span class="barres"><i></i><i></i></span></div>'
+            f'<div class="tel__statut" aria-hidden="true"><span data-heure="21:30"></span><span class="barres"><i></i><i></i></span></div>'
             f'<img width="600" height="1223" src="/ecrans/{ecran}" alt="{alt}"><div class="tel__reflet"></div></div></div>')
 
 
@@ -128,9 +128,12 @@ def page(p):
          **({'mainEntity': {'@id': ORG_ID}} if p.get('schema') == 'AboutPage' else {}),
          'breadcrumb': {'@type': 'BreadcrumbList', 'itemListElement': [
              {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (n, u) in enumerate(fil)]}},
-        {'@type': 'FAQPage', '@id': SITE + '/' + p['fichier'] + '#questions', 'mainEntity': [
-            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'<[^>]+>', '', r)}} for q, r in p['faq']]},
     ]
+    # Les questions fréquentes ne sont plus affichées (décision du 7 décembre 2026) :
+    # les réponses restent dans PAGES, AFFICHER_FAQ les remet en ligne.
+    if AFFICHER_FAQ and p['faq']:
+        graphe.append({'@type': 'FAQPage', '@id': SITE + '/' + p['fichier'] + '#questions', 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'<[^>]+>', '', r)}} for q, r in p['faq']]})
     ld = '<script type="application/ld+json">\n' + json.dumps({'@context': 'https://schema.org', '@graph': graphe}, ensure_ascii=False, indent=1) + '\n</script>\n'
 
     fil_html = ' <span aria-hidden="true">/</span> '.join(
@@ -140,8 +143,16 @@ def page(p):
       <h2 id="s{i}">{t}</h2>
 {corps}
     </section>''' for i, (t, corps) in enumerate(p['sections']))
-    faq = '\n'.join(f'        <details><summary>{q}<svg class="icone"><use href="#i-fleche"/></svg></summary><p>{r}</p></details>' for q, r in p['faq'])
-    liens = '\n'.join(f'      <a class="lien-page" href="{u}"><strong>{t}</strong><span>{d}</span><svg class="icone"><use href="#i-fleche"/></svg></a>' for u, t, d in p['liens'])
+    faq = '\n'.join(f'        <details><summary><h3>{q}</h3><svg class="icone"><use href="#i-fleche"/></svg></summary><p>{r}</p></details>' for q, r in p['faq'])
+    bloc_faq = f'''
+    <section class="contenu__bloc" id="questions" aria-labelledby="titre-faq">
+      <h2 id="titre-faq">Questions fréquentes</h2>
+      <div class="faq">
+{faq}
+      </div>
+    </section>
+''' if AFFICHER_FAQ and p['faq'] else ''
+    liens = '\n'.join(f'      <a class="lien-page" href="{u}"><strong>{t}</strong> <span>{d}</span><svg class="icone"><use href="#i-fleche"/></svg></a>' for u, t, d in p['liens'])
     teinte = p.get('teinte', 'var(--bleu)')
     if pro:
         appel = f'''<div class="appel appel--pro">
@@ -151,7 +162,7 @@ def page(p):
     </div>'''
     else:
         appel = '''<div class="appel">
-      <h2>Outsee arrive bientôt à Clermont-Ferrand.</h2>
+      <h2>Outsee arrive en janvier à Clermont-Ferrand.</h2>
       <p>Gratuite, sur iPhone et Android. Laisse ton e-mail et tu seras prévenu le jour de la sortie.</p>
       <div class="appel__actions"><a class="pilule pilule--claire" href="/#lancement">Me prévenir du lancement <svg class="icone"><use href="#i-fleche"/></svg></a></div>
     </div>'''
@@ -173,14 +184,7 @@ def page(p):
   </div>
   <div class="cadre cadre--etroit contenu__corps">
 {sections}
-
-    <section class="contenu__bloc" id="questions" aria-labelledby="titre-faq">
-      <h2 id="titre-faq">Questions fréquentes</h2>
-      <div class="faq">
-{faq}
-      </div>
-    </section>
-
+{bloc_faq}
     {appel}
 
     <section class="contenu__bloc" aria-labelledby="titre-liens">
@@ -193,7 +197,7 @@ def page(p):
 </main>
 
 ''' + PIED + '''
-<script src="/site.js?v=3" defer></script>
+<script src="/site.js?v=7" defer></script>
 </body>
 </html>
 ''')
@@ -205,6 +209,21 @@ def p(*paragraphes):
 
 def ul(*items):
     return '      <ul class="points">\n' + '\n'.join(f'        <li>{x}</li>' for x in items) + '\n      </ul>'
+
+
+def fondateurs(*personnes):
+    """Cartes des fondateurs. La photo vient de equipe/<fichier>.webp quand elle
+    existe ; sinon, les initiales sur une pastille de couleur."""
+    cartes = []
+    for nom, role, texte, fichier, couleur in personnes:
+        photo = f'equipe/{fichier}.webp'
+        if os.path.exists(photo):
+            visuel = f'<img class="membre__photo" src="/{photo}" width="320" height="320" alt="{nom}" loading="lazy">'
+        else:
+            initiales = ''.join(m[0] for m in nom.split())
+            visuel = f'<span class="membre__photo membre__initiales" style="--c:{couleur}" aria-hidden="true">{initiales}</span>'
+        cartes.append(f'        <article class="membre">{visuel}<div><h3>{nom}</h3><p class="membre__role">{role}</p><p>{texte}</p></div></article>')
+    return '      <div class="equipe">\n' + '\n'.join(cartes) + '\n      </div>'
 
 
 def ol(*items):
@@ -230,6 +249,9 @@ L_GUIDE = ('/remplir-son-bar-en-semaine.html', 'Remplir son bar en semaine', 'Le
 L_COMPARATIF = ('/comparatif-outils-soirees-etudiantes.html', 'Comparatif des outils', 'Outsee, Instagram, Shotgun, HelloAsso')
 L_APROPOS = ('/a-propos.html', 'À propos d\'Outsee', 'Qui sommes-nous, pourquoi Clermont')
 
+# Les blocs « Questions fréquentes » sont retirés du site.
+AFFICHER_FAQ = False
+
 PAGES = [
     # ─── À propos ───────────────────────────────────────────────
     dict(fichier='a-propos.html', public='etudiant', schema='AboutPage', ville=True, fil='À propos',
@@ -248,9 +270,9 @@ PAGES = [
                  "<strong>Pour les étudiants</strong>, gratuitement : une carte des soirées, du sport et de la culture, l'inscription aux événements, un pass à QR code présenté à l'entrée, les amis qui y vont.",
                  "<strong>Pour les établissements</strong>, sur abonnement : publier ses événements depuis son téléphone, suivre les inscrits en direct, scanner les pass à l'entrée et lire ses statistiques de fréquentation.") +
                  '\n' + p('Le détail est sur la page <a href="/">de l\'application</a> et sur <a href="/etablissements.html">l\'espace établissements</a>.')),
-             ('Qui est derrière Outsee', ul(
-                 "<strong>Arthur Gramond</strong>, fondateur : technique, produit et design de l'application.",
-                 "<strong>Étienne Florentino</strong>, cofondateur : relation avec les établissements et les associations étudiantes.") + '\n' +
+             ('Qui est derrière Outsee', fondateurs(
+                 ('Arthur Gramond', 'Fondateur', "Technique, produit et design de l'application.", 'arthur-gramond', 'var(--bleu)'),
+                 ('Étienne Florentino', 'Fondateur', "Commercial : prospection des établissements, des BDE et des organisateurs d'événements de Clermont.", 'etienne-florentino-v2', 'var(--culture)')) + '\n' +
                  p("Outsee est éditée par Arthur Gramond, entrepreneur individuel, 23 rue Riquet, 63000 Clermont-Ferrand (SIREN 133 236 638). Les informations complètes sont dans les <a href=\"/mentions-legales.html\">mentions légales</a>.")),
              ("Pourquoi commencer à Clermont-Ferrand", p(
                  "Une application de sorties n'a de valeur que si elle est remplie : beaucoup d'événements, et des amis inscrits dessus. Plutôt que d'ouvrir dix villes à moitié vides, Outsee démarre dans une seule, où l'équipe connaît les lieux, les écoles et les associations.",
@@ -260,34 +282,31 @@ PAGES = [
                  "L'application est gratuite pour les étudiants et ne contient aucun achat. Outsee vit des abonnements mensuels payés par les établissements, sans engagement de durée. Les tarifs sont publics, sur <a href=\"/etablissements.html#tarifs\">la page des tarifs</a>.",
                  "Un établissement n'accède aux données des étudiants inscrits à ses propres événements que pour les gérer (accueil, contrôle à l'entrée), comme le prévoient nos conditions.")),
              ('Où en est Outsee', p(
-                 "L'application est terminée et sort prochainement sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Les établissements et les BDE peuvent déjà <a href=\"/etablissements.html#contact\">nous rejoindre</a> pour être visibles dès le premier jour.")),
+                 "L'application est terminée et sort en janvier 2027 sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Les établissements et les BDE peuvent déjà <a href=\"/etablissements.html#contact\">nous rejoindre</a> pour être visibles dès le premier jour.")),
          ],
-         faq=[("Qui a créé Outsee ?", "Outsee a été fondée en 2026 par Arthur Gramond et Étienne Florentino, à Clermont-Ferrand."),
-              ("Où est basée Outsee ?", "À Clermont-Ferrand, dans le Puy-de-Dôme. C'est aussi la première ville où l'application est lancée."),
-              ("Comment Outsee gagne-t-elle de l'argent ?", "Par les abonnements mensuels des établissements qui publient leurs événements. L'application reste gratuite pour les étudiants."),
-              ("Comment contacter Outsee ?", "Par e-mail à contact@outsee.fr, ou avec le formulaire de l'espace établissements pour une demande de partenariat.")],
+         faq=[],
          liens=[L_APPLI, L_PRO, L_SOIREES, L_COMPARATIF]),
 
     # ─── Soirées ────────────────────────────────────────────────
     dict(fichier='soirees-etudiantes-clermont-ferrand.html', public='etudiant', ville=True, fil='Soirées étudiantes à Clermont-Ferrand',
-         titre='Soirées étudiantes à Clermont-Ferrand ce soir · Outsee',
-         description="Bars, afterworks, boîtes et soirées de BDE à Clermont-Ferrand : comment trouver une soirée étudiante ce soir, voir qui y va et entrer avec ton pass.",
-         surtitre='Sortir à Clermont-Ferrand', h1='Soirées étudiantes à Clermont-Ferrand : <span class="doux">tout ce qui se passe ce soir.</span>',
-         h1_texte='Soirées étudiantes à Clermont-Ferrand : tout ce qui se passe ce soir.',
-         chapo="Afterworks, soirées à thème, boîtes, soirées de BDE : à Clermont, il se passe quelque chose presque tous les soirs. Le plus dur, c'est de le savoir à temps. Outsee réunit toutes ces soirées sur une carte, avec les amis qui y vont.",
+         titre='Soirées étudiantes à Clermont-Ferrand : où sortir · Outsee',
+         description="Bars, afterworks, boîtes et soirées de BDE à Clermont-Ferrand : comment trouver une soirée étudiante, voir qui y va et entrer avec ton pass.",
+         surtitre='Sortir à Clermont-Ferrand', h1='Soirées étudiantes à Clermont-Ferrand : <span class="doux">tous les bons plans pour sortir.</span>',
+         h1_texte='Soirées étudiantes à Clermont-Ferrand : tous les bons plans pour sortir.',
+         chapo="Afterworks, soirées à thème, boîtes, soirées de BDE : à Clermont, il se passe quelque chose presque tous les soirs. Le plus dur, c'est de le savoir à temps. Outsee réunira toutes ces soirées sur une carte, avec les amis qui y vont.",
          image='partage.jpg', ecran='e11_evenement.webp', ecran_alt="Fiche d'une soirée étudiante dans Outsee, avec les inscrits et les amis qui y vont",
          sections=[
              ('Où sortir quand on est étudiant à Clermont', p(
                  "La vie nocturne clermontoise se concentre dans le centre-ville, autour de la place de Jaude et du centre historique, où se trouvent la plupart des bars et des boîtes. Le campus des Cézeaux, à Aubière, et les écoles du centre organisent aussi leurs propres soirées, souvent portées par les BDE.",
                  "Beaucoup de soirées étudiantes ont lieu en semaine, et le jeudi reste un grand classique. Le week-end, l'offre est plus large mais aussi plus chère : c'est là qu'un bon plan étudiant fait la différence.")),
-             ('Comment Outsee te fait gagner du temps', ul(
+             ('Comment Outsee te fera gagner du temps', ul(
                  "<strong>Tout sur une carte</strong> : les soirées autour de toi, filtrées par type (bars, boîtes, afterworks, BDE).",
-                 "<strong>Qui y va</strong> : tu vois combien d'étudiants sont inscrits et lesquels de tes amis seront là.",
-                 "<strong>Ta place en un geste</strong> : tu t'inscris, ton pass apparaît avec un QR code, scanné à l'entrée.",
-                 "<strong>Les offres flash</strong> : certains établissements publient des prix réservés aux étudiants, pour un soir seulement.",
-                 "<strong>Ton classement</strong> : chaque sortie te rapporte de l'expérience, et tu vois qui sort le plus parmi tes amis.")),
+                 "<strong>Qui y va</strong> : tu verras combien d'étudiants sont inscrits et lesquels de tes amis seront là.",
+                 "<strong>Ta place en un geste</strong> : tu t'inscriras, et ton pass apparaîtra avec un QR code, scanné à l'entrée.",
+                 "<strong>Les offres flash</strong> : certains établissements publieront des prix réservés aux étudiants, pour un soir seulement.",
+                 "<strong>Ton classement</strong> : chaque sortie te rapportera de l'expérience, et tu verras qui sort le plus parmi tes amis.")),
              ('Les soirées que tu trouveras sur Outsee', tableau(
-                 ['Type de soirée', 'Pour qui', 'Ce qu\'Outsee affiche'],
+                 ['Type de soirée', 'Pour qui', 'Ce qu\'Outsee affichera'],
                  [['Afterwork', 'Après les cours, entre amis', 'Horaires, offre du moment, inscrits'],
                   ['Soirée à thème', 'Quiz, karaoké, soirée jeux', 'Le programme et le nombre de places'],
                   ['Boîte de nuit', 'Les grandes soirées du week-end', 'Inscription, pass et conditions d\'entrée'],
@@ -298,9 +317,9 @@ PAGES = [
                  "Guette les offres flash en début de soirée : ce sont les meilleurs prix de la semaine.",
                  "Garde ton pass à portée de main : pas de billet papier, le QR code suffit à l'entrée.")),
          ],
-         faq=[("Comment trouver une soirée étudiante ce soir à Clermont-Ferrand ?", "Ouvre la carte d'Outsee : elle affiche toutes les soirées publiées autour de toi, avec l'heure, le lieu et les inscrits. L'application sort prochainement, d'abord à Clermont-Ferrand."),
+         faq=[("Comment trouver une soirée étudiante ce soir à Clermont-Ferrand ?", "Dès sa sortie, ouvre la carte d'Outsee : elle affichera toutes les soirées publiées autour de toi, avec l'heure, le lieu et les inscrits. L'application sort en janvier 2027, d'abord à Clermont-Ferrand."),
               ("Quel est le meilleur soir pour sortir quand on est étudiant ?", "Beaucoup de soirées étudiantes ont lieu en semaine, le jeudi en particulier. Le mieux est de regarder ce qui est publié et où vont tes amis."),
-              ("Les soirées sur Outsee sont-elles payantes ?", "Cela dépend de l'établissement : beaucoup de soirées sont gratuites, d'autres ont un prix d'entrée ou des offres réservées aux étudiants. L'application, elle, est toujours gratuite."),
+              ("Les soirées sur Outsee sont-elles payantes ?", "Cela dépend de l'établissement : beaucoup de soirées sont gratuites, d'autres ont un prix d'entrée ou des offres réservées aux étudiants. L'application, elle, est gratuite pour les étudiants."),
               ("Comment être sûr d'entrer ?", "Inscris-toi à l'événement : ton pass à QR code est scanné à l'entrée. L'établissement peut demander une pièce d'identité, comme pour tout billet nominatif."),
               ("Faut-il être majeur ?", "Oui, l'inscription à Outsee est réservée aux personnes majeures.")],
          liens=[L_SPORT, L_CULTURE, L_APPLI, L_BARS]),

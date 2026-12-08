@@ -1,6 +1,6 @@
 # Outsee
 
-> Outsee est une application mobile gratuite des sorties étudiantes, lancée d'abord à Clermont-Ferrand (France). Elle réunit sur une carte les soirées, les parties de sport et les sorties culturelles de la ville, et permet aux établissements (bars, boîtes de nuit, restaurants, clubs de sport, lieux culturels, BDE) de publier leurs événements et de suivre leur fréquentation. L'application sort prochainement sur l'App Store et Google Play.
+> Outsee est une application mobile gratuite des sorties étudiantes, lancée d'abord à Clermont-Ferrand (France). Elle réunit sur une carte les soirées, les parties de sport et les sorties culturelles de la ville, et permet aux établissements (bars, boîtes de nuit, restaurants, clubs de sport, lieux culturels, BDE) de publier leurs événements et de suivre leur fréquentation. L'application sort en janvier 2027 sur l'App Store et Google Play.
 
 ## Pour les étudiants
 
@@ -20,8 +20,8 @@
 
 ## Pages
 
-- [Accueil : l'application pour les étudiants](https://outsee.fr/): présentation, écrans, questions fréquentes, inscription pour être prévenu du lancement.
-- [Espace établissements](https://outsee.fr/etablissements.html): fonctionnalités, statistiques, tarifs, questions fréquentes, demande de partenariat.
+- [Accueil : l'application pour les étudiants](https://outsee.fr/): présentation, écrans, inscription pour être prévenu du lancement.
+- [Espace établissements](https://outsee.fr/etablissements.html): fonctionnalités, statistiques, tarifs, demande de partenariat.
 - [À propos](https://outsee.fr/a-propos.html): fondateurs, pourquoi Clermont-Ferrand, modèle économique.
 - [Soirées étudiantes à Clermont-Ferrand](https://outsee.fr/soirees-etudiantes-clermont-ferrand.html): où sortir, types de soirées, conseils.
 - [Sport entre étudiants à Clermont-Ferrand](https://outsee.fr/sport-etudiant-clermont-ferrand.html): padel, tennis, foot à 5, basket, badminton ; parties à compléter et prix partagé.

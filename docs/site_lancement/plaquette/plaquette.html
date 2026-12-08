@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Outsee Pro : plaquette établissements</title>
+<!--
+  Source de la plaquette PDF (outsee-plaquette-etablissements.pdf).
+  Régénérer : powershell -File docs\site_lancement\plaquette\generer.ps1
+  Les tarifs sont ceux de etablissements.html : les modifier aux deux endroits.
+-->
+<style>
+@font-face { font-family: "Onest"; src: url("../polices/Onest_400Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Onest"; src: url("../polices/Onest_500Medium.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Onest"; src: url("../polices/Onest_600SemiBold.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Onest"; src: url("../polices/Onest_700Bold.woff2") format("woff2"); font-weight: 700; }
+:root { --bleu: #1D55F0; --bleu-pale: #E3EAFF; --encre: #111116; --gris: #5B5B66; --craie: #F2F2F5; --ligne: #E2E2E8; --sport: #E02D24; --culture: #7B4DF2; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Onest", system-ui, sans-serif; color: var(--encre); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 16mm 16mm 14mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+svg { display: block; }
+.icone { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* En-tête */
+.entete { display: flex; align-items: center; justify-content: space-between; }
+.marque { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; letter-spacing: -.03em; }
+.marque img { width: 34px; height: 34px; }
+.marque em { font-style: normal; color: var(--bleu); }
+.pastille-pro { background: var(--encre); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; border-radius: 99px; }
+.lieu { font-size: 12px; color: var(--gris); font-weight: 500; }
+
+/* Page 1 */
+.une { display: grid; grid-template-columns: 1fr 60mm; gap: 10mm; margin-top: 9mm; align-items: start; }
+.surtitre { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--bleu); }
+h1 { font-size: 42px; line-height: .98; letter-spacing: -.055em; margin: 10px 0 0; }
+h1 span { color: #A3A3AE; display: block; }
+.chapo { font-size: 15px; line-height: 1.5; color: var(--gris); margin: 16px 0 0; }
+.tel { width: 60mm; height: 124mm; border-radius: 9mm; padding: 2.2mm; background: linear-gradient(150deg, #3a3a44, #0b0b0f 60%); box-shadow: 0 24px 40px -22px rgba(17,17,22,.6); }
+.tel img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 7mm; display: block; }
+.atouts { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 14px; }
+.atout { display: flex; gap: 12px; align-items: flex-start; background: var(--craie); border-radius: 14px; padding: 10px 14px; }
+.atout .rond { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--bleu); flex: none; }
+.atout strong { display: block; font-size: 14.5px; letter-spacing: -.01em; }
+.atout span { font-size: 12.5px; color: var(--gris); line-height: 1.45; }
+
+.etapes { margin-top: 7mm; }
+.etapes h2, .tarifs h2, .contact h2 { font-size: 24px; letter-spacing: -.04em; margin: 0; }
+.etapes ol { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: e; }
+.etapes li { counter-increment: e; border: 1px solid var(--ligne); border-radius: 16px; padding: 14px; }
+.etapes li::before { content: counter(e); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--encre); color: #fff; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.etapes strong { display: block; font-size: 15px; }
+.etapes span { font-size: 12.5px; color: var(--gris); line-height: 1.45; }
+
+.bandeau { position: absolute; left: 16mm; right: 16mm; bottom: 14mm; display: flex; align-items: center; justify-content: space-between; background: var(--bleu); color: #fff; border-radius: 18px; padding: 14px 18px; }
+.bandeau strong { font-size: 16px; letter-spacing: -.02em; }
+.bandeau span { font-size: 12.5px; opacity: .85; display: block; margin-top: 2px; }
+.bandeau .url { background: #fff; color: var(--bleu); font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 99px; white-space: nowrap; }
+
+/* Page 2 */
+.tarifs { margin-top: 12mm; }
+.tarifs p.note { font-size: 12.5px; color: var(--gris); margin: 6px 0 0; }
+.grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+.formule { border: 1px solid var(--ligne); border-radius: 18px; padding: 14px 12px; display: flex; flex-direction: column; }
+.formule--vedette { background: var(--bleu); color: #fff; border-color: var(--bleu); }
+.formule h3 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+.formule .pour { font-size: 11.5px; color: var(--gris); margin-top: 3px; min-height: 30px; }
+.formule--vedette .pour { color: rgba(255,255,255,.8); }
+.prix { font-size: 26px; font-weight: 700; letter-spacing: -.04em; margin-top: 8px; }
+.prix small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; letter-spacing: 0; opacity: .75; }
+.formule ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; font-size: 11.5px; line-height: 1.35; }
+.formule li { display: flex; gap: 6px; }
+.formule li .icone { width: 13px; height: 13px; margin-top: 1px; color: var(--bleu); }
+.formule--vedette li .icone { color: #fff; }
+.fondateur { margin-top: 12px; display: flex; gap: 14px; align-items: center; background: var(--encre); color: #fff; border-radius: 18px; padding: 14px 18px; }
+.fondateur .rond { width: 38px; height: 38px; border-radius: 12px; background: #fff; color: var(--encre); display: grid; place-items: center; flex: none; }
+.fondateur strong { font-size: 15.5px; }
+.fondateur span { display: block; font-size: 12px; opacity: .8; margin-top: 2px; line-height: 1.45; }
+.options { font-size: 11.5px; color: var(--gris); margin: 10px 0 0; }
+
+.inclus { margin-top: 10mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.inclus div { background: var(--craie); border-radius: 14px; padding: 12px; font-size: 12px; line-height: 1.4; }
+.inclus strong { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 4px; }
+.inclus .icone { width: 15px; height: 15px; color: var(--bleu); }
+
+.contact { margin-top: 10mm; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.contact h2 { grid-column: 1 / -1; }
+.personne { border: 1px solid var(--ligne); border-radius: 18px; padding: 14px 16px; }
+.personne strong { display: block; font-size: 16px; letter-spacing: -.02em; }
+.personne .role { font-size: 12px; color: var(--gris); }
+.personne p { margin: 8px 0 0; font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
+.personne .icone { width: 14px; height: 14px; color: var(--bleu); }
+.pied { position: absolute; left: 16mm; right: 16mm; bottom: 12mm; font-size: 10px; color: var(--gris); display: flex; justify-content: space-between; border-top: 1px solid var(--ligne); padding-top: 8px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-epingle" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-amis" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-etoile" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/></symbol>
+  <symbol id="i-courrier" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-10 6L2 7"/></symbol>
+  <symbol id="i-telephone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></symbol>
+  <symbol id="i-calendrier" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+</svg>
+
+<!-- ─── Page 1 ─────────────────────────────────────────────── -->
+<section class="page">
+  <header class="entete">
+    <div class="marque"><img src="../favicon.svg" alt=""><span>Out<em>see</em></span> <span class="pastille-pro">Pro</span></div>
+    <span class="lieu">Clermont-Ferrand</span>
+  </header>
+
+  <div class="une">
+    <div>
+      <span class="surtitre">Pour les bars, boîtes, clubs, lieux culturels et BDE</span>
+      <h1>Le réseau social de vos soirées. <span>Pleines et mesurées.</span></h1>
+      <p class="chapo">Outsee met vos événements devant les étudiants de Clermont-Ferrand, au moment précis où ils choisissent où sortir. Vous publiez, ils s'inscrivent, vous voyez qui vient vraiment.</p>
+      <div class="atouts">
+        <div class="atout"><div class="rond"><svg class="icone"><use href="#i-epingle"/></svg></div><div><strong>Visible là où les étudiants choisissent</strong><span>Votre soirée sur la carte, dans le fil et chez les étudiants qui vous suivent.</span></div></div>
+        <div class="atout"><div class="rond"><svg class="icone"><use href="#i-amis"/></svg></div><div><strong>Les inscrits en direct</strong><span>Vous savez combien de personnes viennent, et elles voient leurs amis inscrits.</span></div></div>
+        <div class="atout"><div class="rond"><svg class="icone"><use href="#i-qr"/></svg></div><div><strong>Le pass scanné à l'entrée</strong><span>Un QR code nominatif, valable une fois, scanné avec votre téléphone.</span></div></div>
+        <div class="atout"><div class="rond"><svg class="icone"><use href="#i-stats"/></svg></div><div><strong>La présence réelle, en chiffres</strong><span>Inscrits, présents, écoles, heures d'arrivée : la prochaine soirée se prépare sur des faits.</span></div></div>
+      </div>
+    </div>
+    <div class="tel"><img src="../ecrans/b07_evenement_suivi.webp" alt="Suivi d'un événement dans Outsee Pro"></div>
+  </div>
+
+  <div class="etapes">
+    <h2>Trois étapes, tout depuis votre téléphone.</h2>
+    <ol>
+      <li><strong>Publiez</strong><span>Une soirée en deux minutes : affiche, horaires, places, offre étudiante.</span></li>
+      <li><strong>Remplissez</strong><span>Votre événement apparaît sur la carte, dans le fil et chez vos abonnés.</span></li>
+      <li><strong>Analysez</strong><span>Inscrits, présents, écoles : vous savez ce qui marche, soirée après soirée.</span></li>
+    </ol>
+  </div>
+
+  <div class="bandeau">
+    <div><strong>L'appli est gratuite pour les étudiants.</strong><span>Vous ne payez qu'un abonnement mensuel, sans engagement.</span></div>
+    <span class="url">outsee.fr/etablissements.html</span>
+  </div>
+</section>
+
+<!-- ─── Page 2 ─────────────────────────────────────────────── -->
+<section class="page">
+  <header class="entete">
+    <div class="marque"><img src="../favicon.svg" alt=""><span>Out<em>see</em></span> <span class="pastille-pro">Pro</span></div>
+    <span class="lieu">Tarifs et contact</span>
+  </header>
+
+  <div class="tarifs">
+    <h2>Une formule par mois. Sans engagement.</h2>
+    <p class="note">Prix hors taxes. Chaque formule comprend le scan des pass, la liste des inscrits et les statistiques de fréquentation.</p>
+    <div class="grille">
+      <div class="formule"><h3>Essentiel</h3><div class="pour">Bars, restaurants, afterworks</div><div class="prix">49,99 € <small>HT / mois</small></div>
+        <ul><li><svg class="icone"><use href="#i-ok"/></svg>6 événements par mois</li><li><svg class="icone"><use href="#i-ok"/></svg>Scan et liste des inscrits</li><li><svg class="icone"><use href="#i-ok"/></svg>Statistiques</li></ul></div>
+      <div class="formule formule--vedette"><h3>Premium</h3><div class="pour">Discothèques, groupes, plusieurs lieux</div><div class="prix">69,99 € <small>HT / mois</small></div>
+        <ul><li><svg class="icone"><use href="#i-ok"/></svg>15 événements par mois</li><li><svg class="icone"><use href="#i-ok"/></svg>1 offre flash par mois</li><li><svg class="icone"><use href="#i-ok"/></svg>1 mise en avant offerte par mois</li><li><svg class="icone"><use href="#i-ok"/></svg>Scan, inscrits, statistiques</li></ul></div>
+      <div class="formule"><h3>Club</h3><div class="pour">Clubs et complexes sportifs</div><div class="prix">49,99 € <small>HT / mois</small></div>
+        <ul><li><svg class="icone"><use href="#i-ok"/></svg>12 événements par mois</li><li><svg class="icone"><use href="#i-ok"/></svg>Créneaux de terrain illimités</li><li><svg class="icone"><use href="#i-ok"/></svg>Scan, inscrits, statistiques</li></ul></div>
+      <div class="formule"><h3>BDE</h3><div class="pour">BDE et associations étudiantes</div><div class="prix">25,99 € <small>HT / mois</small></div>
+        <ul><li><svg class="icone"><use href="#i-ok"/></svg>4 événements par mois</li><li><svg class="icone"><use href="#i-ok"/></svg>Scan et liste des inscrits</li><li><svg class="icone"><use href="#i-ok"/></svg>Statistiques</li></ul></div>
+    </div>
+    <div class="fondateur"><div class="rond"><svg class="icone"><use href="#i-etoile"/></svg></div><div><strong>Offre Fondateur : 3 mois offerts</strong><span>8 événements par mois pendant trois mois, puis 39 € HT par mois, gelés tant que vous restez. 15 places seulement, pour les premiers partenaires.</span></div></div>
+    <p class="options">Événement au-delà du quota : 9 € HT. Mises en avant à partir de 70 € HT (48 h en tête du fil et une notification).</p>
+  </div>
+
+  <div class="inclus">
+    <div><strong><svg class="icone"><use href="#i-epingle"/></svg>Sur la carte</strong>Votre lieu et vos soirées visibles par les étudiants de la ville.</div>
+    <div><strong><svg class="icone"><use href="#i-qr"/></svg>Scan des pass</strong>Contrôle à l'entrée avec votre téléphone, sans matériel.</div>
+    <div><strong><svg class="icone"><use href="#i-stats"/></svg>Statistiques</strong>Inscrits, présents, écoles et heures d'arrivée.</div>
+    <div><strong><svg class="icone"><use href="#i-calendrier"/></svg>Sans engagement</strong>Un abonnement mensuel, que vous arrêtez quand vous voulez.</div>
+  </div>
+
+  <div class="contact">
+    <h2>Parlons de vos soirées.</h2>
+    <div class="personne"><strong>Arthur Gramond</strong><span class="role">Fondateur</span>
+      <p><svg class="icone"><use href="#i-courrier"/></svg>arthur.gramond@outsee.fr</p>
+      <p><svg class="icone"><use href="#i-telephone"/></svg>07 85 56 87 24</p></div>
+    <div class="personne"><strong>Étienne Florentino</strong><span class="role">Cofondateur, relation établissements</span>
+      <p><svg class="icone"><use href="#i-courrier"/></svg>etienne.florentino@outsee.fr</p>
+      <p><svg class="icone"><use href="#i-calendrier"/></svg>Démo de 15 min : outsee.fr/etablissements.html</p></div>
+  </div>
+
+  <footer class="pied">
+    <span>Outsee, édité par Arthur Gramond, entrepreneur individuel · 23 rue Riquet, 63000 Clermont-Ferrand · SIREN 133 236 638</span>
+    <span>contact@outsee.fr · outsee.fr</span>
+  </footer>
+</section>
+</body>
+</html>

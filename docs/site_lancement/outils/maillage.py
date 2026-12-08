@@ -27,7 +27,7 @@ for f in ['index.html', 'etablissements.html', 'mentions-legales.html', 'confide
     assert n == 1, f
     ecrire(f, t)
 
-# Accueil : bandeau vers les pages locales, juste avant les questions.
+# Accueil : bandeau vers les pages locales, juste avant l'inscription au lancement.
 e = lire('index.html')
 if 'id="clermont"' not in e:
     bandeau = '''  <!-- ─── Sortir à Clermont ─────────────────────────────────── -->
@@ -38,17 +38,17 @@ if 'id="clermont"' not in e:
         <h2 class="h2" id="titre-clermont">Sortir à Clermont, <span class="doux">version étudiante.</span></h2>
       </div>
       <div class="sortir apparait">
-        <a class="lien-page" style="--c:var(--bleu)" href="/soirees-etudiantes-clermont-ferrand.html"><strong>Soirées étudiantes</strong><span>Bars, boîtes, afterworks et soirées de BDE</span><svg class="icone"><use href="#i-fleche"/></svg></a>
-        <a class="lien-page" style="--c:var(--sport)" href="/sport-etudiant-clermont-ferrand.html"><strong>Sport entre étudiants</strong><span>Padel, foot à 5, basket : complète ta partie</span><svg class="icone"><use href="#i-fleche"/></svg></a>
-        <a class="lien-page" style="--c:var(--culture)" href="/sorties-culturelles-etudiant-clermont-ferrand.html"><strong>Sorties culturelles</strong><span>Expos, concerts, cinéma</span><svg class="icone"><use href="#i-fleche"/></svg></a>
+        <a class="lien-page" style="--c:var(--bleu)" href="/soirees-etudiantes-clermont-ferrand.html"><strong>Soirées étudiantes</strong> <span>Bars, boîtes, afterworks et soirées de BDE</span><svg class="icone"><use href="#i-fleche"/></svg></a>
+        <a class="lien-page" style="--c:var(--sport)" href="/sport-etudiant-clermont-ferrand.html"><strong>Sport entre étudiants</strong> <span>Padel, foot à 5, basket : complète ta partie</span><svg class="icone"><use href="#i-fleche"/></svg></a>
+        <a class="lien-page" style="--c:var(--culture)" href="/sorties-culturelles-etudiant-clermont-ferrand.html"><strong>Sorties culturelles</strong> <span>Expos, concerts, cinéma</span><svg class="icone"><use href="#i-fleche"/></svg></a>
       </div>
     </div>
   </section>
 
-  <!-- ─── Questions des étudiants ─────────────────────────────── -->'''
-    e = e.replace('  <!-- ─── Questions des étudiants ─────────────────────────────── -->', bandeau, 1)
-    e = e.replace("Outsee sort prochainement sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Laisse ton e-mail sur cette page pour être prévenu le jour de la sortie.</p>",
-                  "Outsee sort prochainement sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Laisse ton e-mail sur cette page pour être prévenu le jour de la sortie. <a href=\"/a-propos.html\">Qui est derrière Outsee ?</a></p>", 1)
+  <!-- ─── Lancement ───────────────────────────────────────────── -->'''
+    e = e.replace('  <!-- ─── Lancement ───────────────────────────────────────────── -->', bandeau, 1)
+    e = e.replace("Outsee sort en janvier 2027 sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Laisse ton e-mail sur cette page pour être prévenu le jour de la sortie.</p>",
+                  "Outsee sort en janvier 2027 sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Laisse ton e-mail sur cette page pour être prévenu le jour de la sortie. <a href=\"/a-propos.html\">Qui est derrière Outsee ?</a></p>", 1)
     ecrire('index.html', e)
 
 # Espace établissements : chaque type de lieu mène à sa page.

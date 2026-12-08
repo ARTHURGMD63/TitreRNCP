@@ -4,6 +4,5 @@ User-agent: *
 Allow: /
 Disallow: /envoi/
 Disallow: /contact.php
-Disallow: /etablissements-sans-tarifs.html
 
 Sitemap: https://outsee.fr/sitemap.xml

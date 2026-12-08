@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#1D55F0">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icone-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="article">
@@ -22,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/polices/Onest_700Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=14">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -78,44 +79,6 @@
      }
     ]
    }
-  },
-  {
-   "@type": "FAQPage",
-   "@id": "https://outsee.fr/a-propos.html#questions",
-   "mainEntity": [
-    {
-     "@type": "Question",
-     "name": "Qui a créé Outsee ?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Outsee a été fondée en 2026 par Arthur Gramond et Étienne Florentino, à Clermont-Ferrand."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Où est basée Outsee ?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "À Clermont-Ferrand, dans le Puy-de-Dôme. C'est aussi la première ville où l'application est lancée."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Comment Outsee gagne-t-elle de l'argent ?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Par les abonnements mensuels des établissements qui publient leurs événements. L'application reste gratuite pour les étudiants."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Comment contacter Outsee ?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Par e-mail à contact@outsee.fr, ou avec le formulaire de l'espace établissements pour une demande de partenariat."
-     }
-    }
-   ]
   }
  ]
 }
@@ -189,7 +152,7 @@
         <p class="contenu__chapo">Outsee est une application mobile qui réunit sur une carte les soirées, le sport et les sorties culturelles des étudiants, et qui aide les établissements à remplir leurs événements. Elle a été fondée en 2026 à Clermont-Ferrand par Arthur Gramond et Étienne Florentino.</p>
         <p class="contenu__maj">Mis à jour le 7 décembre 2026</p>
       </div>
-      <div class="contenu__visuel" aria-hidden="false"><div class="tel" style="--taille:250px"><div class="tel__ecran"><div class="tel__ile"></div><div class="tel__statut"><span>21:30</span><span class="barres"><i></i><i></i></span></div><img width="600" height="1223" src="/ecrans/e01_explorer.webp" alt="Écran d'accueil d'Outsee : les bons plans étudiants du moment"><div class="tel__reflet"></div></div></div></div>
+      <div class="contenu__visuel" aria-hidden="false"><div class="tel" style="--taille:250px"><div class="tel__ecran"><div class="tel__ile"></div><div class="tel__statut" aria-hidden="true"><span data-heure="21:30"></span><span class="barres"><i></i><i></i></span></div><img width="600" height="1223" src="/ecrans/e01_explorer.webp" alt="Écran d'accueil d'Outsee : les bons plans étudiants du moment"><div class="tel__reflet"></div></div></div></div>
     </header>
   </div>
   <div class="cadre cadre--etroit contenu__corps">
@@ -209,10 +172,10 @@
     </section>
     <section class="contenu__bloc" aria-labelledby="s2">
       <h2 id="s2">Qui est derrière Outsee</h2>
-      <ul class="points">
-        <li><strong>Arthur Gramond</strong>, fondateur : technique, produit et design de l'application.</li>
-        <li><strong>Étienne Florentino</strong>, cofondateur : relation avec les établissements et les associations étudiantes.</li>
-      </ul>
+      <div class="equipe">
+        <article class="membre"><img class="membre__photo" src="/equipe/arthur-gramond.webp" width="320" height="320" alt="Arthur Gramond" loading="lazy"><div><h3>Arthur Gramond</h3><p class="membre__role">Fondateur</p><p>Technique, produit et design de l'application.</p></div></article>
+        <article class="membre"><img class="membre__photo" src="/equipe/etienne-florentino-v2.webp" width="320" height="320" alt="Étienne Florentino" loading="lazy"><div><h3>Étienne Florentino</h3><p class="membre__role">Fondateur</p><p>Commercial : prospection des établissements, des BDE et des organisateurs d'événements de Clermont.</p></div></article>
+      </div>
       <p>Outsee est éditée par Arthur Gramond, entrepreneur individuel, 23 rue Riquet, 63000 Clermont-Ferrand (SIREN 133 236 638). Les informations complètes sont dans les <a href="/mentions-legales.html">mentions légales</a>.</p>
     </section>
     <section class="contenu__bloc" aria-labelledby="s3">
@@ -228,21 +191,11 @@
     </section>
     <section class="contenu__bloc" aria-labelledby="s5">
       <h2 id="s5">Où en est Outsee</h2>
-      <p>L'application est terminée et sort prochainement sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Les établissements et les BDE peuvent déjà <a href="/etablissements.html#contact">nous rejoindre</a> pour être visibles dès le premier jour.</p>
-    </section>
-
-    <section class="contenu__bloc" id="questions" aria-labelledby="titre-faq">
-      <h2 id="titre-faq">Questions fréquentes</h2>
-      <div class="faq">
-        <details><summary>Qui a créé Outsee ?<svg class="icone"><use href="#i-fleche"/></svg></summary><p>Outsee a été fondée en 2026 par Arthur Gramond et Étienne Florentino, à Clermont-Ferrand.</p></details>
-        <details><summary>Où est basée Outsee ?<svg class="icone"><use href="#i-fleche"/></svg></summary><p>À Clermont-Ferrand, dans le Puy-de-Dôme. C'est aussi la première ville où l'application est lancée.</p></details>
-        <details><summary>Comment Outsee gagne-t-elle de l'argent ?<svg class="icone"><use href="#i-fleche"/></svg></summary><p>Par les abonnements mensuels des établissements qui publient leurs événements. L'application reste gratuite pour les étudiants.</p></details>
-        <details><summary>Comment contacter Outsee ?<svg class="icone"><use href="#i-fleche"/></svg></summary><p>Par e-mail à contact@outsee.fr, ou avec le formulaire de l'espace établissements pour une demande de partenariat.</p></details>
-      </div>
+      <p>L'application est terminée et sort en janvier 2027 sur l'App Store et Google Play, d'abord à Clermont-Ferrand. Les établissements et les BDE peuvent déjà <a href="/etablissements.html#contact">nous rejoindre</a> pour être visibles dès le premier jour.</p>
     </section>
 
     <div class="appel">
-      <h2>Outsee arrive bientôt à Clermont-Ferrand.</h2>
+      <h2>Outsee arrive en janvier à Clermont-Ferrand.</h2>
       <p>Gratuite, sur iPhone et Android. Laisse ton e-mail et tu seras prévenu le jour de la sortie.</p>
       <div class="appel__actions"><a class="pilule pilule--claire" href="/#lancement">Me prévenir du lancement <svg class="icone"><use href="#i-fleche"/></svg></a></div>
     </div>
@@ -250,10 +203,10 @@
     <section class="contenu__bloc" aria-labelledby="titre-liens">
       <h2 id="titre-liens">À lire aussi</h2>
       <div class="liens-pages">
-      <a class="lien-page" href="/"><strong>L'application Outsee</strong><span>Tout ce que fait l'appli, en images</span><svg class="icone"><use href="#i-fleche"/></svg></a>
-      <a class="lien-page" href="/etablissements.html"><strong>Espace établissements</strong><span>Fonctionnalités, statistiques et tarifs</span><svg class="icone"><use href="#i-fleche"/></svg></a>
-      <a class="lien-page" href="/soirees-etudiantes-clermont-ferrand.html"><strong>Soirées étudiantes à Clermont</strong><span>Bars, boîtes, afterworks et soirées de BDE</span><svg class="icone"><use href="#i-fleche"/></svg></a>
-      <a class="lien-page" href="/comparatif-outils-soirees-etudiantes.html"><strong>Comparatif des outils</strong><span>Outsee, Instagram, Shotgun, HelloAsso</span><svg class="icone"><use href="#i-fleche"/></svg></a>
+      <a class="lien-page" href="/"><strong>L'application Outsee</strong> <span>Tout ce que fait l'appli, en images</span><svg class="icone"><use href="#i-fleche"/></svg></a>
+      <a class="lien-page" href="/etablissements.html"><strong>Espace établissements</strong> <span>Fonctionnalités, statistiques et tarifs</span><svg class="icone"><use href="#i-fleche"/></svg></a>
+      <a class="lien-page" href="/soirees-etudiantes-clermont-ferrand.html"><strong>Soirées étudiantes à Clermont</strong> <span>Bars, boîtes, afterworks et soirées de BDE</span><svg class="icone"><use href="#i-fleche"/></svg></a>
+      <a class="lien-page" href="/comparatif-outils-soirees-etudiantes.html"><strong>Comparatif des outils</strong> <span>Outsee, Instagram, Shotgun, HelloAsso</span><svg class="icone"><use href="#i-fleche"/></svg></a>
       </div>
     </section>
   </div>
@@ -262,7 +215,7 @@
 <footer class="cadre pied pied--riche">
   <div class="pied__marque">
     <a class="marque" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><span>Outs<span class="marque__ee">ee</span></span></a>
-    <p>L'appli des sorties étudiantes à Clermont-Ferrand. Bientôt sur iPhone et Android.</p>
+    <p>L'appli des sorties étudiantes à Clermont-Ferrand. Sur iPhone et Android en janvier 2027.</p>
     <span>© 2026 Outsee · Clermont-Ferrand</span>
   </div>
   <nav aria-label="Pour les étudiants">
@@ -271,7 +224,6 @@
     <a href="/soirees-etudiantes-clermont-ferrand.html">Soirées étudiantes à Clermont</a>
     <a href="/sport-etudiant-clermont-ferrand.html">Sport entre étudiants</a>
     <a href="/sorties-culturelles-etudiant-clermont-ferrand.html">Sorties culturelles</a>
-    <a href="/#questions">Questions fréquentes</a>
   </nav>
   <nav aria-label="Pour les établissements">
     <strong>Établissements</strong>
@@ -292,6 +244,6 @@
   </nav>
 </footer>
 
-<script src="/site.js?v=3" defer></script>
+<script src="/site.js?v=7" defer></script>
 </body>
 </html>

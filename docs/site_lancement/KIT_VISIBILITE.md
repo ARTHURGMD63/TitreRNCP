@@ -20,7 +20,7 @@ Les éléments entre crochets sont à compléter le moment venu, par exemple `[d
 - **Zone desservie** : Clermont-Ferrand, Aubière, Chamalières, Beaumont, Cournon-d'Auvergne
 - **Site** : https://outsee.fr
 - **Description** (750 caractères maximum) :
-  > Outsee est l'appli des sorties étudiantes à Clermont-Ferrand. Elle réunit sur une carte les soirées, les parties de sport et les sorties culturelles de la ville : les étudiants voient où ça se passe, qui y va, et s'inscrivent en un geste avec un pass à QR code. Pour les bars, boîtes de nuit, restaurants, clubs de sport, lieux culturels et BDE, Outsee est un outil pour publier ses événements, suivre les inscrits en direct, scanner les pass à l'entrée et mesurer la présence réelle. Gratuite pour les étudiants, sur abonnement mensuel sans engagement pour les établissements. Bientôt sur iPhone et Android.
+  > Outsee est l'appli des sorties étudiantes à Clermont-Ferrand. Elle réunit sur une carte les soirées, les parties de sport et les sorties culturelles de la ville : les étudiants voient où ça se passe, qui y va, et s'inscrivent en un geste avec un pass à QR code. Pour les bars, boîtes de nuit, restaurants, clubs de sport, lieux culturels et BDE, Outsee est un outil pour publier ses événements, suivre les inscrits en direct, scanner les pass à l'entrée et mesurer la présence réelle. Gratuite pour les étudiants, sur abonnement mensuel sans engagement pour les établissements. Sur iPhone et Android en janvier 2027.
 - **Photos** : le logo (`icone-512.png`), l'image de partage (`partage.jpg`), 4 à 6 écrans de l'application (`ecrans/`).
 
 ### Bing Places et Apple Business Connect
@@ -38,7 +38,7 @@ L'homonyme « OutSee · Walk & Discover » existe sur l'App Store : la fiche doi
 ### Réseaux sociaux
 Réserver le même identifiant partout : `@outsee`, ou à défaut `@outsee.app` ou `@outsee_clermont`. Tu m'envoies ensuite les URL : je les ajoute au champ `sameAs` des données structurées.
 - **Bio Instagram / TikTok** :
-  `Les soirées, le sport et la culture étudiante de Clermont, sur une carte. Bientôt sur iPhone et Android.` + lien https://outsee.fr
+  `Les soirées, le sport et la culture étudiante de Clermont, sur une carte. Sur iPhone et Android en janvier 2027.` + lien https://outsee.fr
 - **LinkedIn (page entreprise)**, slogan :
   `L'appli des sorties étudiantes à Clermont-Ferrand. Pour les établissements : remplir et mesurer vos soirées.`
 
