@@ -727,7 +727,7 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
         "SELECT e.*, et.id AS etab_id, et.nom AS etablissement_nom, et.type AS etab_type, et.ville, et.ambiance AS etab_ambiance,
                 et.latitude AS etab_latitude, et.longitude AS etab_longitude,
                 (SELECT p.fichier FROM etablissement_photos p
-                  WHERE p.etablissement_id = et.id
+                  WHERE p.etablissement_id = et.id AND p.categorie = 'lieu'
                   ORDER BY p.position ASC, p.id ASC LIMIT 1) AS etab_couverture,
                 $sponsoActif AS sponso_actif,
                 (e.date_heure <= '$maintenantParis' AND $finEff >= '$maintenantParis') AS en_cours_calc,

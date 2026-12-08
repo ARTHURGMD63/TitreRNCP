@@ -97,6 +97,9 @@ CREATE TABLE IF NOT EXISTS etablissements (
     longitude DECIMAL(10,7) DEFAULT NULL,
     -- Thème du bar ou cuisine du resto (v48), catalogue includes/ambiances.php.
     ambiance VARCHAR(20) NULL DEFAULT NULL,
+    -- Présentation et horaires de la fiche publique (v49).
+    description VARCHAR(600) NULL DEFAULT NULL,
+    horaires VARCHAR(200) NULL DEFAULT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -272,6 +275,8 @@ CREATE TABLE IF NOT EXISTS etablissement_photos (
     fichier VARCHAR(255) NOT NULL,
     legende VARCHAR(160) DEFAULT NULL,
     position INT NOT NULL DEFAULT 0,
+    -- 'lieu' (photos du lieu) ou 'carte' (pages du menu), v49.
+    categorie VARCHAR(10) NOT NULL DEFAULT 'lieu',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (etablissement_id) REFERENCES etablissements(id) ON DELETE CASCADE,
     INDEX idx_etab_position (etablissement_id, position)
@@ -1552,4 +1557,4 @@ UPDATE evenements SET fin_effective = COALESCE(date_fin, DATE_ADD(date_heure, IN
 
 INSERT IGNORE INTO schema_migrations (version) VALUES
 ('v4'), ('v5'), ('v6'), ('v7'), ('v8'), ('v9'),
-('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45'), ('v46'), ('v47'), ('v48');
+('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45'), ('v46'), ('v47'), ('v48'), ('v49');

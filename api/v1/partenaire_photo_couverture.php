@@ -25,14 +25,15 @@ if ($photoId <= 0) {
     apiErreur('Photo manquante.', 422, 'id_manquant');
 }
 
-$stmt = $pdo->prepare('SELECT id FROM etablissement_photos WHERE id=? AND etablissement_id=?');
+// Seule une photo du lieu peut servir de couverture, pas une page de la carte (v49).
+$stmt = $pdo->prepare("SELECT id FROM etablissement_photos WHERE id=? AND etablissement_id=? AND categorie='lieu'");
 $stmt->execute([$photoId, $etab['id']]);
 
 if ($stmt->fetchColumn() === false) {
     apiErreur('Photo introuvable.', 404, 'introuvable');
 }
 
-$pdo->prepare('UPDATE etablissement_photos SET position = position + 1 WHERE etablissement_id=?')
+$pdo->prepare("UPDATE etablissement_photos SET position = position + 1 WHERE etablissement_id=? AND categorie='lieu'")
     ->execute([$etab['id']]);
 $pdo->prepare('UPDATE etablissement_photos SET position = 0 WHERE id=? AND etablissement_id=?')
     ->execute([$photoId, $etab['id']]);

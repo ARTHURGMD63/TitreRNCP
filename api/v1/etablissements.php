@@ -36,7 +36,7 @@ $maintenant = date('Y-m-d H:i:s');
 
 $sql = "SELECT et.id, et.nom, et.type, et.ville, et.ambiance,
                (SELECT p.fichier FROM etablissement_photos p
-                 WHERE p.etablissement_id = et.id
+                 WHERE p.etablissement_id = et.id AND p.categorie = 'lieu'
                  ORDER BY p.position ASC, p.id ASC LIMIT 1) AS couverture,
                EXISTS (SELECT 1 FROM follows_etablissements fe
                         WHERE fe.etablissement_id = et.id AND fe.user_id = ?) AS suivi,
