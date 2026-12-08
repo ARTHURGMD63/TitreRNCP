@@ -94,6 +94,38 @@ export function Champ({ etiquette, aide, multiligne, style, marge = 16, ...input
   );
 }
 
+// ─── « Pas encore de compte ? Créer un compte » ─────────────────────────────
+
+/**
+ * La question et son lien sur une seule ligne de texte : le lien est un
+ * texte imbriqué, il partage donc la ligne de base de la question. Avant,
+ * c'étaient deux blocs côte à côte, dont seul le lien avait une marge : il
+ * tombait une demi-ligne plus bas (essai sur iPhone du 2026-12-08). Toute la
+ * ligne répond au toucher, sur 44 pt de haut.
+ */
+export function QuestionLien({ question, lien, onPress, testID }: {
+  question: string;
+  lien: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={`${question} ${lien}`}
+      style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 12, paddingHorizontal: 8 }}
+    >
+      <Text style={{ textAlign: 'center', fontFamily: sans(400), fontSize: fs[4], color: c.gris }}>
+        {question}{' '}
+        <Text style={{ fontFamily: sans(700), color: c.noir }}>{lien}</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
 // ─── <select> ───────────────────────────────────────────────────────────────
 
 export type Option = { valeur: string; libelle: string };

@@ -25,7 +25,7 @@ import { api, ErreurApi } from '../api';
 import { ECOLES, INTERETS, MOTS_CLES_ECOLES, PROMOS, TYPES_ETABLISSEMENT } from '../catalogue';
 import { Bouton } from '../composants/Bouton';
 import { Encart } from '../composants/Elements';
-import { Aide, Case, Champ, ChampDate, Etiquette, isoDate, SelecteurInterets, Selecteur } from '../composants/Formulaire';
+import { Aide, Case, Champ, ChampDate, Etiquette, isoDate, QuestionLien, SelecteurInterets, Selecteur } from '../composants/Formulaire';
 import { Marque } from '../composants/Marque';
 import { T, TitreEcran } from '../composants/Texte';
 import { refusInscription } from '../regles';
@@ -283,12 +283,7 @@ export default function Inscription() {
           style={{ marginTop: 14 }}
         />
 
-        <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 20 }}>
-          <T taille={fs[4]} couleur={c.gris}>Déjà un compte ? </T>
-          <Text onPress={() => router.navigate('/login')} accessibilityRole="link" style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir, paddingVertical: 12 }}>
-            Se connecter
-          </Text>
-        </View>
+        <QuestionLien question="Déjà un compte ?" lien="Se connecter" onPress={() => router.navigate('/login')} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
