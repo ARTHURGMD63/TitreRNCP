@@ -18,9 +18,9 @@ import { Photo } from './Photo';
 import { actions, ErreurApi, type Evenement } from '../api';
 import { dateFr, dureeCourte, heure, ts } from '../format';
 import { creerHorloge } from '../horloge';
-import { ageMinimum, libelleApresEchecInscription, libelleBoutonCarte } from '../regles';
+import { ageMinimum, libelleApresEchecInscription, libelleBoutonCarte, rubriqueEvenement } from '../regles';
 import { useJeton } from '../session';
-import { couleursCategorie, espace, fixe, fs, rayon, sans } from '../theme';
+import { espace, fixe, fs, rayon, sans } from '../theme';
 import { useTheme } from '../useTheme';
 import { PressableAnime } from './Animations';
 import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, useRubrique } from './Design';
@@ -258,7 +258,7 @@ const ORANGE_RARETE = '#FF5424';
 /**
  * Carte d'événement (refonte du 2026-11-19), pensée pour donner envie :
  *  - en haut, la photo de couverture du lieu (sinon un aplat de la couleur
- *    de la catégorie et sa grande icône), avec le statut à gauche et le
+ *    de la rubrique, celle de la fiche), avec le statut à gauche et le
  *    style de musique à droite ;
  *  - la date en tuile, à cheval sur la photo ;
  *  - le titre, puis le lieu, l'horaire et « + Suivre » (suivre un lieu, c'est
@@ -303,7 +303,8 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
   const enCours = ev.en_cours || (commence && !termine);
   const ouvrir = () => router.push({ pathname: '/evenement/[id]', params: { id: String(ev.id) } });
 
-  const teinte = couleursCategorie[ev.type] ?? bleu.accent;
+  // Sans photo du lieu, l'aplat de la rubrique : le même que la fiche.
+  const teinte = useRubrique(rubriqueEvenement(ev)).accent;
   const couverture = ev.etablissement.couverture ?? null;
   const [photoKo, setPhotoKo] = useState(false);
   // L'heure de début seule : la plage complète est dans la fiche, et le nom
@@ -321,7 +322,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
           qu'on appuie. Les boutons (Suivre, Inviter, S'inscrire, inscrits)
           gardent leur propre action : le Pressable le plus profond l'emporte. */}
       <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={ev.titre} accessibilityHint="Ouvre la fiche de l'événement">
-      {/* La photo du lieu, ou l'aplat de la catégorie. */}
+      {/* La photo du lieu, ou l'aplat de la rubrique. */}
         <View style={{ height: HAUTEUR_MEDIA, backgroundColor: teinte, overflow: 'hidden' }}>
           {couverture && !photoKo ? (
             <Photo uri={couverture} onError={() => setPhotoKo(true)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />

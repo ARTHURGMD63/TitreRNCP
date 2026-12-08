@@ -1,7 +1,8 @@
 /**
  * Le toast du site (.toast) : une pilule à l'encre du thème, posée au-dessus
  * de la barre d'onglets, qui monte de 14 px en apparaissant et s'efface au
- * bout de 2,8 s. Validé en volt, erreur en alerte vive, texte basalte.
+ * bout de 2,8 s. Validé en bleu Outsee (texte blanc), erreur en alerte vive
+ * (texte basalte).
  *
  * Un seul pour toute l'application, appelé par toast('…', 'success').
  *
@@ -70,8 +71,11 @@ function VueToast() {
   if (!ctx?.message) return null;
 
   const { genre, texte } = ctx.message;
-  const fond = genre === 'success' ? c.lime : genre === 'error' ? c.alerteVif : c.noir;
-  const encre = genre ? fixe.surLave : c.bg;
+  // Une réussite (« Tu es inscrit ! ») se dit dans le bleu Outsee, texte
+  // blanc (5,8:1), comme les boutons pleins ; plus en bleu glacier pâle, qui
+  // se confondait avec les cartes (essai du 2026-12-08).
+  const fond = genre === 'success' ? c.rouge : genre === 'error' ? c.alerteVif : c.noir;
+  const encre = genre === 'success' ? fixe.surAccent : genre === 'error' ? fixe.surLave : c.bg;
 
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: ecartBasBarre(bas) + HAUTEUR_PILULE + 18, alignItems: 'center' }}>

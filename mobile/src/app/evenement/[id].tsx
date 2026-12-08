@@ -41,7 +41,7 @@ import { Icone } from '../../composants/Icone';
 import { Display, Mono, T } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
-import { ageMinimum, avertissementEntree, libelleApresEchecInscription, libelleInscription, pastilleAgeMinimum, prixEvenement } from '../../regles';
+import { ageMinimum, avertissementEntree, libelleApresEchecInscription, libelleInscription, pastilleAgeMinimum, prixEvenement, rubriqueEvenement } from '../../regles';
 import { dateFr, heure, majuscules, ts } from '../../format';
 import { useJeton } from '../../session';
 import { couleurs, espace, fixe, fs, gutter, lh, lsEm, mono, rayon, sans } from '../../theme';
@@ -206,7 +206,7 @@ export default function FicheEvenement() {
   const photo = e.photos[0]?.url ?? null;
   // Sans photo, le hero est un aplat de la rubrique : texte blanc dans les
   // deux cas, secondaire en surAccent2 (4,5:1 au moins sur l'aplat).
-  const teinte = e.sport ? sport : bleu;
+  const teinte = rubriqueEvenement(e) === 'sport' ? sport : bleu;
   const encre = photo ? fixe.craie : fixe.surAccent;
   const accent = photo ? couleurs.sombre.surRougeClair : teinte.surAccent2;
   const secondaireHero = photo ? fixe.craie : teinte.surAccent2;

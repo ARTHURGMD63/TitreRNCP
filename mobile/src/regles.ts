@@ -395,3 +395,15 @@ export function refusInscription(champs: {
   if (!champs.cgu) return 'Merci d’accepter les conditions générales pour continuer.';
   return null;
 }
+
+/**
+ * La couleur d'un événement : celle de sa rubrique, partout — la carte de la
+ * liste et la fiche. Une partie de club (champ `sport`) est rouge Sport, une
+ * soirée est bleu Outsee. Avant, la carte prenait la couleur de sa catégorie
+ * (violet pour une boîte, bleu par défaut pour le foot) et la fiche celle de
+ * la rubrique : la couverture changeait de couleur à l'ouverture (essai du
+ * 2026-12-08).
+ */
+export function rubriqueEvenement(e: { sport?: string | null }): 'sport' | 'bleu' {
+  return e.sport ? 'sport' : 'bleu';
+}
