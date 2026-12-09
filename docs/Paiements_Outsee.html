@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Outsee - Paiements</title>
+<style>
+@page{size:A4;margin:16mm}
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;color:#1b2430;font-size:12pt;line-height:1.4;margin:0}
+h1{font-size:24pt;margin:0 0 14pt;color:#1D55F0}
+h2{font-size:13pt;margin:18pt 0 6pt;color:#1D55F0}
+.flow{display:flex;align-items:stretch;gap:6pt}
+.step{flex:1;border:1.5px solid #cfd9f5;border-radius:8pt;padding:9pt 6pt;background:#f6f8ff;text-align:center;font-size:10.5pt}
+.step svg{width:28pt;height:28pt;stroke:#1D55F0;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:3pt}
+.step b{display:block;margin-bottom:2pt}
+.step.last{background:#1D55F0;color:#fff;border-color:#1D55F0}
+.step.last svg{stroke:#fff}
+.arrow{align-self:center;color:#1D55F0;font-size:16pt;font-weight:700}
+.delai{text-align:center;color:#1D55F0;font-weight:700;margin:6pt 0 0;font-size:11pt}
+.foot{margin-top:18pt;color:#5b6675;font-size:9pt}
+</style></head><body>
+
+<h1>Paiements Outsee</h1>
+
+<h2>Abonnement mensuel (établissement)</h2>
+<div class="flow">
+ <div class="step"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/></svg><b>Choisit sa formule</b>sur le site</div><div class="arrow">&rarr;</div>
+ <div class="step"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><b>Paie</b>carte ou IBAN, chez Stripe</div><div class="arrow">&rarr;</div>
+ <div class="step"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg><b>Stripe encaisse</b>chaque mois, facture + TVA</div><div class="arrow">&rarr;</div>
+ <div class="step last"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/></svg><b>Notre compte</b>virement Stripe</div>
+</div>
+
+<h2>Supplément à la publication (événement en plus, mise en avant)</h2>
+<div class="flow">
+ <div class="step"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><b>Crée son événement</b></div><div class="arrow">&rarr;</div>
+ <div class="step"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><b>Paie par carte</b>immédiat</div><div class="arrow">&rarr;</div>
+ <div class="step"><svg viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg><b>Événement publié</b></div><div class="arrow">&rarr;</div>
+ <div class="step last"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/></svg><b>Notre compte</b>virement Stripe</div>
+</div>
+
+<h2>Quand l'argent arrive sur notre compte ?</h2>
+<div class="flow">
+ <div class="step"><b>Jour J</b>le client paie</div><div class="arrow">&rarr;</div>
+ <div class="step"><b>Stripe garde la somme</b>quelques jours</div><div class="arrow">&rarr;</div>
+ <div class="step last"><b>Virement sur notre banque</b>automatique</div>
+</div>
+<div class="delai">Environ 2 jours ouvrés après l'encaissement &middot; 7 jours pour le tout premier virement</div>
+<div class="foot">Délais habituels de Stripe en France, à confirmer dans le compte Stripe de la société (réglable). Un prélèvement IBAN est confirmé plus tard qu'une carte.</div>
+
+</body></html>
