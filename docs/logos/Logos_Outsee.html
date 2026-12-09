@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Logos Outsee</title>
+<style>
+  @font-face { font-family: Onest; font-weight: 400; src: url("../../mobile/node_modules/@expo-google-fonts/onest/400Regular/Onest_400Regular.ttf"); }
+  @font-face { font-family: Onest; font-weight: 700; src: url("../../mobile/node_modules/@expo-google-fonts/onest/700Bold/Onest_700Bold.ttf"); }
+  @page { size: A4 landscape; margin: 0; }
+  :root { --basalte: #111116; --craie: #F2F2F5; --gris: #6B6B76; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Onest, sans-serif; color: var(--basalte); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 297mm; height: 210mm; padding: 16mm 18mm; page-break-after: always; display: flex; flex-direction: column; position: relative; }
+  .page:last-child { page-break-after: auto; }
+  .sombre { background: var(--basalte); color: var(--craie); }
+  h1 { font-size: 13pt; font-weight: 700; letter-spacing: -0.02em; }
+  .pied { position: absolute; left: 18mm; right: 18mm; bottom: 10mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--gris); }
+  .scene { flex: 1; display: flex; align-items: center; justify-content: center; gap: 22mm; }
+  .colonne { flex-direction: column; gap: 16mm; }
+  figure { display: flex; flex-direction: column; align-items: center; gap: 6mm; }
+  figcaption { font-size: 8.5pt; color: var(--gris); text-align: center; line-height: 1.4; }
+  figcaption b { color: inherit; font-weight: 700; display: block; }
+  .page:not(.sombre) figcaption b { color: var(--basalte); }
+  .sombre figcaption b, .page .sombre figcaption b { color: var(--craie); }
+  .couverture { justify-content: center; align-items: center; }
+  .couverture img { width: 190mm; }
+  .icone { width: 62mm; }
+  .logo { width: 170mm; }
+  .logo-petit { width: 120mm; }
+  .logotype { width: 120mm; }
+  .aplat { background: #1D55F0; padding: 14mm 20mm; border-radius: 6mm; }
+  .aplat img { width: 70mm; display: block; }
+</style>
+</head>
+<body>
+
+<section class="page couverture">
+  <img src="svg/outsee-logo-bleu-fond-clair.svg" alt="Outsee">
+</section>
+
+<section class="page">
+  <h1>Icône</h1>
+  <div class="scene">
+    <figure><img class="icone" src="svg/outsee-icone-bleu.svg" alt=""><figcaption><b>Bleu</b>#1D55F0</figcaption></figure>
+    <figure><img class="icone" src="svg/outsee-icone-sport.svg" alt=""><figcaption><b>Sport</b>#E02D24</figcaption></figure>
+    <figure><img class="icone" src="svg/outsee-icone-culture.svg" alt=""><figcaption><b>Culture</b>#7B4DF2</figcaption></figure>
+  </div>
+  <div class="pied"><span>Outsee — Logos</span><span>Icône</span></div>
+</section>
+
+<section class="page">
+  <h1>Icône d'application (stores)</h1>
+  <div class="scene">
+    <figure><img class="icone" src="svg/outsee-icone-app-bleu.svg" alt=""><figcaption><b>Bleu</b>Carré plein, le système arrondit les coins</figcaption></figure>
+    <figure><img class="icone" src="svg/outsee-icone-app-sport.svg" alt=""><figcaption><b>Sport</b>Carré plein</figcaption></figure>
+    <figure><img class="icone" src="svg/outsee-icone-app-culture.svg" alt=""><figcaption><b>Culture</b>Carré plein</figcaption></figure>
+  </div>
+  <div class="pied"><span>Outsee — Logos</span><span>Icône d'application</span></div>
+</section>
+
+<section class="page">
+  <h1>Logo — fond clair</h1>
+  <div class="scene colonne">
+    <figure><img class="logo" src="svg/outsee-logo-bleu-fond-clair.svg" alt=""><figcaption><b>Bleu</b></figcaption></figure>
+    <div class="scene" style="flex:0">
+      <figure><img class="logo-petit" src="svg/outsee-logo-sport-fond-clair.svg" alt=""><figcaption><b>Sport</b></figcaption></figure>
+      <figure><img class="logo-petit" src="svg/outsee-logo-culture-fond-clair.svg" alt=""><figcaption><b>Culture</b></figcaption></figure>
+    </div>
+  </div>
+  <div class="pied"><span>Outsee — Logos</span><span>Logo, fond clair</span></div>
+</section>
+
+<section class="page sombre">
+  <h1>Logo — fond sombre</h1>
+  <div class="scene colonne">
+    <figure><img class="logo" src="svg/outsee-logo-bleu-fond-sombre.svg" alt=""><figcaption><b>Bleu</b></figcaption></figure>
+    <div class="scene" style="flex:0">
+      <figure><img class="logo-petit" src="svg/outsee-logo-sport-fond-sombre.svg" alt=""><figcaption><b>Sport</b></figcaption></figure>
+      <figure><img class="logo-petit" src="svg/outsee-logo-culture-fond-sombre.svg" alt=""><figcaption><b>Culture</b></figcaption></figure>
+    </div>
+  </div>
+  <div class="pied"><span>Outsee — Logos</span><span>Logo, fond sombre</span></div>
+</section>
+
+<section class="page">
+  <h1>Logotype et symbole</h1>
+  <div class="scene">
+    <figure><img class="logotype" src="svg/outsee-logotype-fond-clair.svg" alt=""><figcaption><b>Logotype</b>Fond clair</figcaption></figure>
+    <figure><div class="aplat"><img src="svg/outsee-symbole-anneaux.svg" alt=""></div><figcaption><b>Symbole seul</b>Sur un aplat de couleur</figcaption></figure>
+  </div>
+  <div class="scene sombre" style="flex:0; padding:12mm; border-radius:6mm">
+    <figure><img class="logotype" src="svg/outsee-logotype-fond-sombre.svg" alt=""><figcaption><b>Logotype</b>Fond sombre</figcaption></figure>
+  </div>
+  <div class="pied"><span>Outsee — Logos</span><span>Logotype et symbole</span></div>
+</section>
+
+</body>
+</html>
