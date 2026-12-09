@@ -7,8 +7,9 @@
  * club par défaut, un événement de l'espace Culture avec `source=culture`.
  *
  * Seules les personnes visibles sont nommées (includes/inscrits.php : compte
- * public, abonnement accepté ou soi-même, jamais un compte bloqué) ; les
- * autres sont comptées dans `masques`.
+ * public ou abonnement accepté, jamais un compte bloqué, jamais soi-même) ;
+ * les autres sont comptées dans `masques`. `moi` dit si l'on est inscrit :
+ * on compte dans `total`, ni dans la liste ni dans `masques`.
  */
 
 require_once __DIR__ . '/_socle.php';
@@ -37,7 +38,8 @@ $liste = inscritsListe($pdo, $uid, $id, $source);
 apiReponse([
     'success'   => true,
     'total'     => $liste['total'],
-    'masques'   => max(0, $liste['total'] - count($liste['personnes'])),
+    'moi'       => $liste['moi'],
+    'masques'   => max(0, $liste['total'] - count($liste['personnes']) - ($liste['moi'] ? 1 : 0)),
     'personnes' => array_map(
         static fn (array $p): array => [
             'id'        => (int) $p['id'],
