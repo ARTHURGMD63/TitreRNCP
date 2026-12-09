@@ -248,10 +248,13 @@ export const STYLE_CARTE = { padding: espace.carte, gap: espace.ecart, borderRad
 /** Le carré de catégorie des cartes, à gauche du titre (36 px, comme les chips du hub en plus grand). */
 export const CARRE_CATEGORIE = 36;
 
-/** Hauteur de la photo du lieu en haut de la carte. */
-const HAUTEUR_MEDIA = 140;
+/**
+ * Hauteur de la photo du lieu en haut de la carte. 140 avant le 2026-12-09 :
+ * une carte prenait presque tout l'écran d'un iPhone, on n'en voyait qu'une.
+ */
+const HAUTEUR_MEDIA = 112;
 /** La tuile de date chevauche la photo de la moitié de sa hauteur. */
-const TUILE_DATE = { largeur: 56, hauteur: 60 } as const;
+const TUILE_DATE = { largeur: 52, hauteur: 56 } as const;
 /** Au-delà de ce remplissage, la carte affiche « Plus que N places ». */
 const SEUIL_RARETE = 70;
 const ORANGE_RARETE = '#FF5424';
@@ -383,7 +386,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
         <Text style={{ fontFamily: sans(500), fontSize: fs[1], color: c.gris, lineHeight: 13 }}>{dateFr(ev.date_heure, 'M')}</Text>
       </View>
 
-      <View style={{ paddingHorizontal: espace.carte, paddingBottom: espace.carte, paddingTop: TUILE_DATE.hauteur / 2 + 10, gap: 12 }}>
+      <View style={{ paddingHorizontal: espace.carte, paddingBottom: espace.carte, paddingTop: TUILE_DATE.hauteur / 2 + 8, gap: 10 }}>
         <View style={{ gap: 6 }}>
           <View>
             <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE_GRAND, lineHeight: TITRE_GRAND * 1.2, letterSpacing: -0.02 * TITRE_GRAND, color: c.noir }}>{ev.titre}</Text>
@@ -412,12 +415,14 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
           </View>
         ) : null}
 
-        {ev.inscrits_apercu ? (
-          <LigneInscrits apercu={ev.inscrits_apercu} total={inscrits} evenementId={ev.id} titre={ev.titre} fond={c.blanc} />
-        ) : null}
-
-        {/* Les actions, à la taille de leur libellé, rangées à droite. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+        {/* Qui y va, en version courte (« Léa +41 »), sur la même ligne que
+            les actions rangées à droite : une ligne de moins par carte. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {ev.inscrits_apercu ? (
+              <LigneInscrits compacte apercu={ev.inscrits_apercu} total={inscrits} moi={ev.deja_inscrit} evenementId={ev.id} titre={ev.titre} fond={c.blanc} />
+            ) : null}
+          </View>
           <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={() => onInviter(ev)} />
           <BoutonAction
             fin
