@@ -29,17 +29,34 @@ final class AccueilTest extends TestCase
     }
 
     /**
-     * Les prix affichés aux établissements viennent de la grille facturée
-     * (crmOffres, grilleCapacites), jamais d'un chiffre recopié : une vitrine
-     * qui annonce un autre prix que la facture est une promesse intenable.
+     * L'accueil d'app.outsee.fr est celui d'outsee.fr, recopié par
+     * outils/vitrine_lancement.php, avec en haut l'entrée de l'espace
+     * partenaire. Une vitrine à part, dessinée à la main, avait fini par ne
+     * plus du tout ressembler au site de lancement.
      */
-    public function testLesTarifsDeLaVitrineViennentDeLaGrille(): void
+    public function testLAccueilReprendOutseeAvecLEspacePartenaire(): void
     {
-        $source = self::source('index.php');
+        self::assertStringContainsString('includes/vitrine_lancement.html', self::source('index.php'));
 
-        self::assertStringContainsString('crmOffres()', $source);
-        self::assertStringContainsString('grilleCapacites()', $source);
-        self::assertDoesNotMatchRegularExpression('/\b(49,99|69,99)\b/', $source, 'Prix écrit en dur dans la vitrine.');
+        $page = self::source('includes/vitrine_lancement.html');
+        self::assertStringContainsString('outils/vitrine_lancement.php', $page, "La copie doit dire d'où elle vient.");
+        self::assertStringContainsString('href="/auth/login.php"', $page);
+        self::assertStringContainsString("Accéder à l'espace partenaire", $page);
+        self::assertStringContainsString('href="/assets/lancement/style.css', $page);
+        self::assertFileExists(dirname(__DIR__, 2) . '/assets/lancement/style.css');
+    }
+
+    /**
+     * Le formulaire de lancement part sur outsee.fr en envoi classique : la
+     * CSP de l'accueil doit l'autoriser, et seulement là.
+     */
+    public function testLeFormulaireDeLancementPartSurOutsee(): void
+    {
+        $page = self::source('includes/vitrine_lancement.html');
+        self::assertStringContainsString('action="https://outsee.fr/contact.php"', $page);
+        self::assertStringNotContainsString('data-formulaire', $page);
+
+        self::assertStringContainsString("setSecurityHeaders(['https://outsee.fr'])", self::source('index.php'));
     }
 
     /** Les liens des stores sont réglables sans toucher au code. */
@@ -59,7 +76,6 @@ final class AccueilTest extends TestCase
         self::assertStringContainsString('/mentions-legales.php', $site);
         self::assertStringContainsString('/confidentialite.php', $site);
         self::assertStringContainsString('/cgu.php', $site);
-        self::assertStringContainsString('piedSite()', self::source('index.php'));
     }
 
     /**

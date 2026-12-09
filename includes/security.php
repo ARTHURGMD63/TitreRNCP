@@ -14,7 +14,12 @@ require_once __DIR__ . '/config.php';
 
 // ─── Headers de sécurité ──────────────────────────────────────────────────
 
-function setSecurityHeaders(): void {
+/**
+ * @param list<string> $formulairesExternes origines où un formulaire de la
+ *        page peut aussi partir (la vitrine reprise d'outsee.fr poste son
+ *        formulaire de lancement sur https://outsee.fr)
+ */
+function setSecurityHeaders(array $formulairesExternes = []): void {
     if (headers_sent()) return;
 
     // Clickjacking
@@ -51,7 +56,8 @@ function setSecurityHeaders(): void {
         // portail répondent par une redirection 303, que Chrome contrôle).
         "base-uri 'self'; " .
         "object-src 'none'; " .
-        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com;"
+        "form-action 'self' https://checkout.stripe.com https://billing.stripe.com"
+        . ($formulairesExternes ? ' ' . implode(' ', $formulairesExternes) : '') . ';'
     );
     // La caméra sert au scan des pass (assets/js/scan-pro.js) ; le reste est fermé.
     header('Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
