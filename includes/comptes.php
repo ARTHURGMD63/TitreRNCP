@@ -246,40 +246,91 @@ function exigerAbonnementValide(PDO $pdo, array $etab): void
 function emailBienvenueEtablissement(string $email, string $prenom, string $nomEtablissement, ?string $type): bool
 {
     require_once __DIR__ . '/mail.php';
-    require_once __DIR__ . '/config.php';
-
-    $etapes = "1. Connectez-vous sur " . urlPublique('/auth/login.php') . " avec cette adresse e-mail et votre mot de passe.
-"
-        . "2. Choisissez votre formule dans « Ma formule ».
-"
-        . "3. Revenez dans l'application Outsee : votre tableau de bord et la création d'événements s'ouvrent.
-";
-
-    $validation = verificationRequise($type)
-        ? "
-Votre compte BDE doit d'abord être validé par l'équipe Outsee : vous recevrez un e-mail dès que ce sera fait, et vous ne pourrez publier qu'à partir de là.
-"
-        : '';
 
     try {
-        return envoyerEmail(
-            $email,
-            'Outsee — Bienvenue, voici la suite',
-            "Bonjour " . nettoyerEntete($prenom) . ",
+        [$sujet, $texte, $html] = contenuBienvenueEtablissement($prenom, $nomEtablissement, $type);
 
-"
-            . "Le compte de « " . nettoyerEntete($nomEtablissement) . " » est créé. Pour publier vos événements :
-
-"
-            . $etapes . $validation
-            . "
-Une question ? Répondez à contact@outsee.fr.
-
-L'équipe Outsee"
-        );
+        return envoyerEmail($email, $sujet, $texte, $html);
     } catch (Throwable $e) {
         logErreur('E-mail de bienvenue établissement non envoyé', $e);
 
         return false;
     }
+}
+
+/**
+ * Le sujet, la version texte et la version HTML de l'e-mail de bienvenue,
+ * sans rien envoyer (vérifiable dans les tests).
+ *
+ * @return array{0:string, 1:string, 2:string}
+ */
+function contenuBienvenueEtablissement(string $prenom, string $nomEtablissement, ?string $type): array
+{
+    require_once __DIR__ . '/mail.php';
+    require_once __DIR__ . '/mail_gabarit.php';
+    require_once __DIR__ . '/config.php';
+
+    $prenom   = nettoyerEntete($prenom);
+    $nom      = nettoyerEntete($nomEtablissement);
+    $bde      = verificationRequise($type);
+    $connexion = urlPublique('/auth/login.php');
+
+    $sujet = "Bienvenue sur Outsee, $nom";
+
+    // ── Version texte : celle des messageries qui bloquent le HTML. ──
+    $texte = "Bonjour $prenom,
+
+"
+        . "Bienvenue sur Outsee ! Le compte de « $nom » est créé.
+
+"
+        . ($bde
+            ? "Avant tout, notre équipe valide votre compte BDE. Vous recevrez un e-mail dès que c'est fait. Ensuite :
+
+"
+            : "Plus que deux étapes avant de publier votre premier événement :
+
+")
+        . "1. Choisissez votre formule
+"
+        . "   Connectez-vous à votre espace pro avec cette adresse e-mail, rubrique « Ma formule » :
+"
+        . "   $connexion
+"
+        . "   Le paiement se fait sur le site, de façon sécurisée.
+
+"
+        . "2. Publiez depuis l'application
+"
+        . "   Revenez dans l'application Outsee : votre tableau de bord et la création d'événements sont ouverts.
+
+"
+        . "Une question ? Écrivez-nous à contact@outsee.fr.
+
+"
+        . "À très vite,
+L'équipe Outsee";
+
+    // ── Version HTML. ──
+    $corps = emailParagraphe('Bonjour ' . emailEchapper($prenom) . ',')
+        . emailParagraphe('Le compte de <strong>' . emailEchapper($nom) . '</strong> est créé. '
+            . ($bde
+                ? 'Avant tout, notre équipe valide votre compte BDE.'
+                : 'Plus que deux étapes avant de publier votre premier événement et de le faire découvrir aux étudiants.'))
+        . ($bde ? emailEncart('<strong>Validation en cours.</strong> Vous recevrez un e-mail dès que votre compte BDE est validé. Vous pourrez alors suivre les étapes ci-dessous.') : '')
+        . '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:6px 0 4px;">'
+        . emailEtape(1, 'Choisissez votre formule', 'Connectez-vous à votre espace pro avec cette adresse e-mail, rubrique « Ma formule ». Le paiement se fait sur le site, de façon sécurisée.')
+        . emailEtape(2, 'Publiez depuis l’application', 'Revenez dans l’application Outsee : votre tableau de bord et la création d’événements sont ouverts.')
+        . '</table>'
+        . emailBouton('Ouvrir mon espace pro', $connexion)
+        . emailParagraphe('À très vite,<br><strong>L’équipe Outsee</strong>');
+
+    $html = emailGabarit(
+        $bde ? 'Votre compte est créé : notre équipe le valide, voici la suite.' : 'Votre compte est créé : plus que deux étapes pour publier votre premier événement.',
+        'Bienvenue sur Outsee',
+        $corps,
+        'Vous recevez cet e-mail parce qu’un compte établissement vient d’être créé sur Outsee avec cette adresse.'
+    );
+
+    return [$sujet, $texte, $html];
 }
