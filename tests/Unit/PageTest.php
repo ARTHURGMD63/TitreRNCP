@@ -54,6 +54,9 @@ final class PageTest extends TestCase
             // ligne et ne doivent dépendre de rien.
             $racine . '/includes/db.php',
             $racine . '/includes/log.php',
+            // Le gabarit des e-mails : un message n'a ni les feuilles de
+            // style ni les scripts du site, sa coquille est la sienne.
+            $racine . '/includes/mail_gabarit.php',
         ], 'file_exists'));
 
         $fautives = [];
