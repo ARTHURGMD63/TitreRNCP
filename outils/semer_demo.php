@@ -291,6 +291,9 @@ try {
     $enCours = $dans(-1.5);
     $flash   = $dans(2.5);
     // lieu, titre, description, style, début, durée (min), quota, réduction %, prix normal, inscrits, options
+    // Le type est écrit : au-delà d'une trentaine de lignes, PHPStan ne le
+    // déduit plus position par position et mélange les options avec les nombres.
+    /** @var list<array{string, string, string, string, string, int, int, int, float, int, array{flash?: string, gratuit?: bool, sponsor?: bool, sponsor_formule?: string, checkin?: int}}> $soirees */
     $soirees = [
         ['salers', 'Afterwork en terrasse', "Planches de charcuterie d'Auvergne et pintes à 4 euros jusqu'à 21 h. On garde la terrasse chauffée ouverte tant qu'il y a du monde.", 'generaliste',
             $enCours, 300, 40, 20, 6.0, 31, ['checkin' => 22]],
@@ -332,6 +335,39 @@ try {
             $jour(11, '18:00'), 240, 50, 20, 5.0, 8, []],
         ['entrepot', 'House Session', "Deep house et disco house, invité spécial venu de Berlin, jusqu'au lever du jour.", 'house',
             $jour(13, '23:30'), 330, 250, 25, 15.0, 19, []],
+        // Les semaines suivantes : l'agenda reste rempli plus d'un mois.
+        ['salers', 'Soirée raclette', "Raclette au lait cru à volonté, charcuterie du Cantal et vin chaud. Réservation conseillée, la salle est petite.", 'sans',
+            $jour(14, '19:30'), 180, 32, 20, 18.0, 27, []],
+        ['volcan', 'Fin des partiels', "On ferme les classeurs : open bar sans alcool jusqu'à minuit, puis DJ jusqu'à 5 h. Carte étudiante demandée.", 'generaliste',
+            $jour(15, '23:00'), 360, 300, 40, 12.0, 118, ['sponsor_formule' => 'boost24']],
+        ['monte', 'Karaoké live', "Un groupe joue en direct, vous chantez. Plus de quatre cents titres au choix, de Piaf à Angèle.", 'live',
+            $jour(16, '21:00'), 180, 80, 10, 5.0, 33, []],
+        ['patio', 'Afterwork vin chaud', "Vin chaud et chocolat chaud maison sur la place, braseros allumés. Musique douce jusqu'à 22 h.", 'generaliste',
+            $jour(17, '18:00'), 240, 70, 20, 4.0, 22, []],
+        ['entrepot', 'Minimal Night', "Techno minimale et lumière réduite au strict nécessaire. Deux salles, deux ambiances, jusqu'à 6 h.", 'techno',
+            $jour(17, '23:59'), 360, 250, 20, 15.0, 52, []],
+        ['mezcal', 'Karaoké latino', "Les tubes de Shakira à Bad Bunny, paroles à l'écran et margaritas à 6 euros.", 'latino',
+            $jour(18, '21:00'), 210, 60, 15, 6.0, 19, []],
+        ['cezeaux', 'Tournoi de baby-foot', "Doublettes, tableau à élimination directe, finale vers 23 h. Une tournée offerte à l'équipe gagnante.", 'pop',
+            $jour(19, '20:00'), 180, 48, 0, 0.0, 30, ['gratuit' => true]],
+        ['bulles', 'Bières d\'hiver', "Stouts, bières de garde et bières épicées : cinq dégustations commentées, gougères offertes.", 'sans',
+            $jour(20, '19:00'), 150, 24, 20, 15.0, 11, []],
+        ['volcan', 'R&B Only', "R&B des années 90 à aujourd'hui, de Destiny's Child à SZA. Dress code : chic décontracté.", 'hiphop',
+            $jour(21, '23:30'), 300, 220, 25, 12.0, 37, []],
+        ['margot', 'Dîner aux chandelles', "Menu trois plats autour des produits d'Auvergne, tables pour deux à six. Formule étudiante sur le pass.", 'sans',
+            $jour(22, '20:00'), 150, 24, 15, 24.0, 6, []],
+        ['monte', 'Concert : Les Orgues Basses', "Post-rock instrumental, longues montées et projections vidéo. Première partie : Brume Noire.", 'rock',
+            $jour(24, '21:00'), 180, 120, 20, 12.0, 28, []],
+        ['entrepot', 'Afro House Session', "Afro house et amapiano avec le collectif Kalinda et deux invités venus de Paris.", 'afro',
+            $jour(26, '23:30'), 330, 220, 20, 14.0, 24, []],
+        ['salers', 'Quiz musical', "Intros de dix secondes, paroles à compléter et pochettes floutées. Équipes de six au maximum.", 'pop',
+            $jour(28, '20:30'), 150, 40, 10, 5.0, 12, []],
+        ['volcan', 'Soirée blanche', "Tout le monde en blanc, lumières noires et néons. DJ house puis classiques de la pop jusqu'à 5 h.", 'house',
+            $jour(30, '23:30'), 330, 250, 30, 13.0, 45, []],
+        ['patio', 'Afterwork de la rentrée', "Retour de vacances en douceur : planches, cocktails à 6 euros et playlist soul.", 'disco',
+            $jour(33, '18:30'), 240, 90, 15, 6.0, 9, []],
+        ['cezeaux', 'Gala des associations', "Les BDE des Cézeaux remettent leurs prix de l'année, puis DJ et navettes de retour jusqu'à 3 h.", 'generaliste',
+            $jour(35, '20:30'), 360, 400, 0, 0.0, 74, ['gratuit' => true]],
     ];
     $insertSoiree = $pdo->prepare(
         "INSERT INTO evenements
@@ -497,6 +533,12 @@ try {
         ['raquette', 'Stage badminton', "Une journée pour progresser : échauffement, technique de frappe, puis matchs en double.", 'badminton', 'stage', 8, '10:00', 360, 16, 25, 7],
         ['tennis', 'Tournoi double mixte', "Tournoi en poules puis tableau final. Ouvert aux classés comme aux non-classés.", 'tennis', 'tournoi', 10, '09:30', 420, 24, 12, 14],
         ['raquette', 'Ladder squash', "Classement permanent : défiez le joueur juste au-dessus de vous, un match par soir.", 'squash', 'match', 6, '18:30', 150, 12, 6, 5],
+        ['five', 'Tournoi five inter-écoles', "Huit équipes, une par école, poules puis phase finale. Arbitres fournis, trophée pour les vainqueurs.", 'foot5', 'tournoi', 15, '13:00', 300, 64, 6, 41],
+        ['bloc', 'Contest de bloc', "Trente blocs nouveaux, trois heures pour en valider le plus possible. Finale ouverte au public.", 'escalade', 'tournoi', 18, '14:00', 300, 60, 12, 29],
+        ['padel', 'Padel américain', "Partenaires tirés au sort à chaque match, classement individuel à la fin. Niveau intermédiaire.", 'padel', 'match', 20, '19:00', 150, 16, 18, 11],
+        ['tennis', 'Initiation tennis', "Une heure et demie pour apprendre le coup droit, le revers et le service. Raquettes prêtées.", 'tennis', 'initiation', 23, '10:00', 90, 8, 0, 4],
+        ['raquette', 'Tournoi badminton double', "Doubles mixtes, matchs en 21 points, poules puis tableau final.", 'badminton', 'tournoi', 27, '09:30', 420, 32, 8, 18],
+        ['five', 'Five du dimanche', "Matchs détente pour reprendre après les vacances, équipes faites sur place.", 'foot5', 'match', 34, '11:00', 120, 20, 5, 7],
     ];
     foreach ($evSport as $n => [$cle, $titre, $description, $sport, $format, $j, $heure, $duree, $quota, $prix, $inscrits]) {
         $c = $club[$cle];
@@ -585,6 +627,14 @@ try {
         ['Théâtre d\'ombres', "Un conte pour adultes en silhouettes découpées et musique jouée en direct.", 'spectacle', 'Compagnie Fil d\'Ariane', 'Théâtre de la Cour, 11 rue Gaultier-de-Biauzat', 'Clermont-Ferrand', $jour(12, '19:30'), null, 70, 10, 0, 12],
         ['Masterclass photo de nuit', "Réglages, pose longue et retouche : on sort ensemble photographier la ville la nuit. Appareil indispensable.", 'atelier', 'Club photo Pierre-Noire', 'Galerie Pierre-Noire, 7 rue des Gras', 'Clermont-Ferrand', $jour(13, '20:00'), $jour(13, '23:00'), 10, 15, 0, 10],
         ['Rencontre : écrire la montagne', "Deux autrices auvergnates parlent de leurs romans et de la place des paysages dans l'écriture.", 'conference', 'Les Mots Volcaniques', 'Médiathèque du Jardin, 2 rue Bergier', 'Clermont-Ferrand', $jour(14, '18:30'), null, 60, 0, 0, 8],
+        ['Concert de la chorale universitaire', "Quarante voix pour un programme allant du gospel aux chants d'Auvergne. Entrée libre dans la limite des places.", 'concert', 'Chœur universitaire de Clermont', 'Église Saint-Joseph, rue de la Rochefoucauld', 'Clermont-Ferrand', $jour(16, '20:00'), null, 180, 0, 1, 64],
+        ['Atelier linogravure', "Graver puis imprimer une carte en deux couleurs. Gouges, encres et papier fournis.", 'atelier', 'Atelier L\'Encrier', 'Atelier L\'Encrier, 22 rue du Port', 'Clermont-Ferrand', $jour(18, '14:00'), $jour(18, '17:00'), 12, 8, 0, 9],
+        ['Ciné-club : Le Voyage de Chihiro', "Projection en version originale sous-titrée, chocolat chaud offert à l'entrée.", 'cinema', 'Ciné-club Étoile Noire', 'Salle des Arcades, 3 rue Blatin', 'Clermont-Ferrand', $jour(19, '20:00'), $jour(19, '22:15'), 90, 3, 0, 44],
+        ['Stand-up : plateau d\'humour', "Cinq humoristes de la région, dix minutes chacun, puis un invité pour finir.", 'spectacle', 'Comedy Club des Dômes', 'Théâtre de la Cour, 11 rue Gaultier-de-Biauzat', 'Clermont-Ferrand', $jour(21, '20:30'), null, 120, 10, 1, 71],
+        ['Visite : Clermont souterrain', "Les caves voûtées et les puits du vieux Clermont, accessibles avec un guide. Prévoir de bonnes chaussures.", 'patrimoine', 'Association Clermont Médiéval', 'Place de la Victoire', 'Clermont-Ferrand', $jour(25, '15:00'), $jour(25, '17:00'), 25, 4, 0, 18],
+        ['Conférence : l\'IA et la création', "Une chercheuse et un illustrateur débattent de ce que les outils génératifs changent pour les artistes.", 'conference', 'Université Clermont Auvergne', 'Amphithéâtre Rabelais, Aubière', 'Aubière', $jour(29, '18:00'), $jour(29, '20:00'), 250, 0, 0, 52],
+        ['Exposition : jeunes illustrateurs', "Le travail de fin d'études de douze étudiants en illustration, vernissage le premier soir.", 'expo', 'Galerie Pierre-Noire', 'Galerie Pierre-Noire, 7 rue des Gras', 'Clermont-Ferrand', $jour(31, '18:00'), $jour(52, '19:00'), 0, 0, 0, 0],
+        ['Concert électro-acoustique', "Violoncelle, synthétiseurs modulaires et projections : une heure de musique immersive.", 'concert', 'Collectif Onde Basse', 'La Cave des Carmes, 5 place des Carmes', 'Clermont-Ferrand', $jour(34, '20:30'), null, 60, 8, 0, 15],
     ];
     foreach ($culture as $n => [$titre, $description, $cat, $orga, $lieu, $ville, $debut, $fin, $quota, $prix, $une, $inscrits]) {
         $insertCulture->execute([$titre, $description, $cat, $orga, $lieu, $ville, $debut, $fin, $quota, $prix, $une, $equipeCulture]);
@@ -625,7 +675,7 @@ evenementsMajFinEffectiveManquantes($pdo);
 
 printf(
     "Fait :\n"
-    . "  Soirées : %d lieux, %d soirées (une en cours, une flash, deux sponsorisées, des gratuites et des complètes)\n"
+    . "  Soirées : %d lieux, %d soirées (une en cours, une flash, trois sponsorisées, des gratuites et des complètes)\n"
     . "  Sport   : %d clubs, %d terrains, %d créneaux libres, %d parties ouvertes, %d complètes, %d événements, %d sorties\n"
     . "  Culture : %d événements\n"
     . "  %d étudiants fictifs, %d inscriptions\n\n",
