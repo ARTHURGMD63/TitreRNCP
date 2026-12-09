@@ -86,6 +86,13 @@ export const TYPES_ETABLISSEMENT = [
 ];
 
 /** Les libellés des types sur les cartes (explore.php, $typeLabels). */
+/**
+ * Lieux où l'alcool fait partie de la soirée : leurs événements portent le
+ * message sanitaire de la loi Évin (CGV, article 8, depuis le 7 décembre 2026).
+ */
+export const TYPES_AVEC_ALCOOL = ['bar', 'boite', 'afterwork'];
+export const MESSAGE_SANITAIRE_ALCOOL = 'L’abus d’alcool est dangereux pour la santé, à consommer avec modération.';
+
 export const LIBELLES_TYPE: Record<string, string> = { bar: 'Bar', boite: 'Boîte', resto: 'Resto', afterwork: 'Afterwork', club: 'Club', bde: 'BDE', sport: 'Sport' };
 
 /**

@@ -97,4 +97,21 @@ final class LegalTest extends TestCase
             dirname(__DIR__, 2) . '/mobile/src/app/(tabs)/moi.tsx'
         ));
     }
+
+    /**
+     * Choix du 7 décembre 2026 : franchise en base de TVA, pas de médiateur
+     * promis (aucune vente aux particuliers), règles de la loi Évin.
+     */
+    public function testLesMentionsDeLancementSontPresentes(): void
+    {
+        $textes = textesLegaux();
+        $mentions = (string) json_encode($textes['mentions-legales'], JSON_UNESCAPED_UNICODE);
+        $cgv = (string) json_encode($textes['cgv'], JSON_UNESCAPED_UNICODE);
+
+        $this->assertStringContainsString('07 85 56 87 24', $mentions);
+        $this->assertStringContainsString('293 B du CGI', $mentions);
+        $this->assertStringContainsString('293 B du CGI', $cgv);
+        $this->assertStringContainsString('loi Évin', $cgv);
+        $this->assertStringNotContainsString('médiateur', (string) json_encode($textes, JSON_UNESCAPED_UNICODE));
+    }
 }
