@@ -291,6 +291,9 @@ try {
     $enCours = $dans(-1.5);
     $flash   = $dans(2.5);
     // lieu, titre, description, style, début, durée (min), quota, réduction %, prix normal, inscrits, options
+    // Le type est écrit : au-delà d'une trentaine de lignes, PHPStan ne le
+    // déduit plus position par position et mélange les options avec les nombres.
+    /** @var list<array{string, string, string, string, string, int, int, int, float, int, array{flash?: string, gratuit?: bool, sponsor?: bool, sponsor_formule?: string, checkin?: int}}> $soirees */
     $soirees = [
         ['salers', 'Afterwork en terrasse', "Planches de charcuterie d'Auvergne et pintes à 4 euros jusqu'à 21 h. On garde la terrasse chauffée ouverte tant qu'il y a du monde.", 'generaliste',
             $enCours, 300, 40, 20, 6.0, 31, ['checkin' => 22]],
