@@ -1,6 +1,7 @@
-# Changelog
+# Historique avant Outsee 1.0.0
 
-Toutes les modifications notables d'Outsee sont documentées dans ce fichier.
+Archive figée le 2026-12-09. Elle couvre StudentLink (versions 1.0.0 à 1.5.1, avril-mai 2026), puis Linkee et Outsee jusqu'au lancement, rangés sous « Unreleased » parce qu'aucune version n'avait été clôturée entre-temps. Outsee repart à 1.0.0 : la suite est dans [`CHANGELOG.md`](../../CHANGELOG.md), à la racine du dépôt.
+
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 et le projet adhère au [versioning sémantique](https://semver.org/spec/v2.0.0.html).

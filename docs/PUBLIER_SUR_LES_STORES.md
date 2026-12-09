@@ -62,6 +62,55 @@ npx eas-cli@latest submit --platform android --profile production
 
 ## Numéros de version
 
-`autoIncrement` de `eas.json` fait monter le numéro de build à chaque envoi :
-les stores refusent deux fois le même. La version affichée (`1.0.0`) se change
-dans `app.json` pour une vraie nouvelle version.
+Deux numéros, qui n'ont pas le même rôle :
+
+| | Où | Qui le change | À quoi il sert |
+|---|---|---|---|
+| **Version** (`1.0.0`) | `"version"` de `mobile/app.json` | toi, à chaque sortie sur les stores | ce que voit l'utilisateur, le CHANGELOG, la mise à jour forcée |
+| **Numéro de build** (`65`) | le N de l'étiquette `mobile-vN`, ou `autoIncrement` d'EAS | automatique | les stores refusent deux envois du même numéro |
+
+Outsee repart à **1.0.0** pour son lancement public (l'historique d'avant est
+dans `docs/historique/`). Jusque-là, toutes les builds de test s'appellent
+« Outsee 1.0.0 (build N) ».
+
+### Builds de test (`mobile-vN`)
+
+Une étiquette `mobile-vN` sur `main` lance `.github/workflows/mobile.yml`. La
+release du même nom (onglet Releases) reçoit l'APK, l'IPA non signé et des
+notes de version tirées des titres de commit depuis la build précédente
+(`.github/scripts/notes_de_version.sh`). Pour les relire avant de poser
+l'étiquette :
+
+```bash
+bash .github/scripts/notes_de_version.sh mobile-v65 -
+```
+
+C'est pour cela que les titres de commit doivent rester lisibles par un
+testeur : `feat` apparaît dans « Nouveautés », `fix` dans « Corrections »,
+`perf` et `refactor` à part ; `chore`, `ci`, `docs`, `test` et `style` ne sont
+pas listés.
+
+### Sortie sur les stores
+
+1. Choisir le numéro selon le versioning sémantique :
+   - **correctif** (`1.0.1`) : uniquement des corrections ;
+   - **mineure** (`1.1.0`) : nouvelles fonctions, rien de cassé pour les
+     anciennes versions ;
+   - **majeure** (`2.0.0`) : l'API casse les anciennes versions de l'app.
+2. Dans `CHANGELOG.md`, renommer `[Unreleased]` en `[1.1.0] - AAAA-MM-JJ` et
+   rouvrir un `[Unreleased]` vide au-dessus.
+3. Mettre la même version dans `mobile/app.json` (et `mobile/package.json`).
+4. Fusionner, puis poser une étiquette annotée `v1.1.0` sur ce commit :
+   `git tag -a v1.1.0 -m "Outsee 1.1.0"`. Elle marque ce qui est parti sur les
+   stores ; elle ne lance aucun build (seules les étiquettes `mobile-v*` le font).
+5. Construire et envoyer avec EAS (voir plus haut). Le texte « Nouveautés » des
+   stores se recopie depuis la section du CHANGELOG, en langage d'utilisateur.
+
+### Mise à jour forcée
+
+Le serveur refuse (426, écran « Mise à jour requise ») toute app plus ancienne
+que `APP_VERSION_MIN` (ou `app_version_min` dans `config.local.php`). Il
+compare la **version**, pas le numéro de build : tant que toutes les builds
+s'appellent 1.0.0, ce réglage ne peut pas écarter une build de test cassée.
+Ne le monter qu'après qu'une version plus récente est disponible sur les deux
+stores, sinon les utilisateurs restent bloqués sans rien pouvoir installer.
