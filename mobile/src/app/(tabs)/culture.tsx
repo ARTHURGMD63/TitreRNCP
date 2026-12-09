@@ -103,7 +103,7 @@ export default function EspaceCulture() {
 
   const inviter = useCallback((e: EvenementCulture) => setInvitation({ type: 'culture', id: e.id, nom: e.titre }), []);
   const rendu = useCallback((e: EvenementCulture, i: number) => {
-    const carte = <CarteCulture ev={e} accent={i === 0} onInviter={inviter} />;
+    const carte = <CarteCulture ev={e} onInviter={inviter} />;
     return i < 4 ? <Apparition index={3 + i}>{carte}</Apparition> : carte;
   }, [inviter]);
 

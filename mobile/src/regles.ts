@@ -395,3 +395,59 @@ export function refusInscription(champs: {
   if (!champs.cgu) return 'Merci d’accepter les conditions générales pour continuer.';
   return null;
 }
+
+/**
+ * La couleur d'un événement : celle de sa rubrique, partout — la carte de la
+ * liste et la fiche. Une partie de club (champ `sport`) est rouge Sport, une
+ * soirée est bleu Outsee. Avant, la carte prenait la couleur de sa catégorie
+ * (violet pour une boîte, bleu par défaut pour le foot) et la fiche celle de
+ * la rubrique : la couverture changeait de couleur à l'ouverture (essai du
+ * 2026-12-08).
+ */
+export function rubriqueEvenement(e: { sport?: string | null }): 'sport' | 'bleu' {
+  return e.sport ? 'sport' : 'bleu';
+}
+
+/**
+ * Le lien « Itinéraire » d'un lieu : Plans sur iOS, l'application de cartes
+ * par défaut ailleurs (geo:), sur sa position si elle est connue, sinon sur
+ * son adresse. null quand on ne sait pas où il est.
+ */
+export function lienItineraire(
+  os: string,
+  lieu: { nom: string; adresse: string; ville: string; latitude: number | null; longitude: number | null },
+): string | null {
+  const adresse = [lieu.adresse, lieu.ville].map((x) => x.trim()).filter(Boolean).join(', ');
+  const position = lieu.latitude !== null && lieu.longitude !== null ? `${lieu.latitude},${lieu.longitude}` : null;
+  if (!position && !adresse) return null;
+  if (os === 'ios') {
+    return position
+      ? `https://maps.apple.com/?ll=${position}&q=${encodeURIComponent(lieu.nom)}`
+      : `https://maps.apple.com/?q=${encodeURIComponent(`${lieu.nom}, ${adresse}`)}`;
+  }
+  return position
+    ? `geo:${position}?q=${position}(${encodeURIComponent(lieu.nom)})`
+    : `geo:0,0?q=${encodeURIComponent(`${lieu.nom}, ${adresse}`)}`;
+}
+
+/**
+ * Ce qui distingue une soirée dans le fil (retour du 2026-12-09) : une offre
+ * flash encore valable, une soirée commencée, une mise en avant payée. Par
+ * ordre d'importance : le halo de la carte prend la couleur du premier.
+ */
+export type StatutCarte = 'flash' | 'en_cours' | 'une';
+
+export function statutsCarte(etat: { flash: boolean; enCours: boolean; sponsorise: boolean }): StatutCarte[] {
+  const statuts: StatutCarte[] = [];
+  if (etat.flash) statuts.push('flash');
+  if (etat.enCours) statuts.push('en_cours');
+  if (etat.sponsorise) statuts.push('une');
+  return statuts;
+}
+
+/** Les filtres de statut d'Explorer, dans l'ordre de la rangée de puces. */
+export const FILTRES_STATUT: { code: StatutCarte; libelle: string }[] = [
+  { code: 'en_cours', libelle: 'En cours' },
+  { code: 'flash', libelle: 'Flash' },
+  { code: 'une', libelle: 'À la une' },
+];

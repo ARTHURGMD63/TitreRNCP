@@ -72,7 +72,7 @@ export default function PlusAdmin() {
         <LigneLien {...LIEN_BDE} description={attente > 0 ? `${attente} en attente de validation` : LIEN_BDE.description}
           onPress={() => router.navigate('/bde')} />
         <LigneLien {...LIEN_FINANCES} onPress={() => router.navigate('/finances')} />
-        <LigneLien {...LIEN_CULTURE} onPress={() => router.navigate('/culture')} />
+        <LigneLien {...LIEN_CULTURE} onPress={() => router.navigate('/(admin)/culture')} />
 
         <Mono style={{ marginTop: 8, marginBottom: 12 }}>Sur le site</Mono>
         {LIENS_SITE.map((l) => (

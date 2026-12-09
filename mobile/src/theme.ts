@@ -299,26 +299,6 @@ export function teintes(r: Rubrique, mode: Mode): Teintes {
   return TEINTES[r][mode];
 }
 
-/**
- * Le petit carré coloré des chips de catégorie (28 px, rayon 10, icône
- * blanche). La clé est le code de la catégorie côté API.
- */
-export const couleursCategorie: Record<string, string> = {
-  'pour-moi': '#FFB020',
-  carte: '#1D55F0',
-  bar: '#FF8A3D',
-  boite: '#8B5CF6',
-  resto: '#F0508A',
-  padel: '#3B82F6',
-  tennis: '#FFB020',
-  golf: '#0EA5E9',
-  squash: '#FF8A3D',
-  expo: '#F0508A',
-  concert: '#8B5CF6',
-  spectacle: '#FFB020',
-  patrimoine: '#0EA5E9',
-};
-
 /** Les couleurs des confettis, en plus de l'accent de la rubrique. */
 export const couleursConfettis = ['#FF8A3D', '#FFB020', '#1D55F0', '#F0508A', '#8B5CF6'] as const;
 
@@ -370,3 +350,21 @@ export function halo(couleur: string) {
 
 /** --halo-lave : carte flash, pass actif — désormais l'accent bleu. */
 export const haloLave = halo('#1D55F0');
+
+/**
+ * Les statuts d'une soirée (retour du 2026-12-09) : la pastille et le halo
+ * de la carte, pour qu'une offre flash, une soirée commencée ou une mise en
+ * avant se repèrent d'un coup d'œil. Pas de vert (retour du 7 décembre) :
+ * « En cours » garde son bleu dôme. Texte basalte sur les trois (5,9:1 au
+ * moins).
+ */
+export const statuts = {
+  flash: { couleur: '#FF5424', encre: '#111116', libelle: 'Flash' },
+  en_cours: { couleur: '#5B8CFF', encre: '#111116', libelle: 'En cours' },
+  une: { couleur: '#FFC23D', encre: '#111116', libelle: 'À la une' },
+} as const;
+
+/** Le halo d'une carte à statut : un filet de sa couleur et une lueur autour. */
+export function haloStatut(couleur: string) {
+  return { borderWidth: 2, borderColor: couleur, boxShadow: `0 0 0 4px ${couleur}2E, 0 10px 28px ${couleur}59` } as const;
+}

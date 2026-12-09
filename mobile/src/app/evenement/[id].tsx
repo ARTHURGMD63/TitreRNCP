@@ -41,12 +41,12 @@ import { Icone } from '../../composants/Icone';
 import { Display, Mono, T } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
-import { ageMinimum, avertissementEntree, libelleApresEchecInscription, libelleInscription, pastilleAgeMinimum, prixEvenement } from '../../regles';
+import { ageMinimum, avertissementEntree, libelleApresEchecInscription, libelleInscription, pastilleAgeMinimum, prixEvenement, rubriqueEvenement } from '../../regles';
 import { dateFr, heure, majuscules, ts } from '../../format';
 import { useJeton } from '../../session';
 import { couleurs, espace, fixe, fs, gutter, lh, lsEm, mono, rayon, sans } from '../../theme';
 import { useTheme } from '../../useTheme';
-import { preparerPhoto } from '../../photoEnvoi';
+import { joindrePhoto } from '../../photoEnvoi';
 
 const MOTIFS_PHOTO = [
   { valeur: 'n_apparait_pas', libelle: "Je ne veux pas apparaître" },
@@ -148,14 +148,14 @@ export default function FicheEvenement() {
     try {
       const f = new FormData();
       f.append('evenement_id', String(id));
-      f.append('photo', (await preparerPhoto(photo, 1600)) as unknown as Blob);
+      await joindrePhoto(f, 'photo', photo, 1600);
       const rep = await api.publierPhotoEvenement(jeton, f);
       // Une seule photo par personne : la nouvelle remplace la sienne dans la
       // liste locale au lieu de s'y ajouter.
       setPhotosData((d) => (d ? { ...d, photos: [rep.photo, ...d.photos.filter((p) => !p.moi)] } : d));
       toast(rep.remplace ? 'Photo remplacée !' : 'Photo publiée !', 'success');
     } catch (err) {
-      toast(err instanceof ErreurApi ? err.message : 'Erreur réseau', 'error');
+      toast(err instanceof ErreurApi ? err.message : 'La photo n’a pas pu être envoyée. Réessaie.', 'error');
     } finally {
       setPublicationEnCours(null);
     }
@@ -206,7 +206,7 @@ export default function FicheEvenement() {
   const photo = e.photos[0]?.url ?? null;
   // Sans photo, le hero est un aplat de la rubrique : texte blanc dans les
   // deux cas, secondaire en surAccent2 (4,5:1 au moins sur l'aplat).
-  const teinte = e.sport ? sport : bleu;
+  const teinte = rubriqueEvenement(e) === 'sport' ? sport : bleu;
   const encre = photo ? fixe.craie : fixe.surAccent;
   const accent = photo ? couleurs.sombre.surRougeClair : teinte.surAccent2;
   const secondaireHero = photo ? fixe.craie : teinte.surAccent2;
@@ -367,7 +367,8 @@ export default function FicheEvenement() {
       <View style={{ paddingHorizontal: gutter, marginTop: 20 }}>
         {!e.annule ? (
           <View style={{ marginBottom: 24 }}>
-            <BandeOrganisateur nom={e.etablissement.nom} detail={e.etablissement.ville} photo={e.etablissement.couverture ?? null}>
+            <BandeOrganisateur nom={e.etablissement.nom} detail={e.etablissement.ville} photo={e.etablissement.couverture ?? null}
+              onPress={() => router.push({ pathname: '/etablissement/[id]', params: { id: String(e.etablissement.id) } })}>
               <BoutonContour libelle="Inviter" icone="ajout-personne" onPress={() => setInvitation({ type: 'event', id: e.id, nom: e.titre })} />
               <BoutonAction
                 fin
@@ -390,7 +391,7 @@ export default function FicheEvenement() {
         <Jauge pourcentage={pct} piste={c.grisClair} remplissage={teinte.accent} hauteur={8} />
         {/* Les visages des inscrits, sous la jauge : un appui ouvre la liste. */}
         <View style={{ marginTop: 12 }}>
-          <LigneInscrits apercu={e.inscrits_apercu} total={e.places.inscrits} evenementId={e.id} titre={e.titre} fond={c.bg} />
+          <LigneInscrits apercu={e.inscrits_apercu} total={e.places.inscrits} moi={e.deja_inscrit} evenementId={e.id} titre={e.titre} fond={c.bg} />
         </View>
 
         {photosData && !photosData.reserve_participants ? (

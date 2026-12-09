@@ -29,7 +29,7 @@ import { libelleBoutonCulture, libellePlaces, surPlusieursJours, type EtatInscri
 import { dateFr, majuscules, ts } from '../format';
 import { libellePrix } from '../regles';
 import { useJeton } from '../session';
-import { fixe, fs, lh, sans } from '../theme';
+import { fs, lh, sans } from '../theme';
 import { useTheme } from '../useTheme';
 import { PastilleAVenir, PastilleEnCours, STYLE_CARTE, TITRE } from './CarteEvenement';
 import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, teinteAvatar, useRubrique } from './Design';
@@ -95,13 +95,16 @@ export function useInscriptionCulture(ev: { id: number; deja_inscrit: boolean })
 }
 
 /**
- * Refonte 2026-11 : la 1ʳᵉ carte de la liste est violette (`accent`), les
- * suivantes blanches. Dans l'ordre : pastilles de statut et « À la une »,
+ * Toutes les cartes ont la même allure, blanches, comme celles des soirées.
+ * La première de la liste était violette : deux expositions en cours, l'une
+ * violette et l'autre blanche, semblaient dire deux choses différentes
+ * (essai du 2026-12-08). « À la une » suffit à distinguer une mise en
+ * avant. Dans l'ordre : pastilles de statut et « À la une »,
  * le prix à droite ; le surtitre et le titre ; l'organisateur en gras ; le
  * lieu et ses places sur une ligne ; la description ; « qui y va » ;
  * « Inviter » et « S'inscrire ». La jauge reste dans la fiche.
  */
-export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, accent = false }: { ev: EvenementCulture; onInviter: (ev: EvenementCulture) => void; accent?: boolean }) {
+export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter }: { ev: EvenementCulture; onInviter: (ev: EvenementCulture) => void }) {
   const { c } = useTheme();
   const violet = useRubrique('culture');
   const { etat, inscrits, inscrire, fete } = useInscriptionCulture(ev);
@@ -109,20 +112,19 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, ac
   const inscrit = etat === 'inscrit';
   const ouvrir = () => router.push({ pathname: '/culture/[id]', params: { id: String(ev.id) } });
 
-  const encre = accent ? fixe.blanc : c.noir;
-  const secondaire = accent ? violet.surAccent2 : c.gris;
-  const voile = fixe.voileAccent;
+  const encre = c.noir;
+  const secondaire = c.gris;
 
   return (
-    <CarteRefonte accent={accent ? violet.accent : undefined} style={{ padding: 0 }}>
+    <CarteRefonte style={{ padding: 0 }}>
       {/* Toute la carte ouvre la fiche ; les boutons gardent leur action. */}
       <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={ev.titre} accessibilityHint="Ouvre la fiche de l'événement" style={STYLE_CARTE}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, flexWrap: 'wrap' }}>
-          {ev.en_cours ? <PastilleEnCours petite quoi="Événement" surAccent={accent} /> : <PastilleAVenir petite quoi="Événement" surAccent={accent} />}
-          {ev.mis_en_avant ? <Pastille petite libelle="À la une" icone="etoile-fine" fond={accent ? voile : violet.doux} encre={accent ? fixe.blanc : violet.texteDoux} /> : null}
+          {ev.en_cours ? <PastilleEnCours petite quoi="Événement" /> : <PastilleAVenir petite quoi="Événement" />}
+          {ev.mis_en_avant ? <Pastille petite libelle="À la une" icone="etoile-fine" fond={violet.doux} encre={violet.texteDoux} /> : null}
         </View>
-        <Pastille petite libelle={libellePrix(ev.prix)} fond={accent ? fixe.blanc : c.noir} encre={accent ? fixe.basalte : c.surEncre} />
+        <Pastille petite libelle={libellePrix(ev.prix)} fond={c.noir} encre={c.surEncre} />
       </View>
 
       {/* Le surtitre et le titre, en texte seul. */}
@@ -147,21 +149,20 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter, ac
       ) : null}
 
       {ev.inscrits_apercu ? (
-        <LigneInscrits apercu={ev.inscrits_apercu} total={places.inscrits} evenementId={ev.id} source="culture" titre={ev.titre}
-          fond={accent ? violet.accent : c.blanc} encre={accent ? fixe.blanc : undefined} />
+        <LigneInscrits apercu={ev.inscrits_apercu} total={places.inscrits} moi={ev.deja_inscrit} evenementId={ev.id} source="culture" titre={ev.titre}
+          fond={c.blanc} />
       ) : (
-        <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} surAccent={accent} fond={accent ? violet.accent : c.blanc} />
+        <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} fond={c.blanc} />
       )}
 
       {/* Les actions se rangent à droite, à la taille de leur libellé. */}
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 }}>
-        <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={() => onInviter(ev)} surAccent={accent} />
+        <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={() => onInviter(ev)} />
         <BoutonAction
           fin
           style={{ minWidth: 124 }}
           libelle={libelleBoutonCulture(etat === 'attente' ? 'libre' : etat, places.complet)}
           accent={violet.accent}
-          surAccent={accent}
           fait={inscrit}
           desactive={inscrit || places.complet}
           chargement={etat === 'attente'}

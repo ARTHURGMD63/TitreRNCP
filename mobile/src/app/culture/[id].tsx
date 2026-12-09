@@ -207,7 +207,7 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
         {pct !== null ? <Jauge pourcentage={pct} piste={c.grisClair} remplissage={c.rouge} hauteur={8} /> : null}
         {/* Les visages des inscrits : un appui ouvre la liste. */}
         <View style={{ marginTop: 12 }}>
-          <LigneInscrits apercu={e.inscrits_apercu} total={places.inscrits} evenementId={e.id} source="culture" titre={e.titre} fond={c.bg} />
+          <LigneInscrits apercu={e.inscrits_apercu} total={places.inscrits} moi={e.deja_inscrit} evenementId={e.id} source="culture" titre={e.titre} fond={c.bg} />
         </View>
 
         {e.description ? (

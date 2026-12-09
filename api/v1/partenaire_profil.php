@@ -2,9 +2,11 @@
 /**
  * GET  /api/v1/partenaire_profil.php — les infos de l'établissement et du
  *      compte connecté (écran « Moi » de l'espace partenaire).
- * POST /api/v1/partenaire_profil.php {nom, type, ville, adresse, ambiance?} —
- *      les modifier. `ambiance` (v48) : thème du bar ou cuisine du resto,
- *      chaîne vide pour l'effacer ; absente, elle ne change pas.
+ * POST /api/v1/partenaire_profil.php {nom, type, ville, adresse, ambiance?,
+ *      description?, horaires?} — les modifier. `ambiance` (v48) : thème du
+ *      bar ou cuisine du resto. `description` et `horaires` (v49) : la
+ *      présentation et les horaires de la fiche publique. Pour ces trois
+ *      champs, une chaîne vide efface ; absents, ils ne changent pas.
  *
  * Rien d'équivalent sur le site aujourd'hui (le nom/type/adresse de
  * l'établissement ne se règlent qu'à l'inscription, auth/register.php) :
@@ -58,6 +60,19 @@ if ($methode === 'POST') {
         $erreurs[] = 'Ambiance invalide pour ce type de lieu.';
     }
 
+    // Présentation et horaires de la fiche publique (v49).
+    $textes = [];
+    foreach (['description' => 600, 'horaires' => 200] as $champ => $longueur) {
+        if (!array_key_exists($champ, $corps)) continue;
+        $valeur = trim((string) ($corps[$champ] ?? ''));
+        if (mb_strlen($valeur) > $longueur) {
+            $erreurs[] = $champ === 'description'
+                ? "La présentation ne doit pas dépasser {$longueur} caractères."
+                : "Les horaires ne doivent pas dépasser {$longueur} caractères.";
+        }
+        $textes[$champ] = $valeur !== '' ? $valeur : null;
+    }
+
     if ($erreurs) {
         apiReponse(['success' => false, 'message' => implode(' ', $erreurs), 'erreurs' => $erreurs], 422);
     }
@@ -96,6 +111,11 @@ if ($methode === 'POST') {
             ->execute([$ambiance !== '' ? $ambiance : null, (int) $etab['id'], $uid]);
     }
 
+    foreach ($textes as $champ => $valeur) {
+        $pdo->prepare("UPDATE etablissements SET {$champ}=? WHERE id=? AND user_id=?")
+            ->execute([$valeur, (int) $etab['id'], $uid]);
+    }
+
     apiReponse([
         'success' => true,
         'message' => $revalidation
@@ -117,6 +137,8 @@ apiReponse([
         'ville'     => (string) ($etab['ville'] ?? ''),
         'adresse'   => (string) ($etab['adresse'] ?? ''),
         'ambiance'  => !empty($etab['ambiance']) ? (string) $etab['ambiance'] : null,
+        'description' => (string) ($etab['description'] ?? ''),
+        'horaires'    => (string) ($etab['horaires'] ?? ''),
         'latitude'  => $etab['latitude'] !== null ? (float) $etab['latitude'] : null,
         'longitude' => $etab['longitude'] !== null ? (float) $etab['longitude'] : null,
     ],

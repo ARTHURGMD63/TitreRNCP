@@ -56,10 +56,10 @@ if ($e['annule_le'] !== null && (int) $e['a_eu_un_pass'] === 0) {
     apiErreur('Cette soirée n’existe plus', 404, 'introuvable');
 }
 
-// Photos du lieu.
+// Photos du lieu (les pages de la carte, v49, restent sur la fiche du lieu).
 $stmt = $pdo->prepare(
-    'SELECT fichier, legende FROM etablissement_photos
-      WHERE etablissement_id = ? ORDER BY position ASC, id ASC LIMIT 8'
+    "SELECT fichier, legende FROM etablissement_photos
+      WHERE etablissement_id = ? AND categorie = 'lieu' ORDER BY position ASC, id ASC LIMIT 8"
 );
 $stmt->execute([(int) $e['etablissement_id']]);
 $photos = $stmt->fetchAll();

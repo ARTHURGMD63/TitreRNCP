@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $photoId = (int) ($_POST['photo_id'] ?? 0);
 
     if ($action === 'ajouter') {
-        $stmt = $pdo->prepare('SELECT COUNT(*) FROM etablissement_photos WHERE etablissement_id = ?');
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM etablissement_photos WHERE etablissement_id = ? AND categorie = 'lieu'");
         $stmt->execute([$etabId]);
         if ((int) $stmt->fetchColumn() >= PHOTOS_ETABLISSEMENT_MAX) {
             $erreur = 'Vous avez atteint ' . PHOTOS_ETABLISSEMENT_MAX . ' photos : supprimez-en une pour en ajouter une autre.';
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 creerMiniature(venuePhotoDir(), (string) $resultat['filename']);
                 $legende = trim((string) ($_POST['legende'] ?? ''));
-                $stmt = $pdo->prepare('SELECT COALESCE(MAX(position), -1) + 1 FROM etablissement_photos WHERE etablissement_id = ?');
+                $stmt = $pdo->prepare("SELECT COALESCE(MAX(position), -1) + 1 FROM etablissement_photos WHERE etablissement_id = ? AND categorie = 'lieu'");
                 $stmt->execute([$etabId]);
                 $pdo->prepare('INSERT INTO etablissement_photos (etablissement_id, fichier, legende, position) VALUES (?,?,?,?)')
                     ->execute([$etabId, $resultat['filename'], $legende !== '' ? mb_substr($legende, 0, 160) : null, (int) $stmt->fetchColumn()]);
@@ -67,7 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$stmt = $pdo->prepare('SELECT * FROM etablissement_photos WHERE etablissement_id = ? ORDER BY position ASC, id ASC');
+// Les photos du lieu ; les pages de la carte (v49) se gèrent dans l'application.
+$stmt = $pdo->prepare("SELECT * FROM etablissement_photos WHERE etablissement_id = ? AND categorie = 'lieu' ORDER BY position ASC, id ASC");
 $stmt->execute([$etabId]);
 $photos = $stmt->fetchAll();
 $plein  = count($photos) >= PHOTOS_ETABLISSEMENT_MAX;

@@ -32,9 +32,18 @@ final class EtablissementVisibleTest extends TestCase
     public function testLeFilLaFicheEtLInscriptionAppliquentLaRegle(): void
     {
         $racine = dirname(__DIR__, 2);
-        foreach (['includes/hub.php', 'api/inscrire.php'] as $f) {
+        foreach (['includes/hub.php', 'api/inscrire.php', 'api/v1/etablissement.php'] as $f) {
             $this->assertStringContainsString('sqlEtablissementVisible(', (string) file_get_contents("$racine/$f"), $f);
         }
         $this->assertStringContainsString('etablissementVisible($e)', (string) file_get_contents("$racine/api/v1/evenement.php"));
+    }
+
+    /** v49 : les pages de carte (menu) ne deviennent jamais la couverture d'un lieu. */
+    public function testLaCouvertureNeVientQueDesPhotosDuLieu(): void
+    {
+        $racine = dirname(__DIR__, 2);
+        foreach (['includes/hub.php', 'api/v1/etablissements.php', 'api/v1/evenement.php', 'api/v1/partenaire_photo_couverture.php'] as $f) {
+            $this->assertMatchesRegularExpression("/categorie\s*=\s*'lieu'/", (string) file_get_contents("$racine/$f"), $f);
+        }
     }
 }

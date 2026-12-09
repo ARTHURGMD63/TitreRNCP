@@ -10,7 +10,7 @@
  *    d'un téléphone n'a ni la police ni les couleurs de la charte.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
@@ -91,6 +91,38 @@ export function Champ({ etiquette, aide, multiligne, style, marge = 16, ...input
       </Cadre>
       {aide ? <Aide>{aide}</Aide> : null}
     </View>
+  );
+}
+
+// ─── « Pas encore de compte ? Créer un compte » ─────────────────────────────
+
+/**
+ * La question et son lien sur une seule ligne de texte : le lien est un
+ * texte imbriqué, il partage donc la ligne de base de la question. Avant,
+ * c'étaient deux blocs côte à côte, dont seul le lien avait une marge : il
+ * tombait une demi-ligne plus bas (essai sur iPhone du 2026-12-08). Toute la
+ * ligne répond au toucher, sur 44 pt de haut.
+ */
+export function QuestionLien({ question, lien, onPress, testID }: {
+  question: string;
+  lien: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={`${question} ${lien}`}
+      style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 12, paddingHorizontal: 8 }}
+    >
+      <Text style={{ textAlign: 'center', fontFamily: sans(400), fontSize: fs[4], color: c.gris }}>
+        {question}{' '}
+        <Text style={{ fontFamily: sans(700), color: c.noir }}>{lien}</Text>
+      </Text>
+    </Pressable>
   );
 }
 
@@ -313,8 +345,6 @@ export function ChampDate({ etiquette, valeur, onChange, mode = 'date', min, max
   const { c, sombre } = useTheme();
   const [ouvert, setOuvert] = useState(false);
   const [brouillon, setBrouillon] = useState<Date>(valeur ?? max ?? new Date());
-  // La date validée, en attente que la feuille soit partie (voir onFerme).
-  const aAppliquer = useRef<Date | null>(null);
 
   const texte = valeur
     ? mode === 'date'
@@ -356,13 +386,7 @@ export function ChampDate({ etiquette, valeur, onChange, mode = 'date', min, max
       </Pressable>
       {aide ? <Aide>{aide}</Aide> : null}
 
-      {/* La date validée n'est remise au formulaire qu'une fois la feuille
-          partie (onFerme). Avant, elle l'était tout de suite : à l'inscription,
-          une date entre 18 et 25 ans fait apparaître École et Promo, dont les
-          feuilles naissaient pendant que celle-ci était encore présentée ; sur
-          iOS, elles ne s'ouvraient alors plus jamais. */}
-      <Feuille visible={ouvert} onClose={() => { aAppliquer.current = null; setOuvert(false); }}
-        onFerme={() => { const d = aAppliquer.current; aAppliquer.current = null; if (d) onChange(d); }}>
+      <Feuille visible={ouvert} onClose={() => setOuvert(false)}>
         {etiquette ? <Display taille={fs[5] + 2} style={{ marginBottom: 8 }}>{etiquette}</Display> : null}
         <DateTimePicker
           value={brouillon}
@@ -376,7 +400,7 @@ export function ChampDate({ etiquette, valeur, onChange, mode = 'date', min, max
           onChange={(_, d) => d && setBrouillon(d)}
         />
         <Pressable
-          onPress={() => { aAppliquer.current = brouillon; setOuvert(false); }}
+          onPress={() => { onChange(brouillon); setOuvert(false); }}
           accessibilityRole="button"
           style={{ marginTop: 12, minHeight: hauteurBouton.plein, borderRadius: rayon.md, backgroundColor: c.rouge, alignItems: 'center', justifyContent: 'center' }}
         >

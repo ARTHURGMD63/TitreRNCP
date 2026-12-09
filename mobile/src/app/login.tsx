@@ -14,9 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErreurApi } from '../api';
 import { Bouton } from '../composants/Bouton';
 import { Encart } from '../composants/Elements';
-import { Champ } from '../composants/Formulaire';
+import { Champ, QuestionLien } from '../composants/Formulaire';
 import { Marque } from '../composants/Marque';
-import { T, TitreEcran } from '../composants/Texte';
+import { TitreEcran } from '../composants/Texte';
 import { connexionComplete, messageConnexion } from '../regles';
 import { useSession } from '../session';
 import { fs, sans } from '../theme';
@@ -121,12 +121,7 @@ export default function Connexion() {
 
         <Bouton testID="connexion-valider" libelle="Se connecter" plein onPress={valider} chargement={enCours} />
 
-        <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 20 }}>
-          <T taille={fs[4]} couleur={c.gris}>Pas encore de compte ? </T>
-          <Text onPress={() => router.push('/inscription')} accessibilityRole="link" style={{ fontFamily: sans(700), fontSize: fs[4], color: c.noir, paddingVertical: 12 }}>
-            Créer un compte
-          </Text>
-        </View>
+        <QuestionLien question="Pas encore de compte ?" lien="Créer un compte" onPress={() => router.push('/inscription')} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
