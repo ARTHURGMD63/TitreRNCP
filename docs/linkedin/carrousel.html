@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Outsee, carrousel LinkedIn (6 x 1080 x 1350)</title>
+<!--
+  Une diapositive par export : carrousel.html?s=1 ... ?s=6
+  Toutes à la suite pour le PDF : carrousel.html?pdf
+-->
+<style>
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_500Medium.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_600SemiBold.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_700Bold.woff2") format("woff2"); font-weight: 700; }
+@page { size: 1080px 1350px; margin: 0; }
+:root { --bleu:#1D55F0; --sport:#E02D24; --culture:#7B4DF2; --encre:#0E0E12; --nuit:#1F1F27; --craie:#F2F1EE; --gris:#6B6B78; --orange:#FF8A3D; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: #000; }
+body { font-family: "Onest", sans-serif; -webkit-font-smoothing: antialiased; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.d { width: 1080px; height: 1350px; position: relative; overflow: hidden; display: none; page-break-after: always; break-after: page; }
+.d.on { display: block; }
+.nuit { background: var(--encre); color: #fff; }
+.bleue { background: var(--bleu); color: #fff; }
+.claire { background: var(--craie); color: var(--encre); }
+
+/* En-tête commun */
+.marque { position: absolute; top: 62px; left: 80px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 38px; letter-spacing: -.04em; }
+.marque svg { width: 58px; height: 40px; }
+.num { position: absolute; top: 64px; right: 80px; height: 50px; padding: 0 20px; border-radius: 999px; border: 2px solid currentColor; opacity: .75; display: flex; align-items: center; font-weight: 600; font-size: 22px; }
+
+h1 { position: absolute; left: 80px; right: 80px; font-weight: 700; letter-spacing: -.055em; line-height: .98; }
+.pil { display: inline; background: var(--bleu); color: #fff; padding: 0 20px; border-radius: 28px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ic { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Cartes d'événement flottantes */
+.carte { position: absolute; display: flex; align-items: center; gap: 20px; background: #fff; color: var(--encre); border-radius: 30px; padding: 22px 34px 22px 22px;
+  box-shadow: 0 30px 50px -26px rgba(0,0,0,.55), 0 10px 18px -12px rgba(0,0,0,.25); }
+.carte .pas { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; color: #fff; flex: none; }
+.carte .pas svg { width: 38px; height: 38px; }
+.carte b { display: block; font-size: 36px; letter-spacing: -.035em; line-height: 1.1; }
+.carte small { display: block; font-size: 25px; color: var(--gris); font-weight: 500; margin-top: 2px; }
+.carte.noire { background: var(--encre); color: #fff; }
+.carte.noire small { color: #A6A6B4; }
+
+.pointilles { position: absolute; left: 0; width: 1080px; pointer-events: none; }
+
+/* 1 : la question */
+.d1 h1 { top: 250px; font-size: 124px; }
+.recherche { position: absolute; left: 80px; top: 935px; width: 620px; height: 110px; border-radius: 999px; background: var(--nuit); display: flex; align-items: center; gap: 22px; padding: 0 40px; font-size: 36px; color: #B8B8C6; font-weight: 500; }
+.recherche svg { width: 40px; height: 40px; color: #fff; }
+.curseur { display: inline-block; width: 4px; height: 42px; background: var(--bleu); margin-left: 4px; vertical-align: middle; }
+.yeux { position: absolute; right: 100px; top: 945px; display: flex; gap: 18px; transform: rotate(-8deg); }
+.oeil { width: 112px; height: 136px; background: #fff; border-radius: 50%; position: relative; }
+.oeil::after { content: ""; position: absolute; width: 50px; height: 50px; border-radius: 50%; background: var(--bleu); left: 8px; top: 26px; }
+.q { position: absolute; border-radius: 50%; display: grid; place-items: center; font-weight: 700; }
+.glisse { position: absolute; right: 80px; bottom: 64px; height: 62px; padding: 0 30px; border-radius: 999px; background: #fff; color: var(--encre); display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 27px; }
+.glisse svg { width: 28px; height: 28px; }
+
+/* 2 : les trois mondes */
+.d2 h1 { top: 330px; font-size: 196px; line-height: 1.04; }
+.d2 h1 .n { color: var(--encre); }
+.etoile { position: absolute; color: currentColor; }
+
+/* 3 : les potes */
+.d3 h1 { top: 190px; font-size: 112px; line-height: 1.06; }
+.grande { position: absolute; left: 80px; right: 110px; top: 650px; background: #fff; border-radius: 40px; padding: 44px; transform: rotate(-2deg);
+  box-shadow: 0 40px 70px -36px rgba(14,14,18,.45), 0 12px 24px -16px rgba(14,14,18,.2); }
+.grande .ligne { display: flex; align-items: center; gap: 24px; }
+.grande .pas { width: 96px; height: 96px; border-radius: 28px; display: grid; place-items: center; background: #EEE7FF; color: var(--culture); flex: none; }
+.grande .pas svg { width: 48px; height: 48px; }
+.grande b { display: block; font-size: 44px; letter-spacing: -.04em; }
+.grande small { display: block; font-size: 29px; color: var(--gris); font-weight: 500; }
+.potes { margin-top: 36px; display: flex; align-items: center; gap: 22px; }
+.avatars { display: flex; }
+.avatars i { width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; margin-left: -16px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 26px; color: #fff; }
+.avatars i:first-child { margin-left: 0; }
+.potes p { font-size: 27px; line-height: 1.2; color: var(--gris); font-weight: 500; }
+.potes p strong { color: var(--encre); font-weight: 700; }
+.jyvais { margin-left: auto; height: 76px; padding: 0 34px; border-radius: 999px; background: var(--bleu); color: #fff; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 29px; }
+.jyvais svg { width: 30px; height: 30px; }
+.coucou { position: absolute; z-index: 2; right: 70px; top: 580px; width: 116px; height: 116px; border-radius: 50%; background: var(--bleu); color: #fff; display: grid; place-items: center; transform: rotate(10deg); box-shadow: 0 16px 30px -14px rgba(29,85,240,.8); }
+.coucou svg { width: 56px; height: 56px; }
+
+/* 4 : les établissements */
+.d4 h1 { top: 200px; font-size: 100px; line-height: 1.02; }
+.etapes { position: absolute; left: 80px; right: 80px; top: 590px; display: grid; gap: 26px; }
+.etape { display: flex; align-items: center; gap: 30px; background: var(--nuit); border-radius: 34px; padding: 30px 36px; }
+.etape .rond { width: 88px; height: 88px; border-radius: 26px; display: grid; place-items: center; flex: none; }
+.etape .rond svg { width: 44px; height: 44px; }
+.etape b { display: block; font-size: 40px; letter-spacing: -.035em; }
+.etape small { display: block; font-size: 27px; color: #A6A6B4; font-weight: 500; margin-top: 4px; }
+.etape .chiffre { margin-left: auto; font-size: 58px; font-weight: 700; letter-spacing: -.05em; color: #3A3A48; }
+
+.offre { position: absolute; left: 80px; top: 1140px; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; color: #fff; }
+.offre svg { width: 34px; height: 34px; color: var(--bleu); stroke-width: 3; }
+
+/* 5 : les fondateurs */
+.d6 h1 { top: 190px; font-size: 108px; line-height: 1.04; }
+.polaroid { position: absolute; width: 400px; background: #fff; padding: 20px 20px 26px; border-radius: 14px;
+  box-shadow: 0 40px 60px -30px rgba(14,14,18,.5), 0 0 0 1px rgba(14,14,18,.05); }
+.polaroid img { width: 360px; height: 360px; object-fit: cover; border-radius: 6px; display: block; }
+.polaroid b { display: block; margin-top: 18px; font-size: 38px; letter-spacing: -.035em; }
+.polaroid small { display: block; font-size: 24px; color: var(--gris); font-weight: 500; margin-top: 4px; line-height: 1.25; }
+.scotch { position: absolute; top: -20px; left: 50%; width: 130px; height: 40px; margin-left: -65px; background: rgba(255,194,61,.85); transform: rotate(-4deg); }
+.f1 { left: 80px; top: 580px; transform: rotate(-4deg); }
+.f2 { right: 80px; top: 640px; transform: rotate(4deg); }
+
+/* 6 : la marque */
+.logo-geant { position: absolute; left: 50%; top: 250px; width: 460px; margin-left: -230px; }
+.d5 .nom { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 220px; font-weight: 700; letter-spacing: -.06em; line-height: 1; }
+.sortir { position: absolute; left: 50%; top: 940px; transform: translateX(-50%) rotate(-3deg); background: var(--encre); color: #fff; font-weight: 700; font-size: 74px; letter-spacing: -.045em; padding: 18px 50px 26px; border-radius: 999px; white-space: nowrap; }
+.pied { position: absolute; left: 0; right: 0; bottom: 78px; text-align: center; font-size: 28px; font-weight: 600; color: rgba(255,255,255,.85); }
+.pied strong { color: #fff; }
+.cta { position: absolute; left: 50%; top: 1100px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 16px;
+  background: #fff; color: var(--encre); border-radius: 999px; padding: 22px 38px; font-size: 34px; font-weight: 600; letter-spacing: -.02em;
+  box-shadow: 0 24px 40px -22px rgba(0,0,0,.55); }
+.cta svg { width: 40px; height: 40px; color: var(--bleu); }
+.cta b { font-weight: 700; color: var(--bleu); }
+.date { position: absolute; right: 70px; top: 170px; width: 250px; height: 250px; border-radius: 50%; background: #FFC23D; color: var(--encre);
+  display: grid; place-items: center; text-align: center; transform: rotate(10deg); box-shadow: 0 30px 50px -26px rgba(0,0,0,.55); z-index: 2; }
+.date small { display: block; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+.date b { display: block; font-size: 58px; line-height: .95; letter-spacing: -.05em; margin: 4px 0; }
+.annonce { position: absolute; left: 80px; top: 150px; height: 48px; padding: 0 20px 0 14px; border-radius: 999px; background: #FFC23D; color: var(--encre);
+  display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 23px; }
+.annonce svg { width: 26px; height: 26px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="anneaux" viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke-width="36" class="a1"/><circle cx="200" cy="100" r="72" fill="none" stroke-width="36" class="a2"/></symbol>
+  </defs>
+</svg>
+
+<!-- ─────────────── 1 ─────────────── -->
+<section class="d d1 nuit" id="s1">
+  <div class="marque"><svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke="#fff" stroke-width="34"/><circle cx="200" cy="100" r="72" fill="none" stroke="#1D55F0" stroke-width="34"/></svg>Outsee</div>
+  <div class="num">1/6</div>
+  <div class="annonce"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Sortie début janvier à Clermont</div>
+  <h1>Tu ne devrais pas passer ta soirée à <span class="pil">chercher quoi faire.</span></h1>
+  <div class="recherche"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>on fait quoi ce soir<span class="curseur"></span></span></div>
+  <div class="yeux"><div class="oeil"></div><div class="oeil"></div></div>
+  <div class="q" style="left:330px; top:1100px; width:60px; height:60px; background:#2A2A34; color:#fff; font-size:30px;">?</div>
+  <div class="q" style="left:470px; top:1170px; width:72px; height:72px; background:var(--bleu); color:#fff; font-size:36px;">?</div>
+  <div class="q" style="left:600px; top:1090px; width:98px; height:98px; background:#fff; color:var(--encre); font-size:52px;">?</div>
+  <svg class="pointilles" style="top:1040px; height:300px" viewBox="0 0 1080 300"><path d="M840 40 C 930 120, 1000 180, 1090 210" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 20"/></svg>
+  <div class="glisse">Glisse <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+</section>
+
+<!-- ─────────────── 2 ─────────────── -->
+<section class="d d2 bleue" id="s2">
+  <div class="marque"><svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke="#0E0E12" stroke-width="34"/><circle cx="200" cy="100" r="72" fill="none" stroke="#fff" stroke-width="34"/></svg>Outsee</div>
+  <div class="num">2/6</div>
+  <h1>Soirées.<br><span class="n">Sport.</span><br>Culture.</h1>
+
+  <div class="carte" style="left:560px; top:150px; transform:rotate(4deg)"><div class="pas" style="background:var(--encre)"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div><b>Nuit techno</b><small>Ven. · 23h30</small></div></div>
+  <div class="carte" style="left:640px; top:600px; transform:rotate(-5deg)"><div class="pas" style="background:var(--sport)"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 3v4M21 10l-5 0M3 10l5 0M15 19l-.5-4.5M9 19l.5-4.5"/></svg></div><div><b>Foot à 5</b><small>Mer. · 19h</small></div></div>
+  <div class="carte" style="left:420px; top:1060px; transform:rotate(3deg)"><div class="pas" style="background:var(--culture)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 15-5-5L5 19"/></svg></div><div><b>Expo photo</b><small>Sam. · 15h</small></div></div>
+
+  <svg class="etoile" style="left:950px; top:420px; width:56px; height:56px" viewBox="0 0 24 24"><path d="M12 0c.8 6.5 5.5 11.2 12 12-6.5.8-11.2 5.5-12 12-.8-6.5-5.5-11.2-12-12C6.5 11.2 11.2 6.5 12 0z" fill="#0E0E12"/></svg>
+  <svg class="etoile" style="left:150px; top:1080px; width:92px; height:92px" viewBox="0 0 24 24"><path d="M12 0c.8 6.5 5.5 11.2 12 12-6.5.8-11.2 5.5-12 12-.8-6.5-5.5-11.2-12-12C6.5 11.2 11.2 6.5 12 0z" fill="#fff"/></svg>
+  <svg class="pointilles" style="top:1200px; height:150px" viewBox="0 0 1080 150"><path d="M-10 40 C 300 70, 700 -10, 1090 110" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 22"/></svg>
+</section>
+
+<!-- ─────────────── 3 ─────────────── -->
+<section class="d d3 claire" id="s3">
+  <div class="marque"><svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke="#0E0E12" stroke-width="34"/><circle cx="200" cy="100" r="72" fill="none" stroke="#1D55F0" stroke-width="34"/></svg>Outsee</div>
+  <div class="num">3/6</div>
+  <h1>Et <span class="pil">tous ceux</span><br>avec qui tu<br>pourrais y aller.</h1>
+
+  <div class="coucou"><svg class="ic" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z" fill="currentColor"/></svg></div>
+
+  <div class="grande">
+    <div class="ligne"><div class="pas"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div><b>Concert en plein air</b><small>Vendredi · 20h30</small></div></div>
+    <div class="potes">
+      <div class="avatars"><i style="background:var(--bleu)">L</i><i style="background:var(--encre)">S</i><i style="background:var(--culture)">I</i><i style="background:var(--sport)">M</i></div>
+      <p><strong>Léa, Sam</strong><br>et 12 potes y vont</p>
+      <div class="jyvais"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>J'y vais</div>
+    </div>
+  </div>
+
+  <div class="carte noire" style="left:100px; top:1100px; transform:rotate(-6deg)"><div class="pas" style="background:#2A2A34"><svg class="ic" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg></div><div><b>Impro</b><small>Jeu. · 20h</small></div></div>
+  <div class="carte" style="left:560px; top:1060px; transform:rotate(4deg)"><div class="pas" style="background:var(--sport)"><svg class="ic" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v4M7 12l3-3 4 1 3 3 3 1M10 9l-2 5"/></svg></div><div><b>Running entre potes</b><small>Dim. · 10h</small></div></div>
+  <svg class="pointilles" style="top:1220px; height:130px" viewBox="0 0 1080 130"><path d="M-10 100 C 300 100, 800 90, 1090 10" fill="none" stroke="#1D55F0" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 22"/></svg>
+</section>
+
+<!-- ─────────────── 4 ─────────────── -->
+<section class="d d4 nuit" id="s4">
+  <div class="marque"><svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke="#fff" stroke-width="34"/><circle cx="200" cy="100" r="72" fill="none" stroke="#1D55F0" stroke-width="34"/></svg>Outsee</div>
+  <div class="num">4/6</div>
+  <h1>Tu gères un bar, un club ou un BDE ? <span class="pil">Remplis tes soirées.</span></h1>
+  <div class="etapes">
+    <div class="etape"><div class="rond" style="background:var(--bleu)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div><b>Publie ta soirée</b><small>Deux minutes, depuis ton téléphone</small></div><div class="chiffre">01</div></div>
+    <div class="etape"><div class="rond" style="background:var(--culture)"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg></div><div><b>Vois qui vient</b><small>Les inscrits arrivent en direct</small></div><div class="chiffre">02</div></div>
+    <div class="etape"><div class="rond" style="background:var(--sport)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></div><div><b>Scanne à l'entrée</b><small>Et connais ta présence réelle</small></div><div class="chiffre">03</div></div>
+  </div>
+  <div class="offre"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Abonnement mensuel, sans engagement</div>
+  <svg class="pointilles" style="top:1180px; height:170px" viewBox="0 0 1080 170"><path d="M-10 150 C 300 140, 700 120, 1090 20" fill="none" stroke="#1D55F0" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 22"/></svg>
+  <div class="glisse">outsee.fr <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+</section>
+
+<!-- ─────────────── 5 ─────────────── -->
+<section class="d d6 claire" id="s5">
+  <div class="marque"><svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke="#0E0E12" stroke-width="34"/><circle cx="200" cy="100" r="72" fill="none" stroke="#1D55F0" stroke-width="34"/></svg>Outsee</div>
+  <div class="num">5/6</div>
+  <h1>Derrière l'appli,<br><span class="pil">on est deux.</span></h1>
+  <div class="polaroid f1"><i class="scotch"></i><img src="../site_lancement/equipe/arthur-gramond.webp" alt=""><b>Arthur</b><small>Fondateur · le produit,<br>le code, le design</small></div>
+  <div class="polaroid f2"><i class="scotch"></i><img src="../site_lancement/equipe/etienne-florentino-v2.webp" alt=""><b>Etienne</b><small>Fondateur · commercial,<br>prospection établissements,<br>BDE, organisateurs</small></div>
+  <svg class="pointilles" style="top:1220px; height:130px" viewBox="0 0 1080 130"><path d="M-10 30 C 300 120, 800 120, 1090 60" fill="none" stroke="#1D55F0" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 22"/></svg>
+  <div class="q" style="right:80px; top:220px; width:150px; height:150px; background:var(--encre); color:#fff; font-size:30px; line-height:1.1; text-align:center; transform:rotate(8deg);">Fait à<br>Clermont</div>
+</section>
+
+<!-- ─────────────── 6 ─────────────── -->
+<section class="d d5 bleue" id="s6">
+  <div class="marque"><svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke="#0E0E12" stroke-width="34"/><circle cx="200" cy="100" r="72" fill="none" stroke="#fff" stroke-width="34"/></svg>Outsee</div>
+  <div class="num">6/6</div>
+  <svg class="logo-geant" viewBox="0 0 512 300"><defs><clipPath id="bas5"><rect x="0" y="150" width="512" height="150"/></clipPath></defs>
+    <circle cx="186" cy="150" r="110" fill="none" stroke="#0E0E12" stroke-width="54"/>
+    <circle cx="326" cy="150" r="110" fill="none" stroke="#fff" stroke-width="54"/>
+    <circle cx="186" cy="150" r="110" fill="none" stroke="#0E0E12" stroke-width="54" clip-path="url(#bas5)"/></svg>
+  <div class="nom">Outsee.</div>
+  <div class="sortir">Sortir, ensemble.</div>
+  <div class="date"><div><small>Sortie</small><b>début<br>janvier</b><small>2027</small></div></div>
+  <div class="pied"><strong>Clermont-Ferrand</strong> · gratuite sur iPhone et Android · outsee.fr</div>
+</section>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.has('pdf')) document.querySelectorAll('.d').forEach(d => d.classList.add('on'));
+  else document.getElementById('s' + (q.get('s') || '1')).classList.add('on');
+</script>
+</body>
+</html>

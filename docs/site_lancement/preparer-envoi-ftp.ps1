@@ -25,6 +25,7 @@ $pages = Get-ChildItem $source -Filter *.html -File | Where-Object { $_.Name -ne
 $racine = 'style.css', 'site.js', 'contact.php', '.htaccess', 'robots.txt', 'sitemap.xml', 'llms.txt',
     'site.webmanifest', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icone-192.png', 'icone-512.png',
     'partage.jpg', 'partage-etablissements.jpg',
+    'outsee-plaquette-etablissements.pdf',  # plaquette (plaquette\generer.ps1)
     '8371b282e54ddcf982bf3cf802c32660.txt'  # clé IndexNow (Bing, Yandex, Seznam, Naver...)
 foreach ($f in $pages + $racine) {
     Copy-Item (Join-Path $source $f) (Join-Path $cible $f)
@@ -38,6 +39,14 @@ Copy-Item (Join-Path $source 'polices\*.woff2'), (Join-Path $source 'polices\One
 $html = ($pages | ForEach-Object { Get-Content (Join-Path $source $_) -Raw -Encoding UTF8 }) -join "`n"
 Get-ChildItem (Join-Path $source 'ecrans') -File | Where-Object { $html.Contains("ecrans/$($_.Name)") } |
     ForEach-Object { Copy-Item $_.FullName (Join-Path $cible 'ecrans') }
+
+# Photos des fondateurs (page À propos), quand elles sont là.
+$equipe = Get-ChildItem (Join-Path $source 'equipe') -File -Filter *.webp -ErrorAction SilentlyContinue |
+    Where-Object { $html.Contains("equipe/$($_.Name)") }
+if ($equipe) {
+    New-Item -ItemType Directory -Force (Join-Path $cible 'equipe') | Out-Null
+    $equipe | ForEach-Object { Copy-Item $_.FullName (Join-Path $cible 'equipe') }
+}
 
 $fichiers = Get-ChildItem $cible -Recurse -File -Force
 $taille = [math]::Round(($fichiers | Measure-Object Length -Sum).Sum / 1MB, 2)

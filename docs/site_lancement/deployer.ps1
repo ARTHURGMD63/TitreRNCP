@@ -30,6 +30,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# PowerShell 5 n'active pas toujours TLS 1.2, exigé par l'API IndexNow.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $coffre = Join-Path $env:APPDATA 'Outsee'
 $fichierIdentifiants = Join-Path $coffre "ftp-$Hote.xml"
 $fichierManifeste = Join-Path $coffre "ftp-$Hote-envoyes.json"
@@ -42,13 +44,17 @@ $cleIndexNow = '8371b282e54ddcf982bf3cf802c32660'
 function Signaler-Pages([string[]]$adresses) {
     if (-not $adresses) { return }
     $corps = @{ host = 'outsee.fr'; key = $cleIndexNow; keyLocation = "$site/$cleIndexNow.txt"; urlList = $adresses } | ConvertTo-Json
-    try {
-        Invoke-WebRequest 'https://api.indexnow.org/indexnow' -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($corps)) `
-            -ContentType 'application/json; charset=utf-8' -UseBasicParsing | Out-Null
-        Write-Output "Signalé aux moteurs (IndexNow) : $($adresses.Count) page(s)."
-    } catch {
-        Write-Warning "IndexNow n'a pas répondu ($($_.Exception.Message)). Les moteurs liront le sitemap plus tard."
+    # Point d'entrée commun, puis celui de Bing (qui partage avec les autres) en secours.
+    $erreur = $null
+    foreach ($api in 'https://api.indexnow.org/indexnow', 'https://www.bing.com/indexnow') {
+        try {
+            Invoke-WebRequest $api -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($corps)) `
+                -ContentType 'application/json; charset=utf-8' -UseBasicParsing | Out-Null
+            Write-Output "Signalé aux moteurs (IndexNow) : $($adresses.Count) page(s)."
+            return
+        } catch { $erreur = $_.Exception.Message }
     }
+    Write-Warning "IndexNow n'a pas répondu ($erreur). Les moteurs liront le sitemap plus tard."
 }
 function Toutes-Les-Pages {
     ([xml](Get-Content (Join-Path $PSScriptRoot 'sitemap.xml') -Raw -Encoding UTF8)).urlset.url | ForEach-Object { $_.loc }

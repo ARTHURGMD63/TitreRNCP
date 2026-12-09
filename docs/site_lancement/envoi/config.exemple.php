@@ -22,7 +22,7 @@ return [
     // 'ssl' = TLS direct (465), 'tls' = STARTTLS (587).
     'chiffrement'  => 'ssl',
     'utilisateur'  => 'contact@outsee.fr',
-    'motdepasse'   => 'PascaleBoris2026',
+    'motdepasse'   => '',
 
     // true sur un poste de développement : rien ne part, les messages sont
     // écrits dans le dossier temporaire (outsee-lancement-mails.log).

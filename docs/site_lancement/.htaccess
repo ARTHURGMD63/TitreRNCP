@@ -39,6 +39,7 @@ RewriteRule ^etablissements-sans-tarifs\.html$ https://outsee.fr/etablissements.
 AddType application/manifest+json .webmanifest
 AddType font/woff2 .woff2
 AddType text/plain .txt
+AddType application/pdf .pdf
 AddCharset utf-8 .txt .xml .webmanifest .css .js
 
 <IfModule mod_expires.c>
@@ -56,6 +57,7 @@ AddCharset utf-8 .txt .xml .webmanifest .css .js
   ExpiresByType image/svg+xml "access plus 30 days"
   ExpiresByType image/x-icon "access plus 30 days"
   ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType application/pdf "access plus 1 day"
 </IfModule>
 
 <IfModule mod_deflate.c>

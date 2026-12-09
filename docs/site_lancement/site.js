@@ -48,43 +48,6 @@
     compteurs.forEach((el) => obs.observe(el));
   }
 
-  // Onglets des espaces : la teinte du logo suit l'espace choisi, comme dans l'appli.
-  const onglets = [...document.querySelectorAll('[role="tab"]')];
-  const images = [...document.querySelectorAll('[data-pile] img')];
-  const halo = document.querySelector('[data-halo]');
-  const tuileTeinte = document.querySelector('[data-tuile-teinte]');
-  const choisir = (onglet, focus) => {
-    onglets.forEach((o) => {
-      const actif = o === onglet;
-      o.setAttribute('aria-selected', String(actif));
-      o.tabIndex = actif ? 0 : -1;
-      document.getElementById(o.getAttribute('aria-controls')).hidden = !actif;
-    });
-    images.forEach((img, i) => img.classList.toggle('actif', i === Number(onglet.dataset.ecran)));
-    const teinte = onglet.dataset.teinte;
-    racine.style.setProperty('--teinte', teinte);
-    if (halo) halo.style.setProperty('--teinte-rub', teinte);
-    if (tuileTeinte) tuileTeinte.style.setProperty('--c', getComputedStyle(onglet).getPropertyValue('--c'));
-    if (focus) onglet.focus();
-  };
-  onglets.forEach((o, i) => {
-    o.addEventListener('click', () => choisir(o));
-    o.addEventListener('keydown', (e) => {
-      const pas = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (pas) { e.preventDefault(); choisir(onglets[(i + pas + onglets.length) % onglets.length], true); }
-    });
-  });
-
-  // Hors de la section des espaces, le logo reprend le bleu.
-  const sectionApp = document.getElementById('appli');
-  if (sectionApp) new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) racine.style.setProperty('--teinte', '#1D55F0');
-    else {
-      const actif = onglets.find((o) => o.getAttribute('aria-selected') === 'true');
-      if (actif) racine.style.setProperty('--teinte', actif.dataset.teinte);
-    }
-  }, { threshold: 0.3 }).observe(sectionApp);
-
   // Héros : la scène s'incline légèrement sous la souris.
   const scene = document.querySelector('[data-scene]');
   const flottants = [...document.querySelectorAll('[data-profondeur]')];
@@ -108,6 +71,32 @@
       if (!anim) anim = requestAnimationFrame(boucle);
     });
     heros.addEventListener('pointerleave', () => { cible = { x: 0, y: 0 }; if (!anim) anim = requestAnimationFrame(boucle); });
+  }
+
+  // Réserver une démo : fenêtre avec les 14 prochains jours (hors dimanche).
+  // Sans JavaScript, les boutons mènent au formulaire de contact.
+  const demo = document.getElementById('demo');
+  if (demo && typeof demo.showModal === 'function') {
+    const jours = demo.querySelector('[data-jours-demo]');
+    const nomJour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const deux = (n) => String(n).padStart(2, '0');
+    for (let i = 1, ajoutes = 0; ajoutes < 14; i++) {
+      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+      if (d.getDay() === 0) continue;
+      const option = document.createElement('option');
+      option.value = `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`;
+      const texte = nomJour.format(d);
+      option.textContent = texte.charAt(0).toUpperCase() + texte.slice(1);
+      jours.append(option);
+      ajoutes++;
+    }
+    document.querySelectorAll('[data-ouvrir-demo]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      demo.showModal();
+    }));
+    demo.querySelector('[data-fermer-demo]').addEventListener('click', () => demo.close());
+    // Un clic sur le fond assombri ferme la fenêtre.
+    demo.addEventListener('click', (e) => { if (e.target === demo) demo.close(); });
   }
 
   // Formulaires : envoi en arrière-plan, réponse affichée sous le bouton.

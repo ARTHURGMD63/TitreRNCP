@@ -1,8 +1,10 @@
 <?php
 /**
- * Reçoit les deux formulaires du site de lancement et les transmet par SMTP :
+ * Reçoit les formulaires du site de lancement et les transmet par SMTP :
  *   - « lancement »  : un étudiant veut être prévenu de l'ouverture ;
- *   - « partenaire » : un établissement demande à rejoindre Outsee.
+ *   - « partenaire » : un établissement demande à rejoindre Outsee ;
+ *   - « demo »       : un établissement réserve une démo de 15 minutes
+ *                      (envoyée à Arthur et à Étienne).
  *
  * Répond en JSON quand la page envoie le formulaire en arrière-plan, sinon
  * renvoie vers la page d'origine avec ?envoi=ok ou ?envoi=erreur.
@@ -13,6 +15,9 @@ declare(strict_types=1);
 require __DIR__ . '/envoi/smtp.php';
 
 const LIMITE_PAR_HEURE = 5;
+
+// Les demandes de démo partent directement aux deux fondateurs.
+const DESTINATAIRES_DEMO = ['arthur.gramond@outsee.fr', 'etienne.florentino@outsee.fr'];
 
 date_default_timezone_set('Europe/Paris');
 
@@ -113,12 +118,48 @@ if ($type === 'lancement') {
         . "Message :\n" . ($message ?: '(aucun)') . "\n\n"
         . 'Date : ' . date('d/m/Y H:i') . "\n";
     $merci = 'Merci, votre demande est bien partie. Nous vous répondons sous 48 heures.';
+} elseif ($type === 'demo') {
+    $etablissement = champ('etablissement', 120);
+    $nom = champ('nom', 120);
+    $telephone = champ('telephone', 30);
+    if ($etablissement === '' || $nom === '' || $telephone === '') {
+        repondre(false, 'Indiquez le nom de l\'établissement, le vôtre et un téléphone.', 422);
+    }
+    $jour = champ('jour', 10);
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $jour);
+    if (!$date || $date->format('Y-m-d') !== $jour || $date < new DateTimeImmutable('today')) {
+        repondre(false, 'Choisissez un jour pour la démo.', 422);
+    }
+    $moments = ['matin' => 'le matin (9 h - 12 h)', 'midi' => 'le midi (12 h - 14 h)',
+        'apres-midi' => 'l\'après-midi (14 h - 18 h)', 'soir' => 'en fin de journée (18 h - 20 h)'];
+    $moment = $moments[champ('moment', 20)] ?? null;
+    if ($moment === null) {
+        repondre(false, 'Choisissez un moment de la journée.', 422);
+    }
+    $joursSemaine = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    $quand = $joursSemaine[(int) $date->format('w')] . ' ' . $date->format('d/m/Y') . ', ' . $moment;
+    $message = champ('message', 2000);
+
+    $destinataires = DESTINATAIRES_DEMO;
+    $sujet = 'Démo 15 min : ' . $etablissement . ', ' . $joursSemaine[(int) $date->format('w')] . ' ' . $date->format('d/m');
+    $corps = "Demande de démo de 15 minutes depuis le site.\n\n"
+        . "Établissement : $etablissement\n"
+        . "Contact : $nom\n"
+        . "Téléphone : $telephone\n"
+        . "E-mail : $email\n\n"
+        . "Créneau souhaité : $quand\n\n"
+        . "Message :\n" . ($message ?: '(aucun)') . "\n\n"
+        . "À faire : confirmer le créneau au contact (répondre à cet e-mail lui écrit directement).\n\n"
+        . 'Demande reçue le ' . date('d/m/Y H:i') . "\n";
+    $merci = 'C\'est noté ! Nous vous confirmons le créneau très vite, par téléphone ou par e-mail.';
 } else {
     repondre(false, 'Formulaire inconnu.', 400);
 }
 
 try {
-    envoyerMessage($config, (string) $config['destinataire'], $sujet, $corps, $email);
+    foreach ($destinataires ?? [(string) $config['destinataire']] as $destinataire) {
+        envoyerMessage($config, $destinataire, $sujet, $corps, $email);
+    }
 } catch (Throwable $e) {
     error_log('[Outsee lancement] ' . $e->getMessage());
     repondre(false, 'L\'envoi a échoué. Réessayez, ou écrivez-nous à contact@outsee.fr.', 502);

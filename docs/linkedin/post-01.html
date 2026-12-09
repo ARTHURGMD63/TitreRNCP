@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Outsee, premier post LinkedIn (1080 x 1350)</title>
+<style>
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_400Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_500Medium.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_600SemiBold.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_700Bold.woff2") format("woff2"); font-weight: 700; }
+:root { --bleu:#1D55F0; --sport:#E02D24; --culture:#7B4DF2; --encre:#111116; --craie:#F2F2F5; --gris:#5A5A66; --moutarde:#FFC23D; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { font-family: "Onest", sans-serif; color: var(--encre); background: var(--craie); -webkit-font-smoothing: antialiased; position: relative; }
+
+/* Grain léger : l'image ne doit pas faire « pub lisse ». */
+body::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(17,17,22,.07) 1px, transparent 1px); background-size: 6px 6px; }
+
+.haut { position: absolute; top: 64px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: space-between; }
+.marque { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 40px; letter-spacing: -.035em; }
+.marque svg { width: 58px; height: 58px; }
+.marque b { color: var(--bleu); font-weight: 700; }
+.lieu { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 24px; padding: 12px 22px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 2px var(--encre) inset; }
+.lieu svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+h1 { position: absolute; top: 190px; left: 72px; right: 60px; font-size: 92px; line-height: 1.02; letter-spacing: -.045em; font-weight: 700; }
+h1 .pil { display: inline-block; background: var(--bleu); color: #fff; padding: 0 22px 8px; border-radius: 26px; transform: rotate(-1.5deg); }
+h1 .barre { position: relative; color: var(--gris); font-weight: 600; }
+h1 .barre::after { content: ""; position: absolute; left: -6px; right: -6px; top: 56%; height: 6px; background: var(--sport); border-radius: 6px; transform: rotate(-3deg); }
+
+/* Téléphone avec le vrai écran de l'application. */
+.tel { position: absolute; left: 540px; top: 600px; width: 430px; height: 880px; border-radius: 64px; background: var(--encre); padding: 14px;
+  transform: rotate(6deg); box-shadow: 0 50px 90px -30px rgba(17,17,22,.55), 0 18px 30px -16px rgba(17,17,22,.35); }
+.tel img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 51px; display: block; }
+
+/* Bulles de « vraie vie » autour du téléphone. */
+.bulle { position: absolute; display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 26px; padding: 18px 24px;
+  font-size: 26px; font-weight: 600; letter-spacing: -.015em; box-shadow: 0 20px 40px -22px rgba(17,17,22,.45), 0 0 0 1.5px rgba(17,17,22,.06); z-index: 3; }
+.bulle .ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; color: #fff; flex: none; }
+.bulle .ic svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.bulle small { display: block; font-size: 19px; font-weight: 500; color: var(--gris); }
+.b1 { left: 360px; top: 720px; transform: rotate(-3deg); }
+.b1 .ic { background: var(--culture); }
+.b2 { left: 470px; top: 1120px; transform: rotate(2deg); }
+.b2 .ic { background: var(--sport); }
+
+/* Les fondateurs, façon photos posées sur la table. */
+.equipe { position: absolute; left: 66px; top: 680px; width: 400px; }
+.polaroid { width: 230px; background: #fff; padding: 12px 12px 16px; border-radius: 10px; box-shadow: 0 24px 40px -22px rgba(17,17,22,.5), 0 0 0 1px rgba(17,17,22,.06); position: absolute; }
+.polaroid img { width: 206px; height: 206px; object-fit: cover; border-radius: 4px; display: block; filter: saturate(.92) contrast(1.03); }
+.polaroid span { display: block; margin-top: 12px; text-align: center; font-weight: 600; font-size: 24px; letter-spacing: -.02em; }
+.p1 { left: 0; top: 0; transform: rotate(-6deg); }
+.p2 { left: 190px; top: 235px; transform: rotate(5deg); }
+.scotch { position: absolute; top: -16px; left: 50%; width: 92px; height: 30px; margin-left: -46px; background: rgba(255,194,61,.75); transform: rotate(-4deg); }
+.legende { position: absolute; left: 72px; top: 1150px; width: 380px; font-size: 25px; line-height: 1.3; font-weight: 500; color: var(--gris); letter-spacing: -.01em; }
+.legende strong { color: var(--encre); font-weight: 700; }
+
+.bas { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: var(--encre); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 72px; font-size: 26px; font-weight: 600; z-index: 4; }
+.bas span { color: #9CB5FF; }
+</style>
+</head>
+<body>
+
+<div class="haut">
+  <div class="marque">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><defs><clipPath id="b"><rect x="0" y="255.5" width="512" height="256.5"/></clipPath></defs><rect width="512" height="512" rx="112" fill="#1D55F0"/><circle cx="196.5" cy="255.5" r="88.5" fill="none" stroke="#111116" stroke-width="43"/><circle cx="314.5" cy="255.5" r="88.5" fill="none" stroke="#F2F2F5" stroke-width="43"/><circle cx="196.5" cy="255.5" r="88.5" fill="none" stroke="#111116" stroke-width="43" clip-path="url(#b)"/></svg>
+    <span>Outs<b>ee</b></span>
+  </div>
+  <div class="lieu"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Clermont-Ferrand</div>
+</div>
+
+<h1>Les sorties étudiantes se décident dans des <span class="barre">stories de 24 h</span>.<br>On en a fait <span class="pil">une carte.</span></h1>
+
+<div class="equipe">
+  <div class="polaroid p1"><i class="scotch"></i><img src="../site_lancement/equipe/arthur-gramond.webp" alt=""><span>Arthur</span></div>
+  <div class="polaroid p2"><i class="scotch"></i><img src="../site_lancement/equipe/etienne-florentino-v2.webp" alt=""><span>Etienne</span></div>
+</div>
+
+<div class="tel"><img src="../site_lancement/ecrans/e01_explorer.webp" alt=""></div>
+
+<div class="bulle b1"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg></div><div>Chloé et 24 potes y vont<small>Nuit techno, vendredi</small></div></div>
+<div class="bulle b2"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg></div><div>Il manque 1 joueur<small>Padel, 4 € chacun</small></div></div>
+
+<div class="bas"><div>Gratuite pour les étudiants · iPhone et Android</div><span>Sortie début janvier 2027</span></div>
+
+</body>
+</html>
