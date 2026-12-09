@@ -149,7 +149,7 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter }: 
       ) : null}
 
       {ev.inscrits_apercu ? (
-        <LigneInscrits apercu={ev.inscrits_apercu} total={places.inscrits} evenementId={ev.id} source="culture" titre={ev.titre}
+        <LigneInscrits apercu={ev.inscrits_apercu} total={places.inscrits} moi={ev.deja_inscrit} evenementId={ev.id} source="culture" titre={ev.titre}
           fond={c.blanc} />
       ) : (
         <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} fond={c.blanc} />

@@ -14,6 +14,11 @@
  * et jamais quand l'un a bloqué l'autre. Les autres comptent dans le total,
  * sans nom ni photo (« et 12 autres »).
  *
+ * Soi-même n'y figure jamais (retour du 2026-12-09) : on sait qu'on y va, sa
+ * propre photo en tête de « qui y va » ne dit rien. Le total, lui, compte
+ * toujours tout le monde ; l'application retire sa propre place du « et N
+ * autres ».
+ *
  * Deux sources : les soirées et les événements de club (`inscriptions`,
  * pass non annulés) et l'espace Culture (`culture_inscriptions`).
  */
@@ -74,10 +79,11 @@ function inscritsApercu(PDO $pdo, int $uid, array $ids, string $source = 'soiree
            FROM $table i
            JOIN users u ON u.id = i.user_id AND u.type = 'etudiant'
           WHERE i.evenement_id IN ($trous) AND $valable
+            AND u.id <> ?
             AND " . inscritsSqlVisible() . "
           ORDER BY i.evenement_id, ami DESC, i.created_at ASC, i.id ASC"
     );
-    $stmt->execute(array_merge([$uid], $ids, [$uid, $uid, $uid, $uid]));
+    $stmt->execute(array_merge([$uid], $ids, [$uid, $uid, $uid, $uid, $uid]));
 
     $par = [];
     foreach ($stmt->fetchAll() as $l) {
@@ -98,9 +104,10 @@ function inscritsApercu(PDO $pdo, int $uid, array $ids, string $source = 'soiree
 }
 
 /**
- * La liste complète d'un événement, plafonnée à INSCRITS_LISTE_MAX.
+ * La liste complète d'un événement, plafonnée à INSCRITS_LISTE_MAX, sans
+ * soi-même ; `moi` dit si l'on est inscrit (et donc compté dans le total).
  *
- * @return array{total:int, personnes: list<array<string,mixed>>}
+ * @return array{total:int, moi:bool, personnes: list<array<string,mixed>>}
  */
 function inscritsListe(PDO $pdo, int $uid, int $evenementId, string $source = 'soiree'): array
 {
@@ -110,6 +117,10 @@ function inscritsListe(PDO $pdo, int $uid, int $evenementId, string $source = 's
     $stmt->execute([$evenementId]);
     $total = (int) $stmt->fetchColumn();
 
+    $stmt = $pdo->prepare("SELECT 1 FROM $table i WHERE i.evenement_id = ? AND i.user_id = ? AND $valable LIMIT 1");
+    $stmt->execute([$evenementId, $uid]);
+    $moi = (bool) $stmt->fetchColumn();
+
     $stmt = $pdo->prepare(
         "SELECT u.id, u.prenom, u.nom, u.photo, u.ecole, u.promo,
                 EXISTS (SELECT 1 FROM follows_users f2
@@ -117,11 +128,12 @@ function inscritsListe(PDO $pdo, int $uid, int $evenementId, string $source = 's
            FROM $table i
            JOIN users u ON u.id = i.user_id AND u.type = 'etudiant'
           WHERE i.evenement_id = ? AND $valable
+            AND u.id <> ?
             AND " . inscritsSqlVisible() . "
           ORDER BY ami DESC, i.created_at ASC, i.id ASC
           LIMIT " . INSCRITS_LISTE_MAX
     );
-    $stmt->execute([$uid, $evenementId, $uid, $uid, $uid, $uid]);
+    $stmt->execute([$uid, $evenementId, $uid, $uid, $uid, $uid, $uid]);
 
-    return ['total' => $total, 'personnes' => $stmt->fetchAll()];
+    return ['total' => $total, 'moi' => $moi, 'personnes' => $stmt->fetchAll()];
 }

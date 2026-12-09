@@ -19,7 +19,7 @@ import { router } from 'expo-router';
 
 import { api, ErreurApi, type ApercuInscrits, type ReponseInscrits } from '../api';
 import { court } from '../format';
-import { useJeton } from '../session';
+import { useJeton, useSession } from '../session';
 import { fs, rayon, sans } from '../theme';
 import { useTheme } from '../useTheme';
 import { AvatarsEmpiles, teinteAvatar } from './Design';
@@ -63,6 +63,9 @@ export function FeuilleInscritsGlobale() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- la clé résume la cible
   }, [cle, jeton]);
 
+  // Soi-même n'est plus dans la liste (le serveur nous en retire depuis le
+  // 2026-12-09) ; un ancien serveur nous y mettait encore, marqué `moi`.
+  const autres = donnees ? donnees.personnes.filter((p) => !p.moi) : [];
   const fermer = () => setCible(null);
   const ouvrirProfil = (id: number) => {
     fermer();
@@ -84,7 +87,7 @@ export function FeuilleInscritsGlobale() {
         <View style={{ paddingVertical: 32 }}><ActivityIndicator color={c.gris} /></View>
       ) : (
         <View style={{ gap: 8 }}>
-          {donnees.personnes.map((p) => (
+          {autres.map((p) => (
             <Pressable
               key={p.id}
               onPress={() => (p.moi ? undefined : ouvrirProfil(p.id))}
@@ -107,10 +110,13 @@ export function FeuilleInscritsGlobale() {
           ))}
           {donnees.masques > 0 ? (
             <T taille={fs[3]} couleur={c.gris} style={{ textAlign: 'center', paddingTop: 8 }}>
-              {donnees.personnes.length > 0
+              {autres.length > 0
                 ? `Et ${donnees.masques} autre${donnees.masques > 1 ? 's' : ''} au compte privé.`
                 : `${donnees.masques} inscrit${donnees.masques > 1 ? 's' : ''} au compte privé.`}
             </T>
+          ) : null}
+          {donnees.total > 0 && autres.length === 0 && donnees.masques === 0 ? (
+            <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', paddingVertical: 16 }}>Personne d’autre pour l’instant. Invite tes potes.</T>
           ) : null}
           {donnees.total === 0 ? (
             <T taille={fs[4]} couleur={c.gris} style={{ textAlign: 'center', paddingVertical: 16 }}>Personne n’est encore inscrit. Sois le premier.</T>
@@ -127,9 +133,17 @@ export function FeuilleInscritsGlobale() {
  * « Léa, Hugo et 12 autres » avec leurs photos. `total` : tous les inscrits
  * (places.inscrits), visibles ou non. Rien quand personne n'est inscrit.
  */
-export function LigneInscrits({ apercu, total, evenementId, source = 'soiree', titre, fond, encre }: {
+export function LigneInscrits({ apercu, total, moi, compacte, evenementId, source = 'soiree', titre, fond, encre }: {
   apercu?: ApercuInscrits;
+  /** Tous les inscrits, soi-même compris. */
   total: number;
+  /**
+   * Inscrit soi-même : on ne figure pas dans l'aperçu (le serveur nous en
+   * retire, retour du 2026-12-09), et « et N autres » ne nous compte pas.
+   */
+  moi?: boolean;
+  /** Pour la carte du fil, à côté des boutons : « Léa +41 », sans « Voir ». */
+  compacte?: boolean;
   evenementId: number;
   source?: 'soiree' | 'culture';
   titre: string;
@@ -138,13 +152,17 @@ export function LigneInscrits({ apercu, total, evenementId, source = 'soiree', t
   encre?: string;
 }) {
   const { c } = useTheme();
-  if (total <= 0) return null;
-  const personnes = apercu?.personnes ?? [];
-  const noms = personnes.slice(0, 2).map((p) => p.prenom);
-  const autres = total - noms.length;
+  const idMoi = useSession().profil?.id;
+  // Un ancien serveur pouvait encore nous renvoyer dans l'aperçu.
+  const personnes = (apercu?.personnes ?? []).filter((p) => !(moi && p.id === idMoi));
+  const sansMoi = Math.max(0, total - (moi ? 1 : 0));
+  if (sansMoi <= 0) return null;
+  const noms = personnes.slice(0, compacte ? 1 : 2).map((p) => p.prenom);
+  const autres = sansMoi - noms.length;
   const phrase = noms.length === 0
-    ? `${total} inscrit${total > 1 ? 's' : ''}`
+    ? (moi ? `${sansMoi} autre${sansMoi > 1 ? 's' : ''} inscrit${sansMoi > 1 ? 's' : ''}` : `${sansMoi} inscrit${sansMoi > 1 ? 's' : ''}`)
     : `${noms.join(', ')}${autres > 0 ? ` et ${autres} autre${autres > 1 ? 's' : ''}` : ''}`;
+  const libelle = compacte && noms.length > 0 ? `${noms[0]}${autres > 0 ? ` +${autres}` : ''}` : phrase;
   return (
     <Pressable
       onPress={() => ouvrirInscrits({ id: evenementId, source, titre })}
@@ -155,13 +173,13 @@ export function LigneInscrits({ apercu, total, evenementId, source = 'soiree', t
     >
       {personnes.length > 0 ? (
         <AvatarsEmpiles
-          personnes={personnes.slice(0, 5).map((p) => ({ cle: String(p.id), prenom: p.prenom, photo: p.photo_url }))}
+          personnes={personnes.slice(0, compacte ? 3 : 5).map((p) => ({ cle: String(p.id), prenom: p.prenom, photo: p.photo_url }))}
           fond={fond}
           taille={24}
         />
       ) : null}
-      <T taille={fs[3]} couleur={encre ?? c.grisFonce} numberOfLines={1} style={{ flexShrink: 1 }}>{phrase}</T>
-      <T taille={fs[3]} poids={600} couleur={encre ?? c.noir}>Voir</T>
+      <T taille={fs[3]} couleur={encre ?? c.grisFonce} numberOfLines={1} style={{ flexShrink: 1 }}>{libelle}</T>
+      {compacte ? null : <T taille={fs[3]} poids={600} couleur={encre ?? c.noir}>Voir</T>}
     </Pressable>
   );
 }
