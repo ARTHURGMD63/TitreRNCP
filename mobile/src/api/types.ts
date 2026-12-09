@@ -93,6 +93,8 @@ export type ReponseInscrits = {
   total: number;
   /** Inscrits au compte privé non suivis : comptés, jamais nommés. */
   masques: number;
+  /** Inscrit soi-même : compté dans `total`, absent de la liste (2026-12-09). */
+  moi?: boolean;
   personnes: (Personne & { moi: boolean; suivi: boolean })[];
 };
 

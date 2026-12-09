@@ -391,7 +391,7 @@ export default function FicheEvenement() {
         <Jauge pourcentage={pct} piste={c.grisClair} remplissage={teinte.accent} hauteur={8} />
         {/* Les visages des inscrits, sous la jauge : un appui ouvre la liste. */}
         <View style={{ marginTop: 12 }}>
-          <LigneInscrits apercu={e.inscrits_apercu} total={e.places.inscrits} evenementId={e.id} titre={e.titre} fond={c.bg} />
+          <LigneInscrits apercu={e.inscrits_apercu} total={e.places.inscrits} moi={e.deja_inscrit} evenementId={e.id} titre={e.titre} fond={c.bg} />
         </View>
 
         {photosData && !photosData.reserve_participants ? (
