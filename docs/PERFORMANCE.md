@@ -256,7 +256,7 @@ signifient mille processus : le serveur s'arrête bien avant d'y arriver.
 
 ### Ce qui a été fait
 
-Une **table de révisions** ([`flux_revisions`](../db_migrations_v14.sql)) :
+Une **table de révisions** ([`flux_revisions`](../migrations/db_migrations_v14.sql)) :
 un compteur par canal observable — `event:42`, `user:7`, `squad:3` —
 incrémenté à chaque écriture qui le concerne.
 
@@ -306,8 +306,8 @@ hors du direct : la mettre sur le canal global le ferait bouger en permanence
 
 | Migration | Contenu |
 | --- | --- |
-| [v14](../db_migrations_v14.sql) | `flux_revisions` + 7 index manquants |
-| [v15](../db_migrations_v15.sql) | `user_interets`, qui rend les goûts indexables |
+| [v14](../migrations/db_migrations_v14.sql) | `flux_revisions` + 7 index manquants |
+| [v15](../migrations/db_migrations_v15.sql) | `user_interets`, qui rend les goûts indexables |
 
 Les deux sont idempotentes. Elles sont déjà incluses dans `db_setup.sql` et
 `install_mutualise.sql` : une installation neuve n'a rien de plus à faire.

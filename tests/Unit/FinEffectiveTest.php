@@ -29,7 +29,7 @@ final class FinEffectiveTest extends TestCase
         $attendu = 'COALESCE(date_fin, DATE_ADD(date_heure, INTERVAL ' . EVENEMENT_DUREE_PAR_DEFAUT_HEURES . ' HOUR))';
 
         $this->assertSame($attendu, sqlFinEffectiveEvenement('date_heure', 'date_fin'));
-        foreach (['db_migrations_v41.sql', 'db_setup.sql', 'install_mutualise.sql'] as $fichier) {
+        foreach (['migrations/db_migrations_v41.sql', 'db_setup.sql', 'install_mutualise.sql'] as $fichier) {
             $sql = (string) file_get_contents($this->racine . '/' . $fichier);
             $this->assertStringContainsString($attendu, $sql, "$fichier ne remplit pas fin_effective avec la règle du code.");
         }

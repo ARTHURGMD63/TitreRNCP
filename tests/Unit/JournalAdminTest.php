@@ -70,7 +70,7 @@ final class JournalAdminTest extends TestCase
 
     public function testLaTableEstDansLesSchemas(): void
     {
-        foreach (['db_migrations_v46.sql', 'db_setup.sql', 'install_mutualise.sql'] as $schema) {
+        foreach (['migrations/db_migrations_v46.sql', 'db_setup.sql', 'install_mutualise.sql'] as $schema) {
             $this->assertStringContainsString('CREATE TABLE IF NOT EXISTS journal_admin', (string) file_get_contents(self::racine() . '/' . $schema), $schema);
         }
     }

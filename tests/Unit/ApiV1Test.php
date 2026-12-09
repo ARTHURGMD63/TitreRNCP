@@ -260,7 +260,7 @@ final class ApiV1Test extends TestCase
 
     public function testLaMigrationDesJetonsExiste(): void
     {
-        $migration = (string) file_get_contents(__DIR__ . '/../../db_migrations_v16.sql');
+        $migration = (string) file_get_contents(__DIR__ . '/../../migrations/db_migrations_v16.sql');
 
         $this->assertStringContainsString('CREATE TABLE IF NOT EXISTS api_tokens', $migration);
         $this->assertStringContainsString('token_hash CHAR(64)', $migration);

@@ -124,13 +124,27 @@ final class MigrationsTest extends TestCase
         // s'appliquerait sur un schéma qui n'a pas encore reçu la v9.
         $versions = array_keys(listerMigrations());
 
-        $this->assertNotEmpty($versions, 'Aucune migration trouvée à la racine du projet.');
+        $this->assertNotEmpty($versions, 'Aucune migration trouvée dans migrations/.');
         $this->assertSame('v4', $versions[0]);
 
         $numeros = array_map(static fn(string $v): int => (int) substr($v, 1), $versions);
         $triees  = $numeros;
         sort($triees);
         $this->assertSame($triees, $numeros, 'Les migrations ne sont pas dans l’ordre numérique.');
+    }
+
+    public function testAucuneMigrationNeTraineALaRacine(): void
+    {
+        // outils/migrer.php ne lit que migrations/ : une migration posée à la
+        // racine, par une branche partie d'avant le rangement, ne serait
+        // jamais appliquée, sans le moindre message.
+        $egarees = glob(dirname(__DIR__, 2) . '/db_migrations_v*.sql') ?: [];
+
+        $this->assertSame(
+            [],
+            array_map('basename', $egarees),
+            'Ces migrations sont à la racine ; elles vont dans migrations/.'
+        );
     }
 
     public function testChaqueMigrationDuDepotSeDecoupeSansResteVide(): void

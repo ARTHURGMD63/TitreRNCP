@@ -72,7 +72,7 @@ final class SquadAssociationTest extends TestCase
 
     public function testLaMigrationEstDeclareePartout(): void
     {
-        $v45 = (string) file_get_contents(self::racine() . '/db_migrations_v45.sql');
+        $v45 = (string) file_get_contents(self::racine() . '/migrations/db_migrations_v45.sql');
         $this->assertStringContainsString('association_verifiee', $v45);
         foreach (['db_setup.sql', 'install_mutualise.sql'] as $schema) {
             $sql = (string) file_get_contents(self::racine() . '/' . $schema);

@@ -48,7 +48,7 @@ final class CultureTest extends TestCase
 
     public function testLeCatalogueSuitLEnumDeLaMigration(): void
     {
-        $sql = (string) file_get_contents(__DIR__ . '/../../db_migrations_v29.sql');
+        $sql = (string) file_get_contents(__DIR__ . '/../../migrations/db_migrations_v29.sql');
         $this->assertMatchesRegularExpression('/categorie ENUM\(([^)]*)\)/', $sql);
         preg_match('/categorie ENUM\(([^)]*)\)/', $sql, $m);
         $enum = array_map(static fn (string $v): string => trim($v, " '"), explode(',', $m[1]));

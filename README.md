@@ -83,7 +83,7 @@ composer ci         # analyse statique + tests
 
 ### Mettre à jour une base existante
 
-`db_setup.sql` est un point de départ complet : il contient déjà le résultat de toutes les migrations. Pour une base créée plus tôt, ou après l'arrivée d'un nouveau fichier `db_migrations_v*.sql` :
+`db_setup.sql` est un point de départ complet : il contient déjà le résultat de toutes les migrations. Pour une base créée plus tôt, ou après l'arrivée d'un nouveau fichier `migrations/db_migrations_v*.sql` :
 
 ```bash
 php outils/migrer.php --etat    # ce qui est appliqué, ce qui ne l'est pas
@@ -212,7 +212,7 @@ TitreRNCP/
 ├── tests/            # PHPUnit (Unit/ + Integration/)
 ├── .github/          # CI GitHub Actions
 ├── db_setup.sql      # Installation complète : 32 tables + données de démo
-├── db_migrations_v*.sql  # Migrations, appliquées par outils/migrer.php
+├── migrations/       # db_migrations_v*.sql, appliquées par outils/migrer.php
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── SECURITY.md
