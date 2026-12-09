@@ -60,6 +60,7 @@ const HUB_EVENEMENTS_PAR_PAGE = 24;
  *
  * @param array<string,mixed> $get typiquement $_GET
  * @return array{vue:string, type:string, musique:string, ambiance:string, discipline:string, q:string,
+ *               statut:string, tri:string,
  *               ecole:string, interet:string, comme_moi:bool,
  *               page_profils:int, page_evenements:int, tranche_evenements:bool, tranche_profils:bool}
  */
@@ -82,6 +83,13 @@ function hubCriteres(array $get): array
         // La discipline des événements de club (?type=sport&discipline=padel).
         'discipline'      => is_string($get['discipline'] ?? null) && sportValide($get['discipline']) ? $get['discipline'] : '',
         'q'               => trim(is_string($get['q'] ?? null) ? $get['q'] : ''),
+        // Le statut d'une soirée (?statut=en_cours|flash|une) : celles qui
+        // ont commencé, les offres flash encore valables, les mises en avant
+        // payées. Inconnu, il ne filtre rien.
+        'statut'          => in_array($get['statut'] ?? null, HUB_STATUTS, true) ? (string) $get['statut'] : '',
+        // ?tri=date : par date seule, sans le classement du fil (en cours,
+        // mises en avant, flash d'abord).
+        'tri'             => ($get['tri'] ?? '') === 'date' ? 'date' : '',
         'ecole'           => trim(is_string($get['ecole'] ?? null) ? $get['ecole'] : ''),
         // `interet` garde la valeur réservée telle quelle plutôt que de la
         // vider quand `comme_moi` est vrai. Ce n'est pas une redondance :
@@ -108,6 +116,9 @@ function hubCriteres(array $get): array
         'tranche_profils'    => ($get['tranche'] ?? '') === '1',
     ];
 }
+
+/** Les statuts qu'on peut demander au fil (?statut=). */
+const HUB_STATUTS = ['en_cours', 'flash', 'une'];
 
 /**
  * Les personnes que l'utilisateur suit — alimente la fenêtre d'invitation.
@@ -680,10 +691,20 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
         array_push($paramsE, $terme, $terme, $terme);
     }
 
+    $enCoursCond = "(e.date_heure <= '$maintenantParis' AND $finEff >= '$maintenantParis')";
+    $statut = (string) ($criteres['statut'] ?? '');
+    if ($statut === 'en_cours') {
+        $ouE .= " AND $enCoursCond";
+    } elseif ($statut === 'flash') {
+        $ouE .= " AND e.is_flash = 1 AND e.flash_expiry > '$maintenantParis'";
+    } elseif ($statut === 'une') {
+        $ouE .= " AND $sponsoActif";
+    }
+
     // Une soirée en cours passe devant tout le reste, sponsoring compris :
     // c'est la seule dont l'écran a une action à proposer maintenant plutôt
     // que plus tard.
-    $enCoursSql = "(e.date_heure <= '$maintenantParis' AND $finEff >= '$maintenantParis') DESC, ";
+    $enCoursSql = "$enCoursCond DESC, ";
 
     // Le sponsoring acheté passe devant le reste du fil — c'est ce que le
     // partenaire paie. Il ne s'en cache pas pour autant : chaque carte
@@ -694,7 +715,9 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
     // Le Top du fil (7 jours, 350 €) passe devant le Coup de projecteur (48 h,
     // 70 €) : à prix différent, rang différent.
     $topSql = "($sponsoActif AND e.sponsor_formule IN ('top7','premium30')) DESC, ";
-    $classementE = " ORDER BY $enCoursSql $sponsoActif DESC, $topSql e.is_flash DESC, e.date_heure ASC, e.id ASC";
+    $classementE = ($criteres['tri'] ?? '') === 'date'
+        ? ' ORDER BY e.date_heure ASC, e.id ASC'
+        : " ORDER BY $enCoursSql $sponsoActif DESC, $topSql e.is_flash DESC, e.date_heure ASC, e.id ASC";
 
     // Deux mécaniques : la page seule (tranche, décalage), ou, pour les
     // anciennes versions de l'application, toute la liste depuis le début

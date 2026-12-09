@@ -117,7 +117,7 @@ export const api = {
 
   /** `tranche: 1` : la page seule, à coller à la suite (sinon la liste cumulée). */
   /** `type: 'sport'` (et `discipline`) : les événements de club, pour l'espace Clubs de Sport. */
-  evenements: (jeton: string, params?: { type?: string; musique?: string; ambiance?: string; discipline?: string; q?: string; pe?: number; tranche?: 1 }) =>
+  evenements: (jeton: string, params?: { type?: string; musique?: string; ambiance?: string; discipline?: string; statut?: string; tri?: 'date'; q?: string; pe?: number; tranche?: 1 }) =>
     appelApi<ReponseEvenements>('evenements.php', { jeton, params }),
   etablissement: (jeton: string, id: number) =>
     appelApi<{ etablissement: FicheEtablissement; evenements: EvenementDuLieu[] }>('etablissement.php', { jeton, params: { id } }),

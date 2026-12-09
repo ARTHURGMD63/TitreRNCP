@@ -18,9 +18,9 @@ import { Photo } from './Photo';
 import { actions, ErreurApi, type Evenement } from '../api';
 import { dateFr, dureeCourte, heure, ts } from '../format';
 import { creerHorloge } from '../horloge';
-import { ageMinimum, libelleApresEchecInscription, libelleBoutonCarte, rubriqueEvenement } from '../regles';
+import { ageMinimum, libelleApresEchecInscription, libelleBoutonCarte, rubriqueEvenement, statutsCarte, type StatutCarte } from '../regles';
 import { useJeton } from '../session';
-import { espace, fixe, fs, hauteurBouton, rayon, sans } from '../theme';
+import { espace, fixe, fs, haloStatut, hauteurBouton, rayon, sans, statuts as STATUTS } from '../theme';
 import { useTheme } from '../useTheme';
 import { PressableAnime } from './Animations';
 import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, useRubrique } from './Design';
@@ -279,7 +279,27 @@ const ORANGE_RARETE = '#FF5424';
  */
 function PastilleFlash({ expiry }: { expiry: number }) {
   const maintenant = useMaintenant(true);
-  return <Pastille libelle={libelleFlash(expiry, maintenant)} fond={fixe.blanc} encre={fixe.basalte} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }} />;
+  return <PastilleStatut statut="flash" libelle={libelleFlash(expiry, maintenant)} />;
+}
+
+/**
+ * La pastille d'un statut (flash, en cours, à la une), à la couleur de son
+ * halo : on reconnaît la carte avant d'avoir lu quoi que ce soit.
+ */
+function PastilleStatut({ statut, libelle }: { statut: StatutCarte; libelle?: string }) {
+  const { couleur, encre, libelle: defaut } = STATUTS[statut];
+  const texte = libelle ?? defaut;
+  return (
+    <View
+      accessible accessibilityLabel={texte}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: couleur }}
+    >
+      {statut === 'flash' ? <Icone nom="eclair" taille={12} couleur={encre} trait={2.5} />
+        : statut === 'une' ? <Icone nom="etoile" taille={12} couleur={encre} trait={2.5} />
+        : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: encre }} />}
+      <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[2], color: encre }}>{texte}</Text>
+    </View>
+  );
 }
 
 function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInviter: (ev: Evenement) => void }) {
@@ -302,6 +322,9 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
   const commence = useEchu(debut * 1000);
   const termine = useEchu(fin ? fin * 1000 : Infinity);
   const enCours = ev.en_cours || (commence && !termine);
+  // Flash, en cours, à la une : la pastille et le halo de la carte.
+  const statuts = statutsCarte({ flash: flash && !!ev.flash_expiry, enCours, sponsorise: !!ev.sponsorise });
+  const halo = statuts[0] ? STATUTS[statuts[0]].couleur : null;
   const ouvrir = () => router.push({ pathname: '/evenement/[id]', params: { id: String(ev.id) } });
 
   // Sans photo du lieu, l'aplat de la rubrique : le même que la fiche.
@@ -318,7 +341,10 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
   const rare = !amis && quota > 0 && !complet && pct >= SEUIL_RARETE && restantes !== null && restantes > 0;
 
   return (
-    <CarteRefonte style={{ padding: 0, gap: 0, borderRadius: rayon.carte, overflow: 'hidden' }}>
+    // Le halo est porté par une enveloppe : la carte coupe ce qui dépasse
+    // (overflow), et couperait aussi la lueur.
+    <View style={[{ borderRadius: rayon.carte, marginBottom: espace.entreCartes }, halo ? haloStatut(halo) : null]}>
+    <CarteRefonte style={{ padding: 0, gap: 0, borderRadius: halo ? rayon.carte - 2 : rayon.carte, overflow: 'hidden', marginBottom: 0 }}>
       {/* Retour du 4 décembre 2026 : toute la carte ouvre la fiche, où
           qu'on appuie. Les boutons (Suivre, Inviter, S'inscrire, inscrits)
           gardent leur propre action : le Pressable le plus profond l'emporte. */}
@@ -329,9 +355,13 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
             <Photo uri={couverture} onError={() => setPhotoKo(true)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           ) : null}
           <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-            {flash && ev.flash_expiry ? (
-              <PastilleFlash expiry={ts(ev.flash_expiry)} />
-            ) : enCours ? <PastilleEnCours petite /> : <PastilleAVenir petite />}
+            {statuts.length > 0 ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 1 }}>
+                {statuts.slice(0, 2).map((s) => (s === 'flash' && ev.flash_expiry
+                  ? <PastilleFlash key={s} expiry={ts(ev.flash_expiry)} />
+                  : <PastilleStatut key={s} statut={s} />))}
+              </View>
+            ) : <PastilleAVenir petite />}
             {ev.style_musique ? (
               <Pastille icone="musique" libelle={libelleStyle(ev.style_musique)} fond="rgba(17,17,22,0.45)" encre={fixe.blanc} filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />
             ) : null}
@@ -402,6 +432,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
       </View>
       </Pressable>
     </CarteRefonte>
+    </View>
   );
 }
 

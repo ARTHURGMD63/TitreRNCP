@@ -44,6 +44,20 @@ final class HubTest extends TestCase
         $this->assertSame('people', hubCriteres(['view' => 'people'])['vue']);
     }
 
+    public function testLeStatutEtLeTriSontRamenesAUneValeurConnue(): void
+    {
+        foreach (['en_cours', 'flash', 'une'] as $statut) {
+            $this->assertSame($statut, hubCriteres(['statut' => $statut])['statut']);
+        }
+        // Inconnu ou mal formé : aucun filtre plutôt qu'une liste vide.
+        $this->assertSame('', hubCriteres(['statut' => 'bidon'])['statut']);
+        $this->assertSame('', hubCriteres(['statut' => ['une']])['statut']);
+        $this->assertSame('', hubCriteres([])['statut']);
+
+        $this->assertSame('date', hubCriteres(['tri' => 'date'])['tri']);
+        $this->assertSame('', hubCriteres(['tri' => 'prix'])['tri']);
+    }
+
     public function testUnStyleDeMusiqueInventeNeFiltreRien(): void
     {
         // Filtrer sur un style inexistant rendrait « aucune soirée ce soir »,
