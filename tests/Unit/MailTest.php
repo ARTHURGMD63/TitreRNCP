@@ -189,6 +189,54 @@ final class MailTest extends TestCase
         $this->assertSame("a\r\nb\r\nc\r\nd", quoted_printable_decode($encode));
     }
 
+    // ── Texte et HTML ───────────────────────────────────────────────────────
+
+    public function testUnMessageAvecHtmlEstEnDeuxVersions(): void
+    {
+        $entetes = entetesMail($this->config(), 'Bienvenue', 'frontiere123');
+        $this->assertSame('multipart/alternative; boundary="frontiere123"', $entetes['Content-Type']);
+        $this->assertSame('7bit', $entetes['Content-Transfer-Encoding']);
+
+        $corps = corpsMultipart("Bonjour Léa", '<p>Bonjour Léa</p>', 'frontiere123');
+        $parties = explode('--frontiere123', $corps);
+        // Avant la première frontière (rien), le texte, le HTML, puis la fin « -- ».
+        $this->assertCount(4, $parties);
+        $this->assertStringContainsString('Content-Type: text/plain; charset=UTF-8', $parties[1]);
+        $this->assertStringContainsString('Content-Type: text/html; charset=UTF-8', $parties[2]);
+        $this->assertStringStartsWith('--', $parties[3]);
+        $this->assertStringContainsString('Bonjour Léa', quoted_printable_decode($parties[1]));
+        // Tout reste en ASCII : les accents passent en quoted-printable.
+        $this->assertMatchesRegularExpression('/^[ -~
+]*$/', $corps);
+    }
+
+    public function testSansHtmlLeMessageResteEnTexteBrut(): void
+    {
+        $this->assertSame('text/plain; charset=UTF-8', entetesMail($this->config(), 'Rappel')['Content-Type']);
+    }
+
+    public function testLaBienvenueDUnEtablissementEchappeLesNomsEtGardeUnTexte(): void
+    {
+        require_once __DIR__ . '/../../includes/comptes.php';
+        putenv('APP_URL=https://app.outsee.example');
+        try {
+            [$sujet, $texte, $html] = contenuBienvenueEtablissement('Pascale', 'Bar <script>', 'bar');
+        } finally {
+            putenv('APP_URL');
+        }
+
+        $this->assertSame('Bienvenue sur Outsee, Bar <script>', $sujet);
+        $this->assertStringContainsString('https://app.outsee.example/auth/login.php', $texte);
+        $this->assertStringContainsString('Bar &lt;script&gt;', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('href="https://app.outsee.example/auth/login.php"', $html);
+        $this->assertStringNotContainsString('BDE', $texte);
+
+        [, $texteBde, $htmlBde] = contenuBienvenueEtablissement('Pascale', 'BDE Info', 'bde');
+        $this->assertStringContainsString('valide votre compte BDE', $texteBde);
+        $this->assertStringContainsString('Validation en cours', $htmlBde);
+    }
+
     // ── Configuration ───────────────────────────────────────────────────────
 
     public function testLExpediteurParDefautSuitLeDomaineServi(): void

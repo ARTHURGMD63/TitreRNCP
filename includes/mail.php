@@ -187,10 +187,14 @@ function identifiantMessage(string $expediteur): string
  * Isolé pour être vérifiable sans rien envoyer : c'est la partie qui décide
  * si un message arrive ou finit en indésirables (tests/Unit/MailTest.php).
  *
+ * Avec `$frontiere`, le message a deux versions (texte et HTML, voir
+ * corpsMultipart()) : le type devient multipart/alternative, et chaque
+ * partie porte son propre encodage.
+ *
  * @param array<string,string|int> $config sortie de configurationMail()
  * @return array<string,string> nom d'en-tête => valeur
  */
-function entetesMail(array $config, string $sujet): array
+function entetesMail(array $config, string $sujet, ?string $frontiere = null): array
 {
     $expediteur = nettoyerEntete((string) $config['expediteur']);
     $nom        = encoderEntete((string) $config['nom']);
@@ -204,12 +208,37 @@ function entetesMail(array $config, string $sujet): array
         'Return-Path'               => '<' . nettoyerEntete((string) $config['retour']) . '>',
         'Message-ID'                => identifiantMessage($expediteur),
         'MIME-Version'              => '1.0',
-        'Content-Type'              => 'text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding' => 'quoted-printable',
+        'Content-Type'              => $frontiere !== null
+            ? 'multipart/alternative; boundary="' . $frontiere . '"'
+            : 'text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding' => $frontiere !== null ? '7bit' : 'quoted-printable',
         // Annonce un message automatique : les répondeurs d'absence savent
         // alors qu'il ne faut pas y répondre, ce qui évite les boucles.
         'Auto-Submitted'            => 'auto-generated',
     ];
+}
+
+/**
+ * Le corps d'un message en deux versions : le texte d'abord, le HTML ensuite
+ * (le client affiche la dernière qu'il sait lire). La version texte n'est pas
+ * un reste : c'est elle que lisent les messageries qui bloquent le HTML, et
+ * son absence compte comme signal négatif pour les filtres.
+ */
+function corpsMultipart(string $texte, string $html, string $frontiere): string
+{
+    $partie = static fn (string $type, string $contenu): string =>
+        "--$frontiere
+"
+        . "Content-Type: $type; charset=UTF-8
+"
+        . "Content-Transfer-Encoding: quoted-printable
+
+"
+        . encoderCorps($contenu) . "
+";
+
+    return $partie('text/plain', $texte) . $partie('text/html', $html) . "--$frontiere--
+";
 }
 
 /**
@@ -228,12 +257,13 @@ function formaterEntetes(array $entetes): string
 }
 
 /**
- * Envoie un message en texte brut.
+ * Envoie un message en texte brut, ou en texte et HTML quand `$html` est
+ * donné (gabarit d'includes/mail_gabarit.php).
  *
  * En local rien ne part : le message est écrit dans le journal, ce qui permet
  * de vérifier son contenu sans configurer de serveur de mail.
  */
-function envoyerEmail(string $destinataire, string $sujet, string $corps): bool
+function envoyerEmail(string $destinataire, string $sujet, string $corps, ?string $html = null): bool
 {
     if (!filter_var($destinataire, FILTER_VALIDATE_EMAIL)) {
         logErreur('Adresse destinataire invalide', null, ['email' => masquerEmail($destinataire)]);
@@ -256,8 +286,9 @@ function envoyerEmail(string $destinataire, string $sujet, string $corps): bool
         return true;
     }
 
-    $entetes = entetesMail($config, $sujet);
-    $corpsQp = encoderCorps($corps);
+    $frontiere = $html !== null ? 'outsee-' . bin2hex(random_bytes(12)) : null;
+    $entetes   = entetesMail($config, $sujet, $frontiere);
+    $corpsQp   = $frontiere !== null ? corpsMultipart($corps, (string) $html, $frontiere) : encoderCorps($corps);
 
     try {
         if ($config['transport'] === 'smtp') {
