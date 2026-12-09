@@ -22,5 +22,9 @@ Ce qui sortira en 1.0.0, la première version publiée sur l'App Store et Google
   (`.github/scripts/notes_de_version.sh`).
 
 ### Changed
+- **L'accueil d'app.outsee.fr reprend celui d'outsee.fr**, à l'identique, avec en
+  haut un bouton « Accéder à l'espace partenaire ». La page est recopiée du site
+  de lancement par `outils/vitrine_lancement.php` ; l'ancienne vitrine (et ses
+  tarifs) disparaît de l'app.
 - **CHANGELOG repart à zéro pour Outsee 1.0.0** ; l'ancien historique est archivé
   dans `docs/historique/`.
