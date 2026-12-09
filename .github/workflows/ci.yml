@@ -104,6 +104,8 @@ jobs:
     # des ENUM du schéma réel, et l'import de db_setup.sql vérifie en passant
     # que l'installation complète fonctionne — ce que SchemaTest, qui lit des
     # fichiers, ne peut pas dire.
+    # Les tests *ApiTest y appellent aussi l'API mobile par HTTP : ils lancent
+    # eux-mêmes le serveur intégré de PHP sur cette base (ApiHttpTestCase).
     services:
       mariadb:
         image: mariadb:11.4
