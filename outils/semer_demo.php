@@ -109,7 +109,12 @@ function poserPhotosLieu(PDO $pdo, int $etabId, string $cle, array &$copies): in
     return $position;
 }
 
-/** Retire des fichiers d'uploads (et la miniature des photos de lieu). */
+/**
+ * Retire des fichiers d'uploads (et la miniature des photos de lieu).
+ *
+ * @param array<mixed> $avatars     noms de fichiers d'avatar
+ * @param array<mixed> $photosLieux noms de fichiers de photo de lieu
+ */
 function retirerFichiersDemo(array $avatars, array $photosLieux): void
 {
     foreach ($avatars as $f) {
