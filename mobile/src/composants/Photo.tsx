@@ -1,5 +1,5 @@
 /**
- * Une photo venue du serveur (avatar, couverture de lieu, photo de soirée).
+ * Une photo venue du serveur (avatar, couverture de lieu).
  *
  * expo-image plutôt que l'Image de React Native : cache disque en plus du
  * cache mémoire (une photo vue hier ne se retélécharge pas, ni sur iOS ni

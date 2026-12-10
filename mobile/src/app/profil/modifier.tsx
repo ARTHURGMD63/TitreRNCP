@@ -183,8 +183,8 @@ export default function ModifierProfil() {
             <Case coche={!comptePrive} onChange={(v) => setComptePrive(!v)}>Compte public</Case>
             <Aide>
               {comptePrive
-                ? "Compte privé : tes abonnés doivent être acceptés, et tes photos de soirée ne sont visibles que d'eux."
-                : 'Compte public : tout le monde peut te suivre sans demande, et voir tes photos de soirée.'}
+                ? "Compte privé : tes abonnés doivent être acceptés, et eux seuls voient à quelles sorties tu t'inscris."
+                : 'Compte public : tout le monde peut te suivre sans demande, et voir à quelles sorties tu t\'inscris.'}
             </Aide>
           </View>
         </View>

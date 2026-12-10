@@ -41,7 +41,7 @@ const EFFACE_PARTENAIRE = [
 const EFFACE = [
   'Ton nom, ton email, ta photo, ta ville et ta date de naissance',
   'Tes centres d’intérêt, tes abonnements et tes abonnés',
-  'Tes parties de sport, tes avis et tes photos de soirée',
+  'Tes parties de sport et tes avis',
   'Tes pass à venir (les places sont libérées)',
 ];
 
