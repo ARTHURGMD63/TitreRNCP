@@ -174,7 +174,7 @@ function textesLegaux(): array
 
         'confidentialite' => [
             'titre'    => 'Politique de confidentialité',
-            'maj'      => '2026-12-08',
+            'maj'      => '2026-12-10',
             'sections' => [
                 ['blocs' => [
                     $p("Cette politique explique quelles données Outsee collecte, pourquoi, avec qui elles sont partagées et combien de temps elles sont gardées, conformément au Règlement Général sur la Protection des Données (RGPD)."),
@@ -187,7 +187,7 @@ function textesLegaux(): array
                         "**Identité et compte :** nom, prénom, e-mail, mot de passe (haché), date de naissance (vérification de la majorité), ville, photo de profil facultative",
                         "**Téléphone (étudiants) :** numéro de mobile, pouvant être vérifié par un code SMS à l'inscription ; le code lui-même n'est conservé que sous forme chiffrée et 10 minutes au plus",
                         "**Profil étudiant :** école, promotion, centres d'intérêt",
-                        "**Activité :** inscriptions aux événements et présence (scan du pass), activités sportives et culturelles, abonnements, avis, photos de soirée publiées",
+                        "**Activité :** inscriptions aux événements et présence (scan du pass), activités sportives et culturelles, abonnements et avis",
                         "**Position :** utilisée au moment d'une recherche par distance, si tu l'autorises ; elle n'est pas enregistrée dans ton compte",
                         "**Caméra :** utilisée par les établissements pour scanner les pass ; aucune image n'est conservée",
                         "**Notifications :** identifiant de notification de ton téléphone, si tu les actives",
@@ -235,7 +235,7 @@ function textesLegaux(): array
                 ]],
                 ['titre' => '6. Tes droits', 'blocs' => [
                     $p("Tu disposes d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition, ainsi que du droit de définir des directives sur le sort de tes données après ton décès. Pour les exercer : {$editeur['contact']}. Une réponse t'est apportée sous un mois."),
-                    $p("**Supprimer ton compte** : depuis l'application, dans « Moi », « Supprimer mon compte ». Tes informations personnelles (nom, e-mail, téléphone, photo, ville, date de naissance, centres d'intérêt, abonnements, activités, avis, photos de soirée, appareils) sont effacées immédiatement. Seules sont conservées, sans ton nom, tes présences passées avec ton école et ta promotion, pour que les statistiques des établissements restent exactes."),
+                    $p("**Supprimer ton compte** : depuis l'application, dans « Moi », « Supprimer mon compte ». Tes informations personnelles (nom, e-mail, téléphone, photo, ville, date de naissance, centres d'intérêt, abonnements, activités, avis, appareils) sont effacées immédiatement. Seules sont conservées, sans ton nom, tes présences passées avec ton école et ta promotion, pour que les statistiques des établissements restent exactes."),
                     $p("Tu peux aussi adresser une réclamation à la CNIL (cnil.fr)."),
                 ]],
                 ['titre' => '7. Cookies et stockage', 'blocs' => [
