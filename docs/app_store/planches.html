@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Outsee, captures App Store (8 x 1206 x 2622)</title>
+<!--
+  Une capture par export : planches.html?s=1 ... ?s=8
+  Toutes à la suite pour relire : planches.html?tout
+
+  Même charte que le carrousel LinkedIn (docs/linkedin/carrousel.html).
+  Les écrans du téléphone reprennent le design actuel de l'app.
+  Photos : Unsplash (licence Unsplash, usage commercial libre, sans
+  attribution obligatoire), chargées depuis images.unsplash.com : il faut
+  être connecté pour générer les captures. Prénoms et personnes fictifs.
+  Aucune offre sur l'alcool (loi Évin).
+
+  Export (format exigé par App Store Connect pour l'iPhone 6,3 pouces) :
+    chrome --headless=new --hide-scrollbars --virtual-time-budget=12000
+      --window-size=1206,2622 --force-device-scale-factor=1
+      --screenshot=ecrans_1206/outsee-appstore-N.png "planches.html?s=N"
+-->
+<style>
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_400Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_500Medium.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_600SemiBold.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Onest"; src: url("../site_lancement/polices/Onest_700Bold.woff2") format("woff2"); font-weight: 700; }
+:root { --bleu:#1D55F0; --sport:#E02D24; --culture:#7B4DF2; --encre:#0E0E12; --nuit:#1F1F27; --craie:#F2F1EE; --gris:#6B6B78; --jaune:#FFC23D; --citron:#D7F04A; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #000; }
+body { font-family: "Onest", sans-serif; -webkit-font-smoothing: antialiased; }
+.d { width: 1206px; height: 2622px; position: relative; overflow: hidden; display: none; }
+.d.on { display: block; }
+.tout .d { display: block; margin-bottom: 40px; }
+.nuit { background: var(--encre); color: #fff; }
+.bleue { background: var(--bleu); color: #fff; }
+.claire { background: var(--craie); color: var(--encre); }
+.rouge { background: var(--sport); color: #fff; }
+.violette { background: var(--culture); color: #fff; }
+.ic { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ───── Accroche, comme le carrousel ───── */
+.marque { position: absolute; top: 110px; left: 90px; display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 46px; letter-spacing: -.04em; }
+.marque svg { width: 68px; height: 46px; }
+h1 { position: absolute; left: 90px; right: 90px; top: 230px; font-weight: 700; font-size: 124px; letter-spacing: -.055em; line-height: 1.02; }
+.pil { display: inline; white-space: nowrap; background: var(--bleu); color: #fff; padding: 0 22px; border-radius: 30px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pil.noire { background: var(--encre); }
+.pil.blanche { background: #fff; color: var(--encre); }
+.sous { position: absolute; left: 90px; right: 90px; top: 520px; font-size: 40px; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; opacity: .82; }
+.etoile { position: absolute; }
+.pointilles { position: absolute; left: 0; width: 1206px; pointer-events: none; }
+
+/* ───── Téléphone ───── */
+.tel { position: absolute; left: 173px; top: 650px; width: 860px; height: 1825px; border-radius: 130px; background: var(--encre); padding: 18px;
+  box-shadow: 0 0 0 4px #2B2B33, 0 60px 90px -40px rgba(0,0,0,.6), 0 20px 40px -20px rgba(0,0,0,.35); }
+.claire .tel { box-shadow: 0 0 0 4px #2B2B33, 0 60px 90px -44px rgba(14,14,18,.5); }
+.vitre { width: 824px; height: 1789px; border-radius: 114px; overflow: hidden; position: relative; background: #F3F3F5; }
+.ecran { width: 390px; height: 847px; transform: scale(2.1128); transform-origin: 0 0; position: relative; overflow: hidden; background: #F3F3F5; color: var(--encre); font-size: 13px; }
+
+/* Cartes flottantes, à l'échelle de la planche */
+.carte { position: absolute; z-index: 5; display: flex; align-items: center; gap: 22px; background: #fff; color: var(--encre); border-radius: 34px; padding: 24px 38px 24px 24px;
+  box-shadow: 0 34px 56px -28px rgba(0,0,0,.6), 0 12px 20px -12px rgba(0,0,0,.25); }
+.carte .pas { width: 82px; height: 82px; border-radius: 24px; display: grid; place-items: center; color: #fff; flex: none; overflow: hidden; }
+.carte .pas svg { width: 44px; height: 44px; }
+.carte .pas img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.carte b { display: block; font-size: 38px; letter-spacing: -.035em; line-height: 1.1; }
+.carte small { display: block; font-size: 27px; color: var(--gris); font-weight: 500; margin-top: 3px; }
+.carte.noire { background: var(--encre); color: #fff; }
+.carte.noire small { color: #A6A6B4; }
+.carte .grappe { display: flex; }
+.carte .grappe img { width: 70px; height: 70px; border-radius: 50%; border: 4px solid #fff; margin-left: -18px; object-fit: cover; }
+.carte .grappe img:first-child { margin-left: 0; }
+.rond-flottant { position: absolute; z-index: 6; width: 130px; height: 130px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 18px 34px -16px rgba(0,0,0,.6); }
+.rond-flottant svg { width: 62px; height: 62px; }
+
+/* ───── Interface de l'app (unités du téléphone, 390 px de large) ───── */
+.sb { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.sb .dr { display: flex; gap: 6px; align-items: center; }
+.ile { position: absolute; top: 11px; left: 50%; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000; z-index: 9; }
+.entete { display: flex; align-items: center; gap: 8px; padding: 4px 16px 0; height: 46px; }
+.logo-app { width: 26px; height: 26px; border-radius: 8px; background: var(--bleu); display: grid; place-items: center; }
+.logo-app svg { width: 18px; height: 12px; }
+.entete .nom { font-weight: 700; font-size: 16px; letter-spacing: -.03em; }
+.entete .bt { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.entete .bt + .bt { margin-left: 0; }
+.entete .bt svg { width: 18px; height: 18px; }
+.entete .creer { margin-left: auto; height: 36px; padding: 0 14px; border-radius: 12px; background: var(--sport); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 4px; }
+.entete .creer svg { width: 15px; height: 15px; stroke-width: 2.8; }
+.t-app { padding: 10px 16px 0; font-size: 24px; font-weight: 700; letter-spacing: -.045em; line-height: 1.12; }
+.t-app .p { background: var(--bleu); color: #fff; padding: 0 7px; border-radius: 9px; -webkit-box-decoration-break: clone; }
+.t-app .p.r { background: var(--sport); }
+.t-app .p.v { background: var(--culture); }
+.desc { padding: 6px 16px 0; color: var(--gris); font-size: 12.5px; line-height: 1.4; }
+.puces { display: flex; gap: 6px; padding: 12px 16px 0; overflow: hidden; white-space: nowrap; }
+.puce { height: 34px; padding: 0 13px; border-radius: 999px; background: #fff; border: 1px solid #E5E5EA; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; flex: none; }
+.puce.on { background: var(--encre); border-color: var(--encre); color: #fff; }
+.puce svg { width: 15px; height: 15px; }
+.puce .pt { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; }
+.puce .pt svg { width: 12px; height: 12px; stroke-width: 2.6; }
+.carreaux { display: flex; gap: 8px; padding: 12px 16px 0; }
+.carreau { flex: 1; background: #fff; border-radius: 14px; padding: 12px; font-weight: 600; font-size: 12.5px; }
+.carreau svg { width: 18px; height: 18px; display: block; margin-bottom: 14px; }
+.carreau .n { float: right; font-size: 11px; font-weight: 700; color: var(--sport); background: #FDE7E6; border-radius: 999px; padding: 2px 7px; }
+.carreau.noir { background: var(--encre); color: #fff; }
+.carreau.noir .n { background: var(--sport); color: #fff; }
+.liste { padding: 12px 16px 0; display: grid; gap: 10px; }
+.ev { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.ev .ph { height: 132px; position: relative; }
+.ev .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ev .ph .bd { position: absolute; top: 10px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.ev .ph .bd svg { width: 11px; height: 11px; }
+.bd.g { left: 10px; background: #fff; color: var(--encre); }
+.bd.dr { right: 10px; background: rgba(14,14,18,.72); color: #fff; }
+.ev .date { position: absolute; left: 12px; bottom: -18px; width: 46px; background: #fff; border-radius: 10px; text-align: center; padding: 4px 0; box-shadow: 0 4px 10px -4px rgba(0,0,0,.25); }
+.ev .date small { display: block; font-size: 9px; font-weight: 700; color: var(--bleu); }
+.ev .date b { display: block; font-size: 18px; line-height: 1; font-weight: 700; }
+.ev .date i { display: block; font-size: 9px; font-style: normal; color: var(--gris); }
+.ev .co { padding: 24px 12px 12px; }
+.ev .co h4 { font-size: 17px; letter-spacing: -.03em; }
+.ev .meta { display: flex; gap: 12px; color: var(--gris); font-size: 11.5px; margin-top: 5px; align-items: center; }
+.ev .meta span { display: flex; align-items: center; gap: 4px; }
+.ev .meta svg { width: 12px; height: 12px; }
+.ev .bas { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.tetes { display: flex; }
+.tetes img, .tetes i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; margin-left: -7px; object-fit: cover; display: grid; place-items: center; font-style: normal; font-size: 9px; font-weight: 700; }
+.tetes img:first-child, .tetes i:first-child { margin-left: 0; }
+.ev .bas p { font-size: 11.5px; color: var(--gris); }
+.ev .bas p b { color: var(--encre); }
+.btn-n { margin-left: auto; height: 34px; padding: 0 14px 0 6px; border-radius: 999px; background: var(--encre); color: #fff; font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
+.btn-n .fl { width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--encre); display: grid; place-items: center; }
+.btn-n .fl svg { width: 12px; height: 12px; stroke-width: 2.8; }
+.btn-r { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #E5E5EA; display: grid; place-items: center; }
+.btn-r svg { width: 15px; height: 15px; }
+
+.onglets { position: absolute; left: 14px; right: 14px; bottom: 26px; height: 60px; border-radius: 30px; background: var(--encre); display: flex; align-items: center; padding: 0 5px; z-index: 8;
+  box-shadow: 0 10px 24px -10px rgba(0,0,0,.5); }
+.onglet { flex: 1; height: 50px; border-radius: 25px; display: grid; place-items: center; align-content: center; gap: 2px; color: #C9C9D3; font-size: 9px; font-weight: 600; }
+.onglet svg { width: 18px; height: 18px; }
+.onglet.on { background: #fff; color: var(--encre); }
+.barre-acc { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--encre); z-index: 9; }
+.fondu { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(rgba(243,243,245,0), #F3F3F5 70%); z-index: 7; }
+
+/* Personnes */
+.selects { display: flex; gap: 8px; padding: 12px 16px 0; }
+.select { flex: 1; height: 38px; background: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 12px; font-weight: 500; }
+.select svg { width: 14px; height: 14px; }
+.ss-titre { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 16px 8px; font-weight: 700; font-size: 15px; letter-spacing: -.02em; }
+.ss-titre small { font-weight: 500; font-size: 11px; color: var(--gris); }
+.suggestions { display: flex; gap: 8px; padding: 0 16px; overflow: hidden; }
+.sugg { width: 112px; flex: none; background: #fff; border-radius: 16px; padding: 14px 8px 10px; text-align: center; }
+.sugg img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 8px; }
+.sugg b { display: block; font-size: 12.5px; }
+.sugg small { display: block; font-size: 10px; color: var(--bleu); font-weight: 600; margin: 2px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suivre { height: 28px; border-radius: 9px; background: var(--bleu); color: #fff; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; }
+.pers { background: #fff; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.pers img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+.pers b { display: block; font-size: 14px; }
+.pers small { display: block; font-size: 11px; color: var(--gris); }
+.pers .tags { display: flex; gap: 4px; margin-top: 5px; }
+.pers .tags i { font-style: normal; font-size: 10px; background: #F1F1F4; border-radius: 6px; padding: 2px 6px; color: #3C3C48; font-weight: 600; }
+.pers .sv { margin-left: auto; height: 30px; padding: 0 12px; border-radius: 9px; border: 1px solid #E5E5EA; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; }
+.pers .sv.ok { background: var(--encre); color: #fff; border-color: var(--encre); }
+
+/* Fiche d'événement */
+.haut-photo { height: 300px; position: relative; }
+.haut-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.haut-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(14,14,18,.35), rgba(14,14,18,0) 35%, rgba(14,14,18,.85)); }
+.haut-photo .sb { position: absolute; top: 0; left: 0; right: 0; color: #fff; z-index: 2; }
+.haut-photo .nav { position: absolute; top: 56px; left: 16px; right: 16px; display: flex; justify-content: space-between; z-index: 2; }
+.haut-photo .nav span { height: 36px; min-width: 36px; padding: 0 12px; border-radius: 12px; background: rgba(14,14,18,.75); color: #fff; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; justify-content: center; }
+.haut-photo .nav svg { width: 15px; height: 15px; }
+.haut-photo .txt { position: absolute; left: 16px; right: 16px; bottom: 16px; color: #fff; z-index: 2; }
+.haut-photo .txt .av { display: inline-block; font-size: 10.5px; font-weight: 700; background: rgba(255,255,255,.2); border-radius: 999px; padding: 3px 9px; margin-bottom: 8px; }
+.haut-photo .txt small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; opacity: .85; }
+.haut-photo .txt h3 { font-size: 25px; letter-spacing: -.04em; line-height: 1.1; margin-top: 3px; }
+.haut-photo .txt p { font-size: 13px; opacity: .85; margin-top: 2px; }
+.bloc { padding: 14px 16px 0; }
+.jauge-l { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; }
+.jauge-l span { display: flex; gap: 6px; align-items: center; }
+.jauge-l svg { width: 15px; height: 15px; }
+.jauge-l em { font-style: normal; color: var(--bleu); }
+.jauge { height: 7px; border-radius: 4px; background: #E3E3E9; margin-top: 8px; overflow: hidden; }
+.jauge i { display: block; height: 100%; border-radius: 4px; background: var(--bleu); }
+.etiq { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--gris); margin: 16px 0 8px; display: flex; align-items: center; gap: 6px; }
+.etiq svg { width: 13px; height: 13px; }
+.potes-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.potes-puces span { background: #fff; border-radius: 999px; padding: 4px 10px 4px 4px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.potes-puces img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.case { background: #fff; border-radius: 14px; padding: 11px 12px; }
+.case small { display: flex; gap: 5px; align-items: center; font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--gris); }
+.case small svg { width: 12px; height: 12px; }
+.case b { display: block; font-size: 13px; margin-top: 6px; }
+.case p { font-size: 11.5px; color: var(--gris); }
+.gros-btn { position: absolute; left: 16px; right: 16px; bottom: 34px; height: 52px; border-radius: 16px; background: var(--bleu); color: #fff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 8; box-shadow: 0 10px 20px -10px rgba(29,85,240,.8); }
+.gros-btn svg { width: 18px; height: 18px; stroke-width: 2.6; }
+
+/* Pass */
+.pass { margin: 12px 16px 0; background: var(--bleu); border-radius: 22px; padding: 16px; color: #fff; }
+.pass .l1 { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; opacity: .9; }
+.pass .actif { background: rgba(255,255,255,.2); border-radius: 999px; padding: 3px 8px; letter-spacing: 0; display: flex; gap: 5px; align-items: center; }
+.pass .actif i { width: 6px; height: 6px; border-radius: 50%; background: #6CF08F; }
+.pass h3 { font-size: 20px; letter-spacing: -.03em; margin-top: 4px; }
+.qr { background: #fff; border-radius: 16px; margin-top: 14px; padding: 18px; display: grid; place-items: center; }
+.qr canvas { width: 200px; height: 200px; image-rendering: pixelated; display: block; }
+.pass .pdf { margin-top: 12px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 700; font-size: 12.5px; }
+.pass .pdf svg { width: 15px; height: 15px; }
+.pass h4 { font-size: 17px; letter-spacing: -.03em; margin-top: 14px; }
+.pass .l3 { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 12px; opacity: .92; }
+.pass .l3 span { background: rgba(255,255,255,.18); border-radius: 999px; padding: 3px 9px; font-weight: 700; font-size: 11px; display: flex; gap: 4px; align-items: center; }
+.pass .l3 svg { width: 12px; height: 12px; }
+.mini-pass { margin: 10px 16px 0; background: #fff; border-radius: 18px; padding: 12px; display: flex; gap: 12px; align-items: center; }
+.mini-pass img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
+.mini-pass small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .06em; }
+.mini-pass b { display: block; font-size: 14.5px; margin-top: 2px; }
+.mini-pass p { font-size: 11.5px; color: var(--gris); }
+
+/* Sport */
+.partie { background: #fff; border-radius: 18px; padding: 12px; display: flex; gap: 12px; }
+.partie > img { width: 76px; height: 92px; border-radius: 12px; object-fit: cover; flex: none; }
+.partie .cx { flex: 1; min-width: 0; }
+.partie .l1 { display: flex; justify-content: space-between; align-items: center; }
+.niv { font-size: 10px; font-weight: 700; color: var(--sport); background: #FDE7E6; border-radius: 6px; padding: 2px 7px; }
+.qd { font-size: 10px; font-weight: 700; color: #fff; background: var(--encre); border-radius: 6px; padding: 3px 7px; }
+.partie small.k { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; color: var(--gris); margin-top: 7px; }
+.partie b { display: block; font-size: 15.5px; letter-spacing: -.02em; }
+.partie p { font-size: 11px; color: var(--gris); margin-top: 1px; }
+.partie .bas { display: flex; align-items: center; margin-top: 8px; }
+.partie .bas .place { font-size: 10.5px; color: var(--gris); margin-left: 6px; }
+.rejoindre { margin-left: auto; height: 30px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--encre); color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.rejoindre i { width: 20px; height: 20px; border-radius: 50%; background: #fff; color: var(--encre); display: grid; place-items: center; }
+.rejoindre svg { width: 11px; height: 11px; stroke-width: 2.8; }
+.tetes .libre { border: 1.5px dashed #B9B9C4; background: #fff; color: var(--gris); }
+
+/* Culture */
+.cult { background: #fff; border-radius: 18px; overflow: hidden; }
+.cult .ph { height: 118px; position: relative; }
+.cult .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cult .ph .bd { position: absolute; top: 10px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+.cult .ph .bd i { width: 6px; height: 6px; border-radius: 50%; background: #2FBF5B; }
+.cult .co { padding: 11px 12px 12px; }
+.cult small.k { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; color: var(--culture); }
+.cult h4 { font-size: 16px; letter-spacing: -.03em; margin-top: 2px; }
+.cult .org { display: flex; gap: 5px; align-items: center; font-size: 11px; font-weight: 600; margin-top: 4px; }
+.cult .org svg, .cult .lieu svg { width: 12px; height: 12px; }
+.cult .lieu { display: flex; gap: 5px; align-items: center; font-size: 11px; color: var(--gris); margin-top: 2px; }
+.cult .bas { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.btn-v { margin-left: auto; height: 34px; padding: 0 14px 0 6px; border-radius: 999px; background: var(--culture); color: #fff; font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
+.btn-v .fl { width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--culture); display: grid; place-items: center; }
+.btn-v .fl svg { width: 12px; height: 12px; stroke-width: 2.8; }
+
+/* Moi */
+.profil { margin: 6px 16px 0; background: var(--bleu); border-radius: 22px; padding: 16px; color: #fff; }
+.profil .l1 { display: flex; gap: 12px; align-items: center; }
+.profil img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,.5); }
+.profil b { display: block; font-size: 19px; letter-spacing: -.03em; }
+.profil small { display: block; font-size: 12px; opacity: .85; }
+.profil .chiffres { display: flex; gap: 8px; margin-top: 14px; }
+.profil .chiffres span { flex: 1; background: rgba(255,255,255,.16); border-radius: 12px; padding: 9px 10px; font-size: 11px; }
+.profil .chiffres strong { font-size: 17px; margin-right: 5px; }
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; padding: 10px 16px 0; }
+.stat { background: #fff; border-radius: 14px; padding: 11px; }
+.stat .ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; margin-bottom: 10px; }
+.stat .ico svg { width: 16px; height: 16px; }
+.stat b { display: block; font-size: 19px; letter-spacing: -.03em; }
+.stat small { font-size: 11px; color: var(--gris); }
+.niveau { margin: 10px 16px 0; background: #fff; border-radius: 18px; padding: 14px; }
+.niveau .l1 { display: flex; align-items: center; gap: 10px; }
+.niveau .rn { width: 38px; height: 38px; border-radius: 50%; background: var(--bleu); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 17px; }
+.niveau .l1 > div:last-child { flex: 1; }
+.niveau .l1 p { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--bleu); letter-spacing: .04em; }
+.niveau .l1 p span { color: var(--encre); letter-spacing: 0; }
+.niveau .jauge { margin-top: 6px; }
+.niveau .resume { font-size: 11px; color: var(--gris); margin-top: 10px; }
+.badges { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px 6px; margin-top: 14px; text-align: center; }
+.badge i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 5px; color: #fff; }
+.badge i svg { width: 20px; height: 20px; }
+.badge i.verr { background: #fff; border: 1.5px dashed #C3C3CD; color: #A0A0AC; }
+.badge span { font-size: 10px; font-weight: 600; color: #3C3C48; }
+
+/* Dernière planche */
+.logo-geant { position: absolute; left: 50%; top: 330px; width: 520px; margin-left: -260px; }
+.d8 .nom { position: absolute; left: 0; right: 0; top: 700px; text-align: center; font-size: 250px; font-weight: 700; letter-spacing: -.06em; line-height: 1; }
+.sortir { position: absolute; left: 50%; top: 1030px; transform: translateX(-50%) rotate(-3deg); background: var(--encre); color: #fff; font-weight: 700; font-size: 84px; letter-spacing: -.045em; padding: 20px 56px 30px; border-radius: 999px; white-space: nowrap; }
+.atouts { position: absolute; left: 90px; right: 90px; top: 1300px; display: grid; gap: 22px; }
+.atout { display: flex; align-items: center; gap: 30px; background: #fff; color: var(--encre); border-radius: 36px; padding: 26px 30px; box-shadow: 0 30px 50px -30px rgba(0,0,0,.55); }
+.atout .pas { width: 104px; height: 104px; border-radius: 28px; overflow: hidden; flex: none; display: grid; place-items: center; color: #fff; }
+.atout .pas img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.atout .pas svg { width: 52px; height: 52px; }
+.atout b { display: block; font-size: 44px; letter-spacing: -.04em; }
+.atout small { display: block; font-size: 30px; color: var(--gris); font-weight: 500; margin-top: 2px; }
+.pied { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; font-size: 34px; font-weight: 600; color: rgba(255,255,255,.88); }
+.pied strong { color: #fff; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-filtres" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-musique" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-ajout" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
+    <symbol id="i-fleche" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-coche" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-partage" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-gens" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></symbol>
+    <symbol id="i-coupe" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+    <symbol id="i-musee" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2 10l10-6 10 6z"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v2M13 11v2M13 16v2"/></symbol>
+    <symbol id="i-moi" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-etoile" viewBox="0 0 24 24"><path d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1 6.1L12 17.1 6.5 20l1-6.1L3 9.5l6.2-.9z"/></symbol>
+    <symbol id="i-carte" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-telecharger" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>
+    <symbol id="i-masque" viewBox="0 0 24 24"><path d="M4 5h16v6a8 8 0 0 1-16 0z"/><path d="M9 10h.01M15 10h.01M9 15c1.5 1 4.5 1 6 0"/></symbol>
+    <symbol id="i-batiment" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01"/></symbol>
+    <symbol id="i-lune" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></symbol>
+    <symbol id="i-flamme" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8a7 7 0 0 0 7 7z"/></symbol>
+    <symbol id="i-drapeau" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-portefeuille" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h.01M3 10h18M7 6V4h10v2"/></symbol>
+    <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+    <symbol id="i-eclair" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  </defs>
+</svg>
+
+<!-- Modèles réutilisés par le script -->
+<template id="t-sb"><div class="sb"><span>21:42</span><span class="dr">
+  <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z M3.4 6.8a6.6 6.6 0 0 1 9.2 0l-1.4 1.4a4.6 4.6 0 0 0-6.4 0z M1.1 4.5a9.8 9.8 0 0 1 13.8 0l-1.4 1.4a7.8 7.8 0 0 0-11 0z" fill="currentColor"/></svg>
+  <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".4"/></svg>
+</span></div></template>
+
+<!-- ─────────────── 1 : Explorer ─────────────── -->
+<section class="d bleue" id="s1">
+  <div class="marque" data-marque="encre-blanc">Outsee</div>
+  <h1>Vois où sortent<br><span class="pil noire">tes potes.</span></h1>
+  <div class="sous">Les soirées de Clermont, et qui y va.</div>
+  <div class="tel"><div class="vitre"><div class="ecran">
+    <div class="ile"></div><div data-sb></div>
+    <div class="entete"><div class="logo-app" data-logo></div><span class="nom">Outsee</span><span class="bt"><svg class="ic"><use href="#i-loupe"/></svg></span><span class="bt"><svg class="ic"><use href="#i-cloche"/></svg></span></div>
+    <div class="t-app">Les bons plans <span class="p">du moment.</span></div>
+    <div class="puces"><span class="puce"><svg class="ic"><use href="#i-filtres"/></svg>Filtres</span><span class="puce on">Tout</span><span class="puce"><span class="pt" style="background:var(--culture)"><svg class="ic"><use href="#i-musique"/></svg></span>Boîtes</span><span class="puce"><span class="pt" style="background:#F08A24"><svg class="ic"><use href="#i-micro"/></svg></span>Concerts</span><span class="puce">Bars</span></div>
+    <div class="carreaux"><div class="carreau"><svg class="ic"><use href="#i-etoile"/></svg>Pour moi</div><div class="carreau"><svg class="ic"><use href="#i-carte"/></svg>Carte</div></div>
+    <div class="liste">
+      <div class="ev"><div class="ph"><img data-u="1470225620780-dba8ba36b745" data-w="800" data-h="300"><span class="bd g">À venir</span><span class="bd dr"><svg class="ic"><use href="#i-musique"/></svg>Techno</span><div class="date"><small>VEN</small><b>12</b><i>Déc</i></div></div>
+        <div class="co"><h4>Nuit techno : Basalte</h4><div class="meta"><span><svg class="ic"><use href="#i-pin"/></svg>L'Entrepôt 63</span><span><svg class="ic"><use href="#i-horloge"/></svg>23h30</span></div>
+        <div class="bas"><div class="tetes"><img data-u="1494790108377-be9c29b29330" data-w="60"><img data-u="1539571696357-5a69c17a67c6" data-w="60"><img data-u="1534528741775-53994a69daeb" data-w="60"></div><p><b>Chloé</b> et 24 potes y vont</p></div>
+        <div class="bas" style="justify-content:flex-end"><span class="btn-r" style="margin-left:auto"><svg class="ic"><use href="#i-ajout"/></svg></span><span class="btn-n" style="margin-left:0"><span class="fl"><svg class="ic"><use href="#i-fleche"/></svg></span>S'inscrire</span></div></div></div>
+      <div class="ev"><div class="ph"><img data-u="1501281668745-f7f57925c3b4" data-w="800" data-h="300"><span class="bd g">À venir</span><span class="bd dr"><svg class="ic"><use href="#i-micro"/></svg>Pop</span><div class="date"><small>SAM</small><b>13</b><i>Déc</i></div></div>
+        <div class="co"><h4>Live pop au Volcan</h4><div class="meta"><span><svg class="ic"><use href="#i-pin"/></svg>Le Volcan Club</span><span><svg class="ic"><use href="#i-horloge"/></svg>22h</span></div></div></div>
+    </div>
+    <div class="fondu"></div><div data-onglets="0"></div><div class="barre-acc"></div>
+  </div></div></div>
+  <div class="carte" style="left:40px; top:1560px; transform:rotate(-4deg)"><div class="grappe"><img data-u="1662850886700-4ec19bd30d11" data-w="140"><img data-u="1757744705465-ea08b0ddc38a" data-w="140"><img data-u="1517841905240-472988babdf9" data-w="140"></div><div><b>Léa, Sam et 12 potes</b><small>vont au concert ce soir</small></div></div>
+  <svg class="etoile" style="left:1040px; top:560px; width:80px; height:80px" viewBox="0 0 24 24"><path d="M12 0c.8 6.5 5.5 11.2 12 12-6.5.8-11.2 5.5-12 12-.8-6.5-5.5-11.2-12-12C6.5 11.2 11.2 6.5 12 0z" fill="#0E0E12"/></svg>
+</section>
+
+<!-- ─────────────── 2 : Fiche d'événement ─────────────── -->
+<section class="d nuit" id="s2">
+  <div class="marque" data-marque="blanc-bleu">Outsee</div>
+  <h1>Ta soirée,<br><span class="pil">en deux clics.</span></h1>
+  <div class="sous">Tu t'inscris, ton billet arrive dans ton pass.</div>
+  <div class="tel"><div class="vitre"><div class="ecran">
+    <div class="ile"></div>
+    <div class="haut-photo"><img data-u="1470229722913-7c0e2dbbafd3" data-w="800" data-h="620"><div data-sb></div>
+      <div class="nav"><span><svg class="ic"><use href="#i-retour"/></svg></span><span><svg class="ic"><use href="#i-partage"/></svg>Partager</span></div>
+      <div class="txt"><span class="av">À venir</span><small>CONCERT · VEN 12 DÉC</small><h3>Concert en plein air</h3><p>Place de Jaude, Clermont-Ferrand</p></div></div>
+    <div class="bloc">
+      <div class="jauge-l"><span><svg class="ic"><use href="#i-gens"/></svg>86 / 120 inscrits</span><em>72 %</em></div>
+      <div class="jauge"><i style="width:72%"></i></div>
+      <div class="etiq">TES POTES QUI Y VONT</div>
+      <div class="potes-puces"><span><img data-u="1662850886700-4ec19bd30d11" data-w="60">Léa</span><span><img data-u="1757744705465-ea08b0ddc38a" data-w="60">Sam</span><span><img data-u="1630939687530-241d630735df" data-w="60">Inès</span><span><img data-u="1525457136159-8878648a7ad0" data-w="60">Nathan</span><span><img data-u="1494790108377-be9c29b29330" data-w="60">Camille</span><span><img data-u="1539571696357-5a69c17a67c6" data-w="60">Hugo</span></div>
+      <div class="deux"><div class="case"><small><svg class="ic"><use href="#i-horloge"/></svg>DATE &amp; HEURE</small><b>12 déc. 2026</b><p>20h30 – 23h30</p></div><div class="case"><small><svg class="ic"><use href="#i-pin"/></svg>LIEU</small><b>Place de Jaude</b><p>Clermont-Ferrand</p></div></div>
+      <div class="etiq">À PROPOS</div>
+      <p style="font-size:12.5px; line-height:1.45; color:#3C3C48">Trois groupes de la scène clermontoise, en plein air et en accès libre pour les étudiants.</p>
+    </div>
+    <div class="gros-btn"><svg class="ic"><use href="#i-coche"/></svg>Je m'inscris</div><div class="barre-acc"></div>
+  </div></div></div>
+  <div class="carte" style="left:600px; top:1640px; transform:rotate(4deg)"><div class="pas" style="background:#2FBF5B"><svg class="ic" style="stroke-width:3"><use href="#i-coche"/></svg></div><div><b>C'est noté !</b><small>Ton billet est dans ton pass</small></div></div>
+  <svg class="pointilles" style="top:2380px; height:240px" viewBox="0 0 1206 240"><path d="M-10 60 C 200 200, 400 220, 640 150" fill="none" stroke="#1D55F0" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 24"/></svg>
+</section>
+
+<!-- ─────────────── 3 : Personnes ─────────────── -->
+<section class="d claire" id="s3">
+  <div class="marque" data-marque="encre-bleu">Outsee</div>
+  <h1>Trouve tes<br><span class="pil">futurs potes.</span></h1>
+  <div class="sous">Des étudiants de ton école, avec tes passions.</div>
+  <div class="tel"><div class="vitre"><div class="ecran">
+    <div class="ile"></div><div data-sb></div>
+    <div class="entete"><div class="logo-app" data-logo></div><span class="nom">Outsee</span><span class="bt"><svg class="ic"><use href="#i-loupe"/></svg></span><span class="bt"><svg class="ic"><use href="#i-cloche"/></svg></span></div>
+    <div class="t-app">Trouve tes <span class="p">futurs potes.</span></div>
+    <div class="selects"><div class="select">Toutes les écoles<svg class="ic"><use href="#i-bas"/></svg></div><div class="select">Tous les intérêts<svg class="ic"><use href="#i-bas"/></svg></div></div>
+    <div class="ss-titre">À suivre <small>D'après tes goûts</small></div>
+    <div class="suggestions">
+      <div class="sugg"><img data-u="1662850886700-4ec19bd30d11" data-w="120"><b>Léa D.</b><small>#Concerts #Running</small><div class="suivre">+ Suivre</div></div>
+      <div class="sugg"><img data-u="1525457136159-8878648a7ad0" data-w="120"><b>Nathan R.</b><small>#Padel #Sorties</small><div class="suivre">+ Suivre</div></div>
+      <div class="sugg"><img data-u="1517841905240-472988babdf9" data-w="120"><b>Margaux L.</b><small>#Expos #Boîtes</small><div class="suivre">+ Suivre</div></div>
+    </div>
+    <div class="liste">
+      <div class="pers"><img data-u="1757744705465-ea08b0ddc38a" data-w="90"><div><b>Sam B.</b><small>UCA · L3</small><div class="tags"><i>#Sorties</i><i>#Foot</i></div></div><span class="sv ok">Abonné</span></div>
+      <div class="pers"><img data-u="1630939687530-241d630735df" data-w="90"><div><b>Inès F.</b><small>IFSI · L2</small><div class="tags"><i>#Running</i><i>#Concerts</i></div></div><span class="sv">+ Suivre</span></div>
+      <div class="pers"><img data-u="1539571696357-5a69c17a67c6" data-w="90"><div><b>Hugo M.</b><small>INP · Ingénieurs</small><div class="tags"><i>#Gaming</i></div></div><span class="sv">+ Suivre</span></div>
+      <div class="pers"><img data-u="1494790108377-be9c29b29330" data-w="90"><div><b>Camille G.</b><small>ESC Clermont · M1</small><div class="tags"><i>#Expos</i><i>#Théâtre</i></div></div><span class="sv">+ Suivre</span></div>
+    </div>
+    <div class="fondu"></div><div data-onglets="1"></div><div class="barre-acc"></div>
+  </div></div></div>
+  <div class="rond-flottant" style="left:950px; top:600px; background:var(--bleu); transform:rotate(10deg)"><svg viewBox="0 0 24 24" fill="#fff"><use href="#i-coeur"/></svg></div>
+  <div class="carte" style="left:40px; top:1700px; transform:rotate(-4deg)"><div class="pas"><img data-u="1662850886700-4ec19bd30d11" data-w="170"></div><div><b>Léa te suit</b><small>2 squads en commun</small></div></div>
+  <svg class="pointilles" style="top:2440px; height:180px" viewBox="0 0 1206 180"><path d="M560 120 C 760 160, 980 120, 1220 20" fill="none" stroke="#1D55F0" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 24"/></svg>
+</section>
+
+<!-- ─────────────── 4 : Pass ─────────────── -->
+<section class="d bleue" id="s4">
+  <div class="marque" data-marque="encre-blanc">Outsee</div>
+  <h1>Ton pass,<br><span class="pil noire">en poche.</span></h1>
+  <div class="sous">Un QR code par sortie, scanné à l'entrée.</div>
+  <div class="tel"><div class="vitre"><div class="ecran">
+    <div class="ile"></div><div data-sb></div>
+    <div class="entete"><div class="logo-app" data-logo></div><span class="nom">Outsee</span><span class="bt"><svg class="ic"><use href="#i-cloche"/></svg></span></div>
+    <div class="t-app">Ton pass, <span class="p">en poche.</span></div>
+    <div class="pass">
+      <div class="l1"><span>PASS ÉTUDIANT · 1/3</span><span class="actif"><i></i>Actif</span></div>
+      <h3>Léa D.</h3>
+      <div class="qr"><canvas width="29" height="29" data-qr></canvas></div>
+      <div class="pdf"><svg class="ic"><use href="#i-telecharger"/></svg>Télécharger le billet (PDF)</div>
+      <h4>Concert en plein air</h4>
+      <div class="l3"><span style="background:none;padding:0;font-weight:500;font-size:12px">Ven. 12 déc. · 20h30</span><span><svg class="ic"><use href="#i-horloge"/></svg>Dans 2 h</span></div>
+    </div>
+    <div class="mini-pass"><img data-u="1626224583764-f87db24ac4ea" data-w="120"><div><small style="color:var(--sport)">PASS SPORT · 2/3</small><b>Badminton du jeudi</b><p>Jeu. 18 déc. · 19h · Gymnase Thévenet</p></div></div>
+    <div class="fondu"></div><div data-onglets="4"></div><div class="barre-acc"></div>
+  </div></div></div>
+  <div class="carte noire" style="left:600px; top:2115px; transform:rotate(-4deg)"><div class="pas" style="background:#2FBF5B"><svg class="ic" style="stroke-width:3"><use href="#i-coche"/></svg></div><div><b>Entrée validée</b><small>Scanné à 20h41</small></div></div>
+  <svg class="etoile" style="left:70px; top:2260px; width:110px; height:110px" viewBox="0 0 24 24"><path d="M12 0c.8 6.5 5.5 11.2 12 12-6.5.8-11.2 5.5-12 12-.8-6.5-5.5-11.2-12-12C6.5 11.2 11.2 6.5 12 0z" fill="#fff"/></svg>
+</section>
+
+<!-- ─────────────── 5 : Sport ─────────────── -->
+<section class="d rouge" id="s5">
+  <div class="marque" data-marque="encre-blanc">Outsee</div>
+  <h1>Plus jamais de<br>sport <span class="pil blanche">seul.</span></h1>
+  <div class="sous">Rejoins une partie, il manque toujours quelqu'un.</div>
+  <div class="tel"><div class="vitre"><div class="ecran">
+    <div class="ile"></div><div data-sb></div>
+    <div class="entete"><div class="logo-app" data-logo style="background:var(--sport)"></div><span class="nom">Outsee</span><span class="creer"><svg class="ic"><use href="#i-plus"/></svg>Créer</span><span class="bt"><svg class="ic"><use href="#i-cloche"/></svg></span></div>
+    <div class="t-app">Ne fais pas de sport <span class="p r">tout seul.</span></div>
+    <div class="puces"><span class="puce"><svg class="ic"><use href="#i-filtres"/></svg>Filtres</span><span class="puce on">Tout</span><span class="puce">Padel</span><span class="puce">Foot</span><span class="puce">Running</span><span class="puce">Basket</span></div>
+    <div class="carreaux"><div class="carreau noir"><span class="n">12</span><svg class="ic"><use href="#i-gens"/></svg>Parties à compléter</div><div class="carreau"><span class="n">8</span><svg class="ic"><use href="#i-pin"/></svg>Terrains libres</div><div class="carreau"><svg class="ic"><use href="#i-drapeau"/></svg>Mes squads</div></div>
+    <div class="liste">
+      <div class="partie"><img data-u="1494177310973-4841f7d5a882" data-w="180" data-h="220"><div class="cx"><div class="l1"><span class="niv">Tous niveaux</span><span class="qd">Mer. 17 déc · 19h</span></div><small class="k">FOOT À 5 · TERRAIN B</small><b>Five des Cézeaux</b><p>10 joueurs · par Louna</p>
+        <div class="bas"><div class="tetes"><img data-u="1757744705465-ea08b0ddc38a" data-w="60"><img data-u="1525457136159-8878648a7ad0" data-w="60"><img data-u="1539571696357-5a69c17a67c6" data-w="60"><i class="libre">+</i></div><span class="place">2 places</span><span class="rejoindre">Rejoindre<i><svg class="ic"><use href="#i-fleche"/></svg></i></span></div></div></div>
+      <div class="partie"><img data-u="1540539234-c14a20fb7c7b" data-w="180" data-h="220"><div class="cx"><div class="l1"><span class="niv">Inter.</span><span class="qd">Dim. 21 déc · 10h</span></div><small class="k">RUNNING · 8 KM</small><b>Footing du dimanche</b><p>Parc Montjuzet · par Inès</p>
+        <div class="bas"><div class="tetes"><img data-u="1630939687530-241d630735df" data-w="60"><img data-u="1662850886700-4ec19bd30d11" data-w="60"><i class="libre">+</i></div><span class="place">4 places</span><span class="rejoindre">Rejoindre<i><svg class="ic"><use href="#i-fleche"/></svg></i></span></div></div></div>
+      <div class="partie"><img data-u="1546519638-68e109498ffc" data-w="180" data-h="220"><div class="cx"><div class="l1"><span class="niv">Tous niveaux</span><span class="qd">Jeu. 18 déc · 18h</span></div><small class="k">BASKET · 3 CONTRE 3</small><b>Street basket</b><p>6 joueurs · par Hugo</p>
+        <div class="bas"><div class="tetes"><img data-u="1539571696357-5a69c17a67c6" data-w="60"><i class="libre">+</i></div><span class="place">1 place</span><span class="rejoindre">Rejoindre<i><svg class="ic"><use href="#i-fleche"/></svg></i></span></div></div></div>
+    </div>
+    <div class="fondu"></div><div data-onglets="2"></div><div class="barre-acc"></div>
+  </div></div></div>
+  <div class="carte" style="left:40px; top:1180px; transform:rotate(-5deg)"><div class="pas"><img data-u="1626224583764-f87db24ac4ea" data-w="170"></div><div><b>Badminton</b><small>Il manque 1 joueur</small></div></div>
+  <svg class="pointilles" style="top:2420px; height:200px" viewBox="0 0 1206 200"><path d="M600 150 C 800 170, 1000 120, 1220 30" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 24"/></svg>
+</section>
+
+<!-- ─────────────── 6 : Culture ─────────────── -->
+<section class="d violette" id="s6">
+  <div class="marque" data-marque="encre-blanc">Outsee</div>
+  <h1>La culture,<br><span class="pil blanche">en ville.</span></h1>
+  <div class="sous">Expos, concerts, spectacles : souvent gratuits.</div>
+  <div class="tel"><div class="vitre"><div class="ecran">
+    <div class="ile"></div><div data-sb></div>
+    <div class="entete"><div class="logo-app" data-logo style="background:var(--culture)"></div><span class="nom">Outsee</span><span class="bt"><svg class="ic"><use href="#i-cloche"/></svg></span></div>
+    <div class="t-app">La culture <span class="p v">en ville.</span></div>
+    <div class="puces"><span class="puce on">Tout</span><span class="puce"><span class="pt" style="background:#E2458A"><svg class="ic"><use href="#i-image"/></svg></span>Expo</span><span class="puce"><span class="pt" style="background:var(--culture)"><svg class="ic"><use href="#i-micro"/></svg></span>Concert</span><span class="puce"><span class="pt" style="background:#F0A21F"><svg class="ic"><use href="#i-masque"/></svg></span>Spectacle</span></div>
+    <div class="liste">
+      <div class="cult"><div class="ph"><img data-u="1507643179773-3e975d7ac515" data-w="800" data-h="260"><span class="bd" style="left:10px;background:#fff"><i></i>En cours</span><span class="bd" style="right:10px;background:var(--encre);color:#fff">Gratuit</span></div>
+        <div class="co"><small class="k">EXPO · JUSQU'AU 27 DÉC</small><h4>Basalte, matière du volcan</h4><div class="org"><svg class="ic"><use href="#i-batiment"/></svg>Galerie Pierre-Noire</div><div class="lieu"><svg class="ic"><use href="#i-pin"/></svg>7 rue des Gras · Entrée libre</div>
+        <div class="bas"><span class="btn-r" style="margin-left:auto"><svg class="ic"><use href="#i-ajout"/></svg></span><span class="btn-v" style="margin-left:0"><span class="fl"><svg class="ic"><use href="#i-fleche"/></svg></span>Je m'inscris</span></div></div></div>
+      <div class="cult"><div class="ph"><img data-u="1503095396549-807759245b35" data-w="800" data-h="260"><span class="bd" style="left:10px;background:#fff">Ven. 19 déc · 20h</span><span class="bd" style="right:10px;background:var(--encre);color:#fff">5 €</span></div>
+        <div class="co"><small class="k">SPECTACLE · IMPRO</small><h4>Match d'impro étudiant</h4><div class="org"><svg class="ic"><use href="#i-batiment"/></svg>Ligue d'impro de Clermont</div><div class="lieu"><svg class="ic"><use href="#i-pin"/></svg>Maison de la culture</div></div></div>
+    </div>
+    <div class="fondu"></div><div data-onglets="3"></div><div class="barre-acc"></div>
+  </div></div></div>
+  <div class="carte" style="left:640px; top:1880px; transform:rotate(4deg)"><div class="pas"><img data-u="1554907984-15263bfd63bd" data-w="170"></div><div><b>Nuit des musées</b><small>Sam. · Gratuit</small></div></div>
+  <svg class="etoile" style="left:80px; top:2280px; width:100px; height:100px" viewBox="0 0 24 24"><path d="M12 0c.8 6.5 5.5 11.2 12 12-6.5.8-11.2 5.5-12 12-.8-6.5-5.5-11.2-12-12C6.5 11.2 11.2 6.5 12 0z" fill="#0E0E12"/></svg>
+</section>
+
+<!-- ─────────────── 7 : Progression ─────────────── -->
+<section class="d claire" id="s7">
+  <div class="marque" data-marque="encre-bleu">Outsee</div>
+  <h1>Chaque sortie<br><span class="pil">te rapporte.</span></h1>
+  <div class="sous">Niveaux, badges et classement entre potes.</div>
+  <div class="tel"><div class="vitre"><div class="ecran">
+    <div class="ile"></div><div data-sb></div>
+    <div class="entete"><div class="logo-app" data-logo></div><span class="nom">Outsee</span><span class="bt"><svg class="ic"><use href="#i-cloche"/></svg></span></div>
+    <div class="profil"><div class="l1"><img data-u="1662850886700-4ec19bd30d11" data-w="120"><div><b>Léa Dubois</b><small>UCA · L3</small></div></div>
+      <div class="chiffres"><span><strong>48</strong>abonnés</span><span><strong>61</strong>abonnements</span></div></div>
+    <div class="stats">
+      <div class="stat"><div class="ico" style="background:#E8EEFE;color:var(--bleu)"><svg class="ic"><use href="#i-musique"/></svg></div><b>22</b><small>Sorties</small></div>
+      <div class="stat"><div class="ico" style="background:#FDE7E6;color:var(--sport)"><svg class="ic"><use href="#i-gens"/></svg></div><b>3</b><small>Squads</small></div>
+      <div class="stat"><div class="ico" style="background:#EFE9FE;color:var(--culture)"><svg class="ic"><use href="#i-musee"/></svg></div><b>9</b><small>Expos</small></div>
+    </div>
+    <div class="niveau"><div class="l1"><div class="rn">4</div><div><p>NIVEAU 4 <span>340 / 400 XP</span></p><div class="jauge"><i style="width:85%"></i></div></div></div>
+      <div class="resume">22 sorties · 3 squads · 61 abonnements · 7 avis</div>
+      <div class="badges">
+        <div class="badge"><i style="background:var(--citron);color:var(--encre)"><svg class="ic"><use href="#i-etoile"/></svg></i><span>Early bird</span></div>
+        <div class="badge"><i style="background:var(--bleu)"><svg class="ic"><use href="#i-coupe"/></svg></i><span>Premier pas</span></div>
+        <div class="badge"><i style="background:#3D7BF5"><svg class="ic"><use href="#i-gens"/></svg></i><span>Connectée</span></div>
+        <div class="badge"><i style="background:var(--sport)"><svg class="ic"><use href="#i-drapeau"/></svg></i><span>Team player</span></div>
+        <div class="badge"><i style="background:var(--encre)"><svg class="ic"><use href="#i-lune"/></svg></i><span>Noctambule</span></div>
+        <div class="badge"><i style="background:var(--culture)"><svg class="ic"><use href="#i-musee"/></svg></i><span>Curieuse</span></div>
+        <div class="badge"><i style="background:#F08A24"><svg class="ic"><use href="#i-flamme"/></svg></i><span>Régulière</span></div>
+        <div class="badge"><i class="verr"><svg class="ic"><use href="#i-etoile"/></svg></i><span>Critique</span></div>
+      </div></div>
+    <div class="fondu"></div><div data-onglets="5"></div><div class="barre-acc"></div>
+  </div></div></div>
+  <div class="carte noire" style="left:600px; top:2060px; transform:rotate(4deg)"><div class="pas" style="background:var(--citron);color:var(--encre)"><svg class="ic" style="stroke-width:2.6"><use href="#i-coupe"/></svg></div><div><b>1re du classement</b><small>Entre potes, ce mois-ci</small></div></div>
+  <svg class="pointilles" style="top:2400px; height:220px" viewBox="0 0 1206 220"><path d="M-10 40 C 200 180, 400 190, 560 130" fill="none" stroke="#1D55F0" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 24"/></svg>
+</section>
+
+<!-- ─────────────── 8 : La marque ─────────────── -->
+<section class="d d8 bleue" id="s8">
+  <div class="marque" data-marque="encre-blanc">Outsee</div>
+  <svg class="logo-geant" viewBox="0 0 512 300"><defs><clipPath id="bas8"><rect x="0" y="150" width="512" height="150"/></clipPath></defs>
+    <circle cx="186" cy="150" r="110" fill="none" stroke="#0E0E12" stroke-width="54"/>
+    <circle cx="326" cy="150" r="110" fill="none" stroke="#fff" stroke-width="54"/>
+    <circle cx="186" cy="150" r="110" fill="none" stroke="#0E0E12" stroke-width="54" clip-path="url(#bas8)"/></svg>
+  <div class="nom">Outsee.</div>
+  <div class="sortir">Sortir, ensemble.</div>
+  <div class="atouts">
+    <div class="atout"><div class="pas"><img data-u="1492684223066-81342ee5ff30" data-w="220"></div><div><b>Soirées</b><small>Bars, boîtes, concerts, BDE</small></div></div>
+    <div class="atout"><div class="pas"><img data-u="1494177310973-4841f7d5a882" data-w="220"></div><div><b>Sport</b><small>Des parties à rejoindre chaque jour</small></div></div>
+    <div class="atout"><div class="pas"><img data-u="1518998053901-5348d3961a04" data-w="220"></div><div><b>Culture</b><small>Expos, spectacles, patrimoine</small></div></div>
+    <div class="atout"><div class="pas"><img data-u="1529156069898-49953e39b3ac" data-w="220"></div><div><b>Tes potes</b><small>Vois qui y va, viens avec eux</small></div></div>
+  </div>
+  <div class="pied"><strong>Clermont-Ferrand</strong> · gratuite pour les étudiants</div>
+</section>
+
+<script>
+  // Photos Unsplash, recadrées par le serveur d'images.
+  document.querySelectorAll('img[data-u]').forEach(im => {
+    const w = im.dataset.w || 200, h = im.dataset.h || w;
+    im.src = `https://images.unsplash.com/photo-${im.dataset.u}?w=${w}&h=${h}&fit=crop&crop=faces,center&q=80`;
+    im.alt = '';
+  });
+  // Barre d'état
+  const sb = document.getElementById('t-sb').innerHTML;
+  document.querySelectorAll('[data-sb]').forEach(el => el.outerHTML = sb);
+  // Logos
+  const anneaux = (a, b) => `<svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="72" fill="none" stroke="${a}" stroke-width="34"/><circle cx="200" cy="100" r="72" fill="none" stroke="${b}" stroke-width="34"/></svg>`;
+  const teintes = { 'encre-blanc': ['#0E0E12', '#fff'], 'blanc-bleu': ['#fff', '#1D55F0'], 'encre-bleu': ['#0E0E12', '#1D55F0'] };
+  document.querySelectorAll('[data-marque]').forEach(el => el.insertAdjacentHTML('afterbegin', anneaux(...teintes[el.dataset.marque])));
+  document.querySelectorAll('[data-logo]').forEach(el => el.innerHTML = `<svg viewBox="0 0 300 200"><circle cx="100" cy="100" r="68" fill="none" stroke="#0E0E12" stroke-width="40"/><circle cx="200" cy="100" r="68" fill="none" stroke="#fff" stroke-width="40"/></svg>`);
+  // Barre d'onglets, comme l'app
+  const onglets = [['Explorer','i-loupe'],['Personnes','i-gens'],['Sport','i-coupe'],['Culture','i-musee'],['Pass','i-ticket'],['Moi','i-moi']];
+  document.querySelectorAll('[data-onglets]').forEach(el => {
+    const actif = +el.dataset.onglets;
+    el.outerHTML = '<div class="onglets">' + onglets.map(([n, i], k) =>
+      `<div class="onglet${k === actif ? ' on' : ''}"><svg class="ic"><use href="#${i}"/></svg>${n}</div>`).join('') + '</div>';
+  });
+  // QR code de démonstration (motif fixe, non lisible)
+  document.querySelectorAll('canvas[data-qr]').forEach(c => {
+    const x = c.getContext('2d'), n = 29; let g = 7;
+    const r = () => (g = (g * 16807) % 2147483647) / 2147483647;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.fillStyle = '#0E0E12';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (r() > .52) x.fillRect(i, j, 1, 1);
+    for (const [a, b] of [[0,0],[n-7,0],[0,n-7]]) {
+      x.fillStyle = '#fff'; x.fillRect(a - (a ? 1 : 0), b - (b ? 1 : 0), 8, 8);
+      x.fillStyle = '#0E0E12'; x.fillRect(a, b, 7, 7); x.fillStyle = '#fff'; x.fillRect(a+1, b+1, 5, 5); x.fillStyle = '#0E0E12'; x.fillRect(a+2, b+2, 3, 3);
+    }
+  });
+  const q = new URLSearchParams(location.search);
+  if (q.has('tout')) document.body.classList.add('tout');
+  else document.getElementById('s' + (q.get('s') || '1')).classList.add('on');
+</script>
+</body>
+</html>
