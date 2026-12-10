@@ -22,7 +22,9 @@
  *   php outils/semer_demo.php               # sème
  *   php outils/semer_demo.php --rafraichir  # retire puis ressème (dates recalées sur maintenant)
  *   php outils/semer_demo.php --nettoyer    # retire tout
- * Variables : MYSQLHOST, MYSQLPORT, MYSQLUSER, MYSQLPASSWORD, MYSQLDATABASE.
+ *   php outils/semer_demo.php --photos      # pose les photos sur le semis en place, sans rien recréer
+ * Variables : MYSQLHOST, MYSQLPORT, MYSQLUSER, MYSQLPASSWORD, MYSQLDATABASE
+ * (à défaut, includes/config.local.php).
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -34,11 +36,99 @@ date_default_timezone_set('Europe/Paris');
 
 const DOMAINE_DEMO = '@demo.outsee.invalid';
 
-$host = getenv('MYSQLHOST') ?: 'localhost';
-$name = getenv('MYSQLDATABASE') ?: 'outsee';
-$user = getenv('MYSQLUSER') ?: 'root';
-$pass = getenv('MYSQLPASSWORD') ?: '';
-$port = getenv('MYSQLPORT') ?: '3306';
+/**
+ * Photos de démonstration, rangées dans le dépôt (voir demo_images/CREDITS.md) :
+ *   - lieux/<clé>-1.jpg, <clé>-2.jpg… : photos des lieux et des clubs, la
+ *     première en couverture (elle remplace l'aplat de la rubrique sur les
+ *     cartes et la fiche) ;
+ *   - avatars/<prénom>.jpg : photo de profil de l'étudiant fictif.
+ * Une photo absente n'empêche rien : la carte garde son aplat, l'avatar son
+ * initiale.
+ */
+const DOSSIER_IMAGES_DEMO = __DIR__ . '/demo_images';
+
+require_once __DIR__ . '/../includes/uploads.php';
+
+/** Les fichiers copiés par ce semis, retirés si le semis échoue. */
+$fichiersCopies = [];
+
+/**
+ * Copie une photo de démonstration dans un dossier d'uploads sous un nom
+ * aléatoire, comme le ferait un vrai envoi. Null si la photo manque.
+ *
+ * @param list<string> $copies
+ */
+function copierPhotoDemo(string $source, string $dossier, array &$copies): ?string
+{
+    if (!is_file($source)) {
+        return null;
+    }
+    if (!is_dir($dossier) && !@mkdir($dossier, 0755, true) && !is_dir($dossier)) {
+        return null;
+    }
+    $nom = bin2hex(random_bytes(16)) . '.jpg';
+    if (!@copy($source, "$dossier/$nom")) {
+        return null;
+    }
+    $copies[] = "$dossier/$nom";
+
+    return $nom;
+}
+
+/** Identifiant ASCII d'un nom (« Zoé » => « zoe ») : e-mails des comptes et noms des photos. */
+function slugDemo(string $s): string
+{
+    return trim((string) preg_replace('/[^a-z0-9]+/', '.', strtolower(
+        strtr($s, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'ï' => 'i', 'î' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'É' => 'e'])
+    )), '.');
+}
+
+/**
+ * Pose les photos d'un lieu ou d'un club (lieux/<clé>-N.jpg), la première
+ * en couverture, avec la miniature des cartes du fil comme un vrai envoi.
+ *
+ * @param list<string> $copies
+ */
+function poserPhotosLieu(PDO $pdo, int $etabId, string $cle, array &$copies): int
+{
+    $sources = glob(DOSSIER_IMAGES_DEMO . "/lieux/$cle-*.jpg") ?: [];
+    natsort($sources);
+    $inserer = $pdo->prepare("INSERT INTO etablissement_photos (etablissement_id, fichier, position, categorie) VALUES (?, ?, ?, 'lieu')");
+    $position = 0;
+    foreach ($sources as $source) {
+        $nom = copierPhotoDemo($source, venuePhotoDir(), $copies);
+        if ($nom === null) {
+            continue;
+        }
+        if (creerMiniature(venuePhotoDir(), $nom)) {
+            $copies[] = venuePhotoDir() . "/mini/$nom";
+        }
+        $inserer->execute([$etabId, $nom, $position++]);
+    }
+
+    return $position;
+}
+
+/** Retire des fichiers d'uploads (et la miniature des photos de lieu). */
+function retirerFichiersDemo(array $avatars, array $photosLieux): void
+{
+    foreach ($avatars as $f) {
+        @unlink(avatarDir() . '/' . basename((string) $f));
+    }
+    foreach ($photosLieux as $f) {
+        @unlink(venuePhotoDir() . '/' . basename((string) $f));
+        @unlink(venuePhotoDir() . '/mini/' . basename((string) $f));
+    }
+}
+
+// Variables MYSQL* d'abord, puis includes/config.local.php, comme le site :
+// sur le VPS, il suffit de lancer le script depuis la version en service.
+require_once __DIR__ . '/../includes/config.php';
+$host = reglage('MYSQLHOST', 'host', 'localhost');
+$name = reglage('MYSQLDATABASE', 'name', 'outsee');
+$user = reglage('MYSQLUSER', 'user', 'root');
+$pass = reglage('MYSQLPASSWORD', 'pass', '');
+$port = reglage('MYSQLPORT', 'port', '3306');
 
 $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
 if (!in_array($host, ['localhost', '127.0.0.1'], true)) {
@@ -77,6 +167,9 @@ function nettoyerDemo(PDO $pdo): array
     $u = implode(',', array_map('intval', $comptes));
     $etabs = $pdo->query("SELECT id FROM etablissements WHERE user_id IN ($u)")->fetchAll(PDO::FETCH_COLUMN);
     $e = $etabs ? implode(',', array_map('intval', $etabs)) : '0';
+    // Les fichiers, relevés avant que les lignes qui les nomment disparaissent.
+    $avatars     = $pdo->query("SELECT photo FROM users WHERE id IN ($u) AND photo IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
+    $photosLieux = $pdo->query("SELECT fichier FROM etablissement_photos WHERE etablissement_id IN ($e)")->fetchAll(PDO::FETCH_COLUMN);
 
     $requetes = [
         'culture_inscriptions' => "DELETE FROM culture_inscriptions WHERE user_id IN ($u)
@@ -95,7 +188,8 @@ function nettoyerDemo(PDO $pdo): array
         'squad_membres'        => "DELETE FROM squad_membres WHERE user_id IN ($u)
                                       OR squad_id IN (SELECT id FROM squads WHERE createur_id IN ($u))",
         'squads'               => "DELETE FROM squads WHERE createur_id IN ($u)",
-        'etablissements'       => "DELETE FROM etablissements WHERE id IN ($e)",
+        'etablissement_photos' => "DELETE FROM etablissement_photos WHERE etablissement_id IN ($e)",
+        'etablissements'       =>"DELETE FROM etablissements WHERE id IN ($e)",
         'user_interets'        => "DELETE FROM user_interets WHERE user_id IN ($u)",
         'users'                => "DELETE FROM users WHERE id IN ($u)",
     ];
@@ -110,6 +204,7 @@ function nettoyerDemo(PDO $pdo): array
         $pdo->rollBack();
         throw $ex;
     }
+    retirerFichiersDemo($avatars, $photosLieux);
 
     return $retire;
 }
@@ -134,6 +229,54 @@ if ($nettoyer || $rafraichir) {
         exit(0);
     }
     echo "\n";
+}
+
+// --photos : pose les photos sur un semis déjà en base, sans rien recréer.
+// Les comptes, leurs mots de passe et les inscriptions restent tels quels ;
+// seuls les étudiants sans photo et les lieux sans photo en reçoivent.
+if (in_array('--photos', $argv, true)) {
+    /** Nom du lieu ou du club => clé de ses photos (lieux/<clé>-N.jpg). */
+    $clesLieux = [
+        'Le Comptoir des Salers' => 'salers', 'La Fabrique à Bulles' => 'bulles', 'Le Volcan Club' => 'volcan',
+        'L\'Entrepôt 63' => 'entrepot', 'Le Patio Saint-Pierre' => 'patio', 'Chez Margot' => 'margot',
+        'Le Monte-Charge' => 'monte', 'La Terrasse des Cézeaux' => 'cezeaux', 'El Mezcal' => 'mezcal',
+        'Padel Arverne' => 'padel', 'Five des Cézeaux' => 'five', 'Vertical Bloc' => 'bloc',
+        'Raquettes de Montferrand' => 'raquette', 'Tennis Club de la Pradelle' => 'tennis',
+    ];
+    $demo = "SELECT id FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "'";
+    $etudiants = $pdo->query("SELECT id, prenom FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "' AND type = 'etudiant' AND (photo IS NULL OR photo = '')")->fetchAll();
+    $lieuxSansPhoto = $pdo->query("SELECT id, nom FROM etablissements WHERE user_id IN ($demo)
+                                     AND id NOT IN (SELECT etablissement_id FROM etablissement_photos)")->fetchAll();
+    $majPhoto = $pdo->prepare('UPDATE users SET photo = ? WHERE id = ?');
+    $nbAvatars = 0;
+    $nbPhotos = 0;
+    try {
+        $pdo->beginTransaction();
+        foreach ($etudiants as $e) {
+            $photo = copierPhotoDemo(DOSSIER_IMAGES_DEMO . '/avatars/' . slugDemo($e['prenom']) . '.jpg', avatarDir(), $fichiersCopies);
+            if ($photo !== null) {
+                $majPhoto->execute([$photo, $e['id']]);
+                $nbAvatars++;
+            }
+        }
+        foreach ($lieuxSansPhoto as $l) {
+            if (isset($clesLieux[$l['nom']])) {
+                $nbPhotos += poserPhotosLieu($pdo, (int) $l['id'], $clesLieux[$l['nom']], $fichiersCopies);
+            }
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        foreach ($fichiersCopies as $f) {
+            @unlink($f);
+        }
+        fwrite(STDERR, "Échec, rien n'a été posé : {$e->getMessage()}\n");
+        exit(1);
+    }
+    printf("Photos posées : %d profil(s) d'étudiant, %d photo(s) de lieu.\n", $nbAvatars, $nbPhotos);
+    exit(0);
 }
 
 $deja = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "'")->fetchColumn();
@@ -182,9 +325,7 @@ $pdo->beginTransaction();
 try {
     // Mot de passe aléatoire jeté : personne ne se connecte à ces comptes.
     $motDePasse = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
-    $slug = static fn (string $s): string => trim((string) preg_replace('/[^a-z0-9]+/', '.', strtolower(
-        strtr($s, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'ï' => 'i', 'î' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'É' => 'e'])
-    )), '.');
+    $slug = slugDemo(...);
 
     // ── Étudiants ─────────────────────────────────────────────────────────
     // prénom, nom, école, promo, naissance, intérêts
@@ -231,16 +372,17 @@ try {
         ['Nina', 'Nicolas', 'SIGMA Clermont', 'M2', '2001-12-31', 'Voyage,Yoga,Art'],
     ];
     $insertUser = $pdo->prepare(
-        "INSERT INTO users (nom, prenom, email, password, ecole, promo, ville, type, date_naissance, interests, cgu_acceptees_le, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO users (nom, prenom, email, password, ecole, promo, photo, ville, type, date_naissance, interests, cgu_acceptees_le, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     );
     $lignesInterets = [];
     $etudiants = [];
     foreach ($personnes as $i => [$prenom, $nom, $ecole, $promo, $naissance, $interets]) {
         // Inscrits au fil des dernières semaines, pas tous le même jour.
         $arrivee = $maintenant->modify('-' . (3 + ($i * 7) % 60) . ' days')->modify('-' . (($i * 37) % 600) . ' minutes')->format('Y-m-d H:i:s');
+        $photo = copierPhotoDemo(DOSSIER_IMAGES_DEMO . '/avatars/' . $slug($prenom) . '.jpg', avatarDir(), $fichiersCopies);
         $insertUser->execute([
-            $nom, $prenom, $slug("$prenom.$nom") . DOMAINE_DEMO, $motDePasse, $ecole, $promo, 'Clermont-Ferrand',
+            $nom, $prenom, $slug("$prenom.$nom") . DOMAINE_DEMO, $motDePasse, $ecole, $promo, $photo, 'Clermont-Ferrand',
             'etudiant', $naissance, $interets, $arrivee, $arrivee,
         ]);
         $id = (int) $pdo->lastInsertId();
@@ -286,6 +428,7 @@ try {
         $gerant = $nouveauGerant($gPrenom, $gNom, $nom);
         $insertEtab->execute([$gerant, $nom, $type, $adresse, 'Clermont-Ferrand', $lat, $lon]);
         $etab[$cle] = ['id' => (int) $pdo->lastInsertId(), 'nom' => $nom, 'type' => $type, 'adresse' => $adresse];
+        poserPhotosLieu($pdo, $etab[$cle]['id'], $cle, $fichiersCopies);
     }
 
     $enCours = $dans(-1.5);
@@ -450,6 +593,7 @@ try {
         $insertEtab->execute([$gerant, $nom, 'club', $adresse, $ville, $lat, $lon]);
         $id = (int) $pdo->lastInsertId();
         $club[$cle] = ['id' => $id, 'nom' => $nom, 'ville' => $ville, 'adresse' => $adresse];
+        poserPhotosLieu($pdo, $id, $cle, $fichiersCopies);
         $insertCrm->execute([$id, $nom, $ville, $adresse]);
         foreach ($liste as [$tNom, $sport, $joueurs, $duree, $prix]) {
             $insertSportEtab->execute([$id, $sport]);
@@ -650,6 +794,10 @@ try {
     echo "  Culture : validée\n\n";
 } catch (Throwable $e) {
     fwrite(STDERR, "Échec : {$e->getMessage()} (ligne {$e->getLine()})\n");
+    // Les fichiers des lignes annulées ne sont plus nommés nulle part.
+    foreach ($fichiersCopies as $f) {
+        @unlink($f);
+    }
     // La connexion a pu tomber : on en ouvre une neuve pour retirer ce
     // qu'une étape précédente a déjà validé.
     try {
