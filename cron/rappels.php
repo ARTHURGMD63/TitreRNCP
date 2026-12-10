@@ -50,6 +50,10 @@ $sql = "
       AND e.date_heure >= CURDATE() + INTERVAL 1 DAY
       AND e.date_heure <  CURDATE() + INTERVAL 2 DAY
       AND r.inscription_id IS NULL
+      -- Comptes fictifs (semis de démo, de test) et comptes supprimés : leur
+      -- domaine n'existe pas, le serveur de mail renverrait un rebond par
+      -- rappel. envoyerEmail() les écarte aussi ; ici ils ne sont même pas comptés.
+      AND u.email NOT LIKE '%.invalid'
     ORDER BY e.date_heure ASC
 ";
 
