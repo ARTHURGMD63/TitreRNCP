@@ -65,46 +65,75 @@ Réponds 1, 2 ou 3.
 #ClermontFerrand #VieEtudiante #Startup #Auvergne
 ```
 
+## Post unique, publié à trois (page Outsee, Arthur, Etienne)
+
+```
+Arthur Gramond et Etienne Florentino, nous avons le plaisir de vous présenter Outsee, l'application qui donne envie de lâcher son téléphone pour sortir.
+
+On passe nos soirées à scroller, à regarder les autres sortir en story. Avec Outsee, on veut l'inverse : moins de temps sur l'écran, plus de temps dehors.
+
+🍻 Sortir avec ses amis
+📍 Découvrir de nouveaux lieux
+⚽ Compléter un foot ou un padel
+🎨 Aller à un concert, une expo
+🤝 Rencontrer des gens
+
+Outsee rassemble sur une seule carte tout ce qui se passe autour de vous, avec les amis qui y vont. Vous choisissez, vous vous inscrivez, et vous sortez.
+
+Pour les bars, les associations et les organisateurs, c'est l'outil pour remplir leurs événements et savoir qui vient vraiment.
+
+Arthur s'occupe du développement de l'application, Etienne du développement commercial.
+
+🚀 Sortie début janvier sur iPhone et Android, en commençant par Clermont-Ferrand.
+
+Et vous, c'est quoi la dernière sortie qui vous a vraiment marqué ? 👇
+
+#Startup #Entrepreneuriat #ApplicationMobile #ClermontFerrand
+```
+
 ## 2. Arthur (fondateur, produit et technique)
 
 ```
-Je n'ai pas pu en parler pendant des mois. Aujourd'hui, je peux.
+Et si votre téléphone vous aidait à sortir, plutôt qu'à rester chez vous ?
 
-Début janvier, on sort Outsee avec @Etienne Florentino.
+Avec Etienne Florentino, je vous présente Outsee.
 
-Une appli qui répond à la question que tous les étudiants de Clermont se posent chaque soir : « on fait quoi ? »
+On passe nos soirées à scroller, à regarder les autres sortir en story. Avec Outsee, on veut l'inverse : moins de temps sur l'écran, plus de temps dehors.
 
-Les soirées, le sport, la culture. Sur une carte. Avec les potes qui y vont.
+Sortir avec ses amis. Découvrir un nouveau lieu. Compléter un foot ou un padel. Aller à un concert, une expo. Rencontrer des gens.
 
-J'ai construit l'appli de A à Z : le produit, le design, le code. Etienne, lui, a passé ses journées dans les bars, les clubs et les BDE de la ville.
+Tout ce qui se passe autour de vous, sur une seule carte, avec les amis qui y vont. Vous choisissez, vous vous inscrivez, et vous sortez.
 
-Il reste quelques semaines. Et j'ai une question pour vous :
+Je m'occupe du produit, Etienne du commercial.
 
-Quelle est LA fonctionnalité qui vous manque quand vous cherchez une sortie ? Je lis tout, et les meilleures idées partent dans l'appli.
+Sortie début janvier sur iPhone et Android, en commençant par Clermont-Ferrand.
 
-Pour être prévenu le jour de la sortie : commentez « OUTSEE ».
+Et vous, c'est quoi la dernière sortie qui vous a vraiment marqué ?
 
-Suivez @Outsee, on montre un nouvel écran chaque semaine.
+#Startup #Entrepreneuriat #ApplicationMobile #ClermontFerrand
 ```
 
 ## 3. Etienne (fondateur, commercial)
 
 ```
-« Vous êtes sûrs que les étudiants vont venir ? »
+Moins d'écran, plus de vraies sorties.
 
-C'est la question que me pose presque chaque patron de bar à Clermont. Et c'est exactement le problème qu'on règle.
+Avec Arthur Gramond, je vous présente Outsee.
 
-Début janvier, on sort Outsee avec @Arthur Gramond.
+Notre objectif : que les gens lâchent leur téléphone pour sortir. Retrouver ses amis, découvrir de nouveaux lieux, faire du sport, aller voir un concert ou une expo, rencontrer du monde.
 
-Côté étudiants : toutes les sorties de la ville sur une carte, et les potes qui y vont.
-Côté établissements : on publie sa soirée, on voit les inscrits arriver, on scanne les pass à l'entrée. Et le soir même, on sait combien de personnes sont vraiment venues.
+Outsee rassemble sur une carte tout ce qui se passe en ville : soirées, sport et culture, avec les amis qui y vont.
 
-Je cherche les premiers lieux et les premiers BDE qui seront visibles dès le jour de la sortie.
+Et pour les bars, les associations et les organisateurs, c'est l'outil pour remplir leurs événements et savoir qui vient vraiment.
 
-Vous connaissez le gérant d'un bar, d'un club ou un membre de BDE à Clermont ? Identifiez-le en commentaire, je passe lui montrer l'appli.
+Arthur a construit l'application, je m'occupe du commercial.
 
-Pour être prévenu le jour J : commentez « OUTSEE ».
+Sortie début janvier sur iPhone et Android, en commençant par Clermont-Ferrand. Vous gérez un lieu ou vous organisez des événements ? Écrivez-moi.
+
+#Startup #Entrepreneuriat #Evenementiel #ClermontFerrand
 ```
+
+Au moment de publier, remplacer « Etienne Florentino » et « Arthur Gramond » par une vraie mention : taper `@` puis le nom, et choisir la personne dans la liste. Même chose pour la page Outsee si vous voulez l'identifier.
 
 ## Premier commentaire (sur les trois posts, par l'auteur du post)
 
