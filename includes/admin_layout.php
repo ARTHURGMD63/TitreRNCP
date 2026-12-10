@@ -36,6 +36,7 @@ function adminHeader(PDO $pdo, string $page, string $titre, string $surtitre = '
         'evenements'   => ['Événements',      'evenements.php',   'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18'],
         'finances'     => ['Finances',        'finances.php',     'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'],
         'moderation'   => ['Modération',      'moderation.php',   'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'],
+        'administrateurs' => ['Administrateurs', 'administrateurs.php', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8M19 8v6M22 11h-6'],
     ];
 
     // La pastille de modération doit se voir depuis n'importe quelle page,
