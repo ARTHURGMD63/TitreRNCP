@@ -262,4 +262,34 @@ final class MailTest extends TestCase
         // là où mail() fonctionnait.
         $this->assertSame('mail', configurationMail()['transport']);
     }
+
+    public function testLesDomainesReservesSontReconnus(): void
+    {
+        // Comptes du semis de démo, de test et comptes supprimés.
+        $this->assertTrue(estAdresseReservee('sarah.simon@demo.outsee.invalid'));
+        $this->assertTrue(estAdresseReservee('supprime-12@outsee.invalid'));
+        $this->assertTrue(estAdresseReservee('tel-ab12@test.invalid'));
+        $this->assertTrue(estAdresseReservee('a@site.TEST'));
+        $this->assertTrue(estAdresseReservee('a@example'));
+        $this->assertTrue(estAdresseReservee('a@app.localhost.'));
+    }
+
+    public function testLesVraisDomainesNeSontPasEcartes(): void
+    {
+        $this->assertFalse(estAdresseReservee('contact@outsee.fr'));
+        $this->assertFalse(estAdresseReservee('a@invalid-domaine.fr'));
+        $this->assertFalse(estAdresseReservee('a@monsite.testing.com'));
+        $this->assertFalse(estAdresseReservee('a@latest'));
+    }
+
+    public function testUneAdresseReserveeNePartPasEtNEstPasUnEchec(): void
+    {
+        // true : l'appelant (cron des rappels) ne doit pas retenter.
+        ob_start();
+        $resultat = envoyerEmail('sarah.simon@demo.outsee.invalid', 'Sujet', 'Corps');
+        $sortie   = (string) ob_get_clean();
+
+        $this->assertTrue($resultat);
+        $this->assertStringContainsString('domaine réservé', $sortie);
+    }
 }

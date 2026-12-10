@@ -98,6 +98,28 @@ function estEnLocal(): bool
 }
 
 /**
+ * Vrai si l'adresse est sur un domaine réservé par la RFC 2606 / RFC 6761
+ * (.invalid, .test, .example, .localhost) : aucun serveur ne peut la servir.
+ *
+ * Ces adresses sont celles des comptes fictifs (semis de démo et de test) et
+ * des comptes supprimés. Leur écrire ne livre rien : le serveur SMTP accepte
+ * le message puis renvoie un avis de non-distribution dans la boîte de
+ * l'expéditeur, un par message.
+ */
+function estAdresseReservee(string $adresse): bool
+{
+    $domaine = strtolower(rtrim((string) substr(strrchr($adresse, '@') ?: '', 1), '.'));
+
+    foreach (['invalid', 'test', 'example', 'localhost'] as $tld) {
+        if ($domaine === $tld || str_ends_with($domaine, '.' . $tld)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Nettoie une valeur destinée à un en-tête.
  *
  * Un saut de ligne dans un sujet ou une adresse permet d'injecter des
@@ -269,6 +291,19 @@ function envoyerEmail(string $destinataire, string $sujet, string $corps, ?strin
         logErreur('Adresse destinataire invalide', null, ['email' => masquerEmail($destinataire)]);
 
         return false;
+    }
+
+    /*
+     * Rien à livrer : on n'envoie pas, et on répond « fait » pour que
+     * l'appelant ne retente pas (le cron des rappels réessaierait sinon à
+     * chaque passage).
+     */
+    if (estAdresseReservee($destinataire)) {
+        if (PHP_SAPI === 'cli') {
+            printf("  [domaine réservé, non envoyé] %s\n", masquerEmail($destinataire));
+        }
+
+        return true;
     }
 
     $sujet  = nettoyerEntete($sujet);
