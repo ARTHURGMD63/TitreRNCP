@@ -74,7 +74,7 @@
           "locationAlwaysPermission": false,
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
-          "motionUsagePermission": false
+          "motionUsagePermission": "Outsee utilise les capteurs de mouvement pour orienter correctement l'image de la caméra, notamment lors du scan des pass à l'entrée."
         }
       ],
       [
