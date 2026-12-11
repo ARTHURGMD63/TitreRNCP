@@ -230,6 +230,9 @@ if ($action === 'telephone' || $action === 'telephone_confirmer') {
             apiErreur('Trop de codes demandés. Réessaie dans une heure.', 429, 'trop_de_tentatives');
         }
         $envoi = telephoneEnvoyerCode($pdo, $telephone);
+        if ($envoi['statut'] === 'plafond') {
+            apiErreur("L'envoi de SMS est momentanément suspendu. Réessaie plus tard.", 503, 'sms_suspendu');
+        }
         if ($envoi['statut'] === 'recent') {
             apiErreur("Un code vient d'être envoyé. Patiente une minute avant d'en demander un autre.", 429, 'code_recent');
         }

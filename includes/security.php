@@ -499,6 +499,27 @@ function ipClient(): string {
 const LIMITEUR_RETENTION_S = 86400;
 
 /**
+ * La clé sous laquelle les limiteurs comptent une adresse.
+ *
+ * Une adresse IPv4 compte telle quelle. En IPv6, un abonné reçoit en général
+ * tout un /64 (2^64 adresses) : compter chaque adresse à part lui donnait un
+ * compteur neuf à chaque requête, et toutes les limites par IP tombaient
+ * (audit de décembre 2026, point 4). On compte donc le préfixe /64. Une
+ * adresse IPv4 écrite en IPv6 (::ffff:a.b.c.d) redevient une IPv4.
+ */
+function ipCleLimiteur(string $ip): string {
+    $binaire = @inet_pton($ip);
+    if ($binaire === false || strlen($binaire) !== 16) {
+        return $ip;
+    }
+    if (str_starts_with($binaire, str_repeat("\0", 10) . "\xff\xff")) {
+        return (string) inet_ntop(substr($binaire, 12));
+    }
+
+    return inet_ntop(substr($binaire, 0, 8) . str_repeat("\0", 8)) . '/64';
+}
+
+/**
  * Purge les tentatives trop anciennes pour compter encore.
  *
  * Jamais en deçà de la plus longue fenêtre (audit ENT-2) : la purge est
@@ -513,6 +534,7 @@ function limiteurPurger(PDO $pdo, int $fenetre): void {
 }
 
 function isRateLimited(PDO $pdo, string $ip, int $maxAttempts = 5, int $windowSeconds = 900, ?string $email = null, ?int $maxParCompte = null): bool {
+    $ip = ipCleLimiteur($ip);
     limiteurPurger($pdo, $windowSeconds);
 
     $compter = static function (string $where, array $params) use ($pdo, $windowSeconds): int {
@@ -550,6 +572,7 @@ function isRateLimited(PDO $pdo, string $ip, int $maxAttempts = 5, int $windowSe
  * purgées avec le reste.
  */
 function limiteAtteinte(PDO $pdo, string $motif, string $ip, int $maxParIp, int $fenetre = 900, ?string $compte = null, ?int $maxParCompte = null): bool {
+    $ip = ipCleLimiteur($ip);
     limiteurPurger($pdo, $fenetre);
 
     $prefixe = '#' . $motif . ':';
@@ -573,11 +596,13 @@ function limiteAtteinte(PDO $pdo, string $motif, string $ip, int $maxParIp, int 
 
 /** Enregistre une tentative pour limiteAtteinte(). */
 function enregistrerTentative(PDO $pdo, string $motif, string $ip, ?string $compte = null): void {
+    $ip = ipCleLimiteur($ip);
     $pdo->prepare('INSERT INTO login_attempts (ip, email) VALUES (?, ?)')
         ->execute([$ip, mb_substr('#' . $motif . ':' . mb_strtolower((string) $compte), 0, 255)]);
 }
 
 function recordLoginAttempt(PDO $pdo, string $ip, string $email): void {
+    $ip = ipCleLimiteur($ip);
     $pdo->prepare("INSERT INTO login_attempts (ip, email) VALUES (?,?)")
         ->execute([$ip, $email]);
 }
@@ -590,6 +615,7 @@ function recordLoginAttempt(PDO $pdo, string $ip, string $email): void {
  * zéro — une force brute illimitée.
  */
 function clearLoginAttempts(PDO $pdo, string $ip, ?string $email = null): void {
+    $ip = ipCleLimiteur($ip);
     if ($email === null || $email === '') {
         return;
     }

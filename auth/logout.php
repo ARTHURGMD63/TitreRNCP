@@ -35,5 +35,9 @@ if (ini_get('session.use_cookies')) {
 
 session_destroy();
 
+// Le navigateur efface ses caches et son stockage pour ce site, service
+// worker compris : rien de l'espace pro ou de l'administration ne reste
+// lisible sur le poste après la déconnexion.
+header('Clear-Site-Data: "cache", "storage"');
 header('Location: ' . baseUrl('/auth/login.php'));
 exit;
