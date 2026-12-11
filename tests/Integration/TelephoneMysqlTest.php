@@ -103,4 +103,24 @@ final class TelephoneMysqlTest extends TestCase
         $this->pdo->prepare("INSERT INTO users (nom, prenom, email, telephone, password, type) VALUES ('U', 'U', ?, ?, 'x', 'etudiant')")
             ->execute(['tel-' . bin2hex(random_bytes(4)) . '@test.invalid', self::NUMERO]);
     }
+
+    public function testLePlafondQuotidienGlobalCoupeLesEnvois(): void
+    {
+        require_once __DIR__ . '/../../includes/security.php';
+        $avant = getenv('SMS_PLAFOND_JOUR');
+        putenv('SMS_PLAFOND_JOUR=1');
+        $this->pdo->exec("DELETE FROM login_attempts WHERE email LIKE '#sms-global:%'");
+        try {
+            enregistrerTentative($this->pdo, 'sms-global', '*');
+
+            // Plafond atteint : aucun code créé, aucun SMS tenté.
+            $this->assertSame(['statut' => 'plafond'], telephoneEnvoyerCode($this->pdo, self::NUMERO));
+            $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM verifications_telephone WHERE telephone = ?');
+            $stmt->execute([self::NUMERO]);
+            $this->assertSame(0, (int) $stmt->fetchColumn());
+        } finally {
+            $this->pdo->exec("DELETE FROM login_attempts WHERE email LIKE '#sms-global:%'");
+            putenv($avant === false ? 'SMS_PLAFOND_JOUR' : 'SMS_PLAFOND_JOUR=' . $avant);
+        }
+    }
 }

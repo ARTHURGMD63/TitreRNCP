@@ -43,6 +43,9 @@ const TELEPHONE_VISIBILITE_JOURS = 30;
  */
 const TELEPHONE_DUREE_MAX_HEURES = 72;
 
+/** Plafond quotidien de SMS par défaut (voir telephonePlafondSmsJour()). */
+const TELEPHONE_SMS_PLAFOND_JOUR = 500;
+
 /**
  * Ramène une saisie au format international, ou null si ce n'est pas un
  * mobile français.
@@ -197,15 +200,38 @@ function telephoneMessageCode(string $code): string
 }
 
 /**
+ * Nombre maximal de SMS envoyés par jour (24 h glissantes) pour tout le
+ * service. Réglage SMS_PLAFOND_JOUR / sms_plafond_jour ; 0 le désactive.
+ */
+function telephonePlafondSmsJour(): int
+{
+    $reglage = trim(reglage('SMS_PLAFOND_JOUR', 'sms_plafond_jour'));
+
+    return $reglage === '' ? TELEPHONE_SMS_PLAFOND_JOUR : max(0, (int) $reglage);
+}
+
+/**
  * Crée un code et l'envoie.
  *
- * @return array{statut: 'envoye'|'recent'|'echec', code_dev?: string}
+ * @return array{statut: 'envoye'|'recent'|'echec'|'plafond', code_dev?: string}
  *   « recent » : un code est parti il y a moins d'une minute ;
+ *   « plafond » : le plafond quotidien de SMS de tout le service est atteint ;
  *   « echec » : OVH a refusé l'envoi (la demande est alors annulée).
  *   `code_dev` n'est rempli qu'en développement.
  */
 function telephoneEnvoyerCode(PDO $pdo, string $telephone): array
 {
+    // Plafond global, toutes adresses et tous numéros confondus : les limites
+    // par IP et par numéro ne protègent pas le crédit OVH d'un attaquant qui
+    // dispose de beaucoup d'adresses (audit de décembre 2026, point 3). Le
+    // limiteur (includes/security.php) est déjà chargé par les deux appelants.
+    $plafond = telephonePlafondSmsJour();
+    if ($plafond > 0 && limiteAtteinte($pdo, 'sms-global', '*', $plafond, 86400)) {
+        logErreur('Plafond quotidien de SMS atteint : envois suspendus', null, ['plafond' => $plafond]);
+
+        return ['statut' => 'plafond'];
+    }
+
     $code = telephoneCodeDemander($pdo, $telephone);
     if ($code === null) {
         return ['statut' => 'recent'];
@@ -216,6 +242,7 @@ function telephoneEnvoyerCode(PDO $pdo, string $telephone): array
 
         return ['statut' => 'echec'];
     }
+    enregistrerTentative($pdo, 'sms-global', '*');
 
     $resultat = ['statut' => 'envoye'];
     if (estEnDeveloppement()) {
