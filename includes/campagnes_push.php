@@ -11,8 +11,8 @@
  *
  * Tout le reste vient de includes/push.php : catégorie « annonces » (que
  * chaque étudiant peut couper), plafond de deux par jour, rien la nuit
- * (reporté à 8 h), clé « annonce:<id> » qui interdit d'envoyer deux fois la
- * même campagne à la même personne.
+ * (reporté à 8 h, sauf pour un test « Moi seulement »), clé « annonce:<id> »
+ * qui interdit d'envoyer deux fois la même campagne à la même personne.
  *
  * Les heures sont stockées en UTC ; le back-office les montre à l'heure de Paris.
  */
@@ -215,6 +215,13 @@ function campagnesPreparer(PDO $pdo, ?DateTimeImmutable $maintenant = null): int
             $pdo->prepare("UPDATE push_campagnes SET statut = 'programmee', partie_le = NULL WHERE id = ?")->execute([$id]);
             logErreur('Annonce non versée dans la file', $e, ['campagne' => $id]);
             continue;
+        }
+        // Un test (« Moi seulement ») part tout de suite, même la nuit : la
+        // pause de 22 h à 8 h protège le sommeil des étudiants, pas celui de
+        // l'administrateur qui vérifie son message.
+        if ($c['cible'] === 'moi') {
+            $pdo->prepare("UPDATE push_envois SET envoyer_apres = ? WHERE cle = ? AND statut = 'en_attente'")
+                ->execute([$horodatage, 'annonce:' . $id]);
         }
         $pdo->prepare('UPDATE push_campagnes SET destinataires = ? WHERE id = ?')->execute([count($uids), $id]);
         $ajoutes += $n;

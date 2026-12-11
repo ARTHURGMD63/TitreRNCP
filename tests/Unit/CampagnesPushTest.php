@@ -118,6 +118,21 @@ final class CampagnesPushTest extends TestCase
         $this->assertSame('2026-12-24 17:30:00', $this->pdo->query("SELECT envoyer_le FROM push_campagnes WHERE id = $id")->fetchColumn());
     }
 
+    public function testUnTestPartToutDeSuiteMemeLaNuitMaisPasLesEtudiants(): void
+    {
+        // 1 h 15 à Paris.
+        $nuit = new DateTimeImmutable('2026-12-11 00:15:00', new DateTimeZone('UTC'));
+        $test = campagneCreer($this->pdo, 1, 'Test', 'Texte', null, 'moi', null, null, $nuit);
+        $tous = campagneCreer($this->pdo, 1, 'Tous', 'Texte', null, 'etudiants', null, null, $nuit);
+        campagnesPreparer($this->pdo, $nuit);
+
+        $quand = $this->pdo->prepare('SELECT DISTINCT envoyer_apres FROM push_envois WHERE cle = ?');
+        $quand->execute(['annonce:' . $test]);
+        $this->assertSame('2026-12-11 00:15:00', $quand->fetchColumn());
+        $quand->execute(['annonce:' . $tous]);
+        $this->assertSame('2026-12-11 07:00:00', $quand->fetchColumn(), '8 h à Paris pour les étudiants');
+    }
+
     public function testUneAnnonceAnnuleeNePartPas(): void
     {
         $id = $this->creer('etudiants', null, $this->maintenant->modify('+1 day'));
