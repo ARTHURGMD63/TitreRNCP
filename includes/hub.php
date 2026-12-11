@@ -263,6 +263,214 @@ function hubAnnuaireEnCache(PDO $pdo, array $utilisateur, array $criteres): arra
     return cacheRemember($cle, HUB_ANNUAIRE_TTL, static fn(): array => hubAnnuaire($pdo, $utilisateur, $criteres));
 }
 
+/** Durée de vie, en secondes, de la liste précalculée de l'annuaire. */
+const HUB_ANNUAIRE_BASE_TTL = 60;
+
+/**
+ * Une chaîne ramenée à ce que compare la collation de la base
+ * (utf8mb4_…_ai_ci) : sans casse ni accent, sans espace autour.
+ */
+function hubTexteComparable(string $texte): string
+{
+    $texte = mb_strtolower(trim($texte));
+    if (class_exists('Normalizer')) {
+        $decompose = Normalizer::normalize($texte, Normalizer::FORM_D);
+        if (is_string($decompose)) {
+            $texte = (string) preg_replace('/\p{Mn}/u', '', $decompose);
+        }
+    }
+
+    return $texte;
+}
+
+/**
+ * La liste précalculée de l'annuaire, commune à tous les visiteurs : chaque
+ * étudiant, du plus récent au plus ancien, avec son école et ses intérêts
+ * rangés en masque de bits.
+ *
+ * Le classement par affinité ne dépend que de cela et de quelques ensembles
+ * propres au visiteur (blocages, abonnements, squads). Le calculer en PHP
+ * sur cette liste remplace les deux balayages de toute la table users que
+ * faisait chaque ouverture de l'onglet Personnes (38 ms et 20 ms pour
+ * 10 000 étudiants, mesure du 2026-12-11). Une inscription ou un changement
+ * de goûts y entre au bout de HUB_ANNUAIRE_BASE_TTL secondes au plus.
+ *
+ * null si les intérêts différents dépassent ce qu'un entier peut porter :
+ * l'annuaire retombe alors sur le classement en SQL.
+ *
+ * @return array{bits: array<string,int>, ecoles: list<?string>, id: string, ecole: string, masque: string}|null
+ */
+function hubAnnuaireBase(PDO $pdo): ?array
+{
+    $base = cacheRemember('annuaire_base_v1', HUB_ANNUAIRE_BASE_TTL, static function () use ($pdo): array {
+        $bits = [];
+        $masques = [];
+        foreach ($pdo->query('SELECT user_id, interet FROM user_interets')->fetchAll(PDO::FETCH_NUM) as [$id, $interet]) {
+            $cle = hubTexteComparable((string) $interet);
+            if (!isset($bits[$cle])) {
+                if (count($bits) >= 62) {
+                    return ['trop' => true];
+                }
+                $bits[$cle] = 1 << count($bits);
+            }
+            $masques[(int) $id] = ($masques[(int) $id] ?? 0) | $bits[$cle];
+        }
+
+        // Trois colonnes en chaînes binaires plutôt qu'un tableau de dix mille
+        // petits tableaux : relire le cache revient alors à copier trois
+        // chaînes, au lieu de reconstruire chaque ligne (11 ms de moins pour
+        // 10 000 étudiants).
+        $ids = $ecolesIdx = $masquesCol = [];
+        $ecoles = [null];
+        $indexEcole = [];
+        foreach ($pdo->query("SELECT id, ecole FROM users WHERE type = 'etudiant' ORDER BY created_at DESC, id DESC")->fetchAll(PDO::FETCH_NUM) as [$id, $ecole]) {
+            $id = (int) $id;
+            if ($ecole === null) {
+                $e = 0;
+            } else {
+                $cle = hubTexteComparable((string) $ecole);
+                $e = $indexEcole[$cle] ??= count($ecoles);
+                $ecoles[$e] = $cle;
+            }
+            $ids[] = $id;
+            $ecolesIdx[] = $e;
+            $masquesCol[] = $masques[$id] ?? 0;
+        }
+
+        return [
+            'bits'   => $bits,
+            'ecoles' => $ecoles,
+            'id'     => pack('N*', ...$ids),
+            'ecole'  => pack('N*', ...$ecolesIdx),
+            'masque' => pack('q*', ...$masquesCol),
+        ];
+    });
+
+    return isset($base['trop']) ? null : $base;
+}
+
+/**
+ * Le classement de l'annuaire calculé en PHP sur hubAnnuaireBase(), avec
+ * les mêmes règles que les requêtes de hubAnnuaire() :
+ *  - hors de la liste : soi, les blocages dans les deux sens, les comptes
+ *    déjà suivis ; « comme moi » ne garde que les profils qui partagent au
+ *    moins un intérêt ;
+ *  - liste : intérêts communs, puis squads partagées, puis les inscrits les
+ *    plus récents ;
+ *  - suggestions (sans filtre) : 3 points par intérêt commun, 2 par squad,
+ *    1 pour la même école, sans aucun lien d'abonnement, quatre au plus, et
+ *    retirées de la liste.
+ *
+ * @param list<string> $mesInterets
+ * @return array{suggestions: list<int>, ids: list<int>, reste: bool}|null
+ */
+function hubAnnuairePrecalcule(
+    PDO $pdo, int $uid, string $monEcole, array $mesInterets,
+    bool $commeMoi, bool $avecSuggestions, int $decalage, int $limite
+): ?array {
+    $base = hubAnnuaireBase($pdo);
+    if ($base === null) {
+        return null;
+    }
+
+    $monMasque = 0;
+    foreach ($mesInterets as $interet) {
+        $monMasque |= $base['bits'][hubTexteComparable($interet)] ?? 0;
+    }
+
+    $exclus = [$uid => true];
+    foreach (blockedIds($pdo, $uid) as $id) {
+        $exclus[$id] = true;
+    }
+    // Tout lien écarte des suggestions ; seul un abonnement accepté écarte
+    // aussi de la liste (une demande en attente reste visible, pour pouvoir
+    // l'annuler).
+    $liens = [];
+    $stmt = $pdo->prepare('SELECT followed_id, statut FROM follows_users WHERE follower_id = ?');
+    $stmt->execute([$uid]);
+    foreach ($stmt->fetchAll(PDO::FETCH_NUM) as [$id, $statut]) {
+        $liens[(int) $id] = true;
+        if ($statut === 'accepted') {
+            $exclus[(int) $id] = true;
+        }
+    }
+    $squads = [];
+    $stmt = $pdo->prepare(
+        'SELECT sm2.user_id, COUNT(*) FROM squad_membres sm1
+           JOIN squad_membres sm2 ON sm2.squad_id = sm1.squad_id
+          WHERE sm1.user_id = ? GROUP BY sm2.user_id'
+    );
+    $stmt->execute([$uid]);
+    foreach ($stmt->fetchAll(PDO::FETCH_NUM) as [$id, $nb]) {
+        $squads[(int) $id] = (int) $nb;
+    }
+
+    $monEcoleN = hubTexteComparable($monEcole);
+
+    // Les profils arrivent du plus récent au plus ancien : chaque case
+    // (intérêts communs, squads) garde donc d'elle-même le bon ordre, et il
+    // ne reste qu'à lire les cases de la plus forte à la plus faible.
+    $cases = [];
+    $suggestions = [];
+    $colIds     = $base['id'] === '' ? [] : unpack('N*', $base['id']);
+    $colEcoles  = $base['ecole'] === '' ? [] : unpack('N*', $base['ecole']);
+    $colMasques = $base['masque'] === '' ? [] : unpack('q*', $base['masque']);
+    foreach ($colIds as $pos => $id) {
+        if (isset($exclus[$id])) {
+            continue;
+        }
+        $masque = $colMasques[$pos];
+        $ecole  = $base['ecoles'][$colEcoles[$pos]];
+        $score = 0;
+        for ($commun = $masque & $monMasque; $commun !== 0; $commun &= $commun - 1) {
+            $score++;
+        }
+        if ($commeMoi && $score === 0) {
+            continue;
+        }
+        $sq = $squads[$id] ?? 0;
+        $cases[$score * 1000 + min($sq, 999)][] = $id;
+
+        if ($avecSuggestions && !isset($liens[$id])) {
+            // Comme en SQL : une école absente rend l'affinité inconnue dès
+            // qu'on a soi-même une école, et la personne n'est pas suggérée.
+            if ($ecole === null && $monEcole !== '') {
+                continue;
+            }
+            $affinite = $score * 3 + $sq * 2 + ($monEcole !== '' && $ecole === $monEcoleN ? 1 : 0);
+            if ($affinite > 0) {
+                $suggestions[] = [$affinite, $pos, $id];
+            }
+        }
+    }
+
+    usort($suggestions, static fn (array $a, array $b): int => $b[0] <=> $a[0] ?: $a[1] <=> $b[1]);
+    $idsSuggeres = array_map(static fn (array $s): int => $s[2], array_slice($suggestions, 0, 4));
+    $suggeres = array_flip($idsSuggeres);
+
+    krsort($cases, SORT_NUMERIC);
+    $voulu = $decalage + $limite + 1;
+    $ordre = [];
+    foreach ($cases as $ids) {
+        foreach ($ids as $id) {
+            if (!isset($suggeres[$id])) {
+                $ordre[] = $id;
+            }
+        }
+        if (count($ordre) >= $voulu) {
+            break;
+        }
+    }
+
+    $page = array_slice($ordre, $decalage, $limite + 1);
+
+    return [
+        'suggestions' => $idsSuggeres,
+        'ids'         => array_slice($page, 0, $limite),
+        'reste'       => count($page) > $limite,
+    ];
+}
+
 /**
  * L'annuaire étudiant : suggestions, liste, et de quoi remplir les filtres.
  *
@@ -423,14 +631,33 @@ function hubAnnuaire(PDO $pdo, array $utilisateur, array $criteres): array
         ? ' ORDER BY score DESC, shared_squads DESC, u.created_at DESC, u.id DESC'
         : ' ORDER BY u.created_at DESC, u.id DESC';
 
+    // Deux mécaniques, comme le fil : la page seule (?tranche=1, ce que fait
+    // l'application), ou toute la liste depuis le début pour les anciennes
+    // versions, où « Voir plus » rallongeait la page.
+    $trancheP = (bool) ($criteres['tranche_profils'] ?? false);
+    $limite   = $trancheP
+        ? HUB_PROFILS_PAR_PAGE
+        : HUB_PROFILS_PAR_PAGE * (int) $criteres['page_profils'];
+    $decalageP = $trancheP ? HUB_PROFILS_PAR_PAGE * ((int) $criteres['page_profils'] - 1) : 0;
+
+    // Sans recherche ni filtre d'école ou d'intérêt précis, le classement se
+    // fait en PHP sur la liste précalculée de l'annuaire (hubAnnuairePrecalcule) :
+    // deux balayages de toute la table en moins. null : on reste en SQL.
+    $precalcule = (!$q && !$filterEcole && (!$filterInterest || $filtreCommeMoi))
+        ? hubAnnuairePrecalcule(
+            $pdo, $uid, (string) ($utilisateur['ecole'] ?? ''), $myInterests,
+            $filtreCommeMoi, !$filterInterest, $decalageP, $limite
+        )
+        : null;
+
     // ── Suggestions d'abonnement ───────────────────────────────
     // Quatre profils à suivre, choisis sur les goûts : les intérêts communs
     // pèsent le plus, une squad partagée ensuite, l'école en dernier recours.
     // Sans aucun point commun, pas de suggestion : une vignette « à suivre »
     // qui ne repose sur rien n'apprend rien de plus que la liste en dessous.
     // Les profils retenus en sont retirés pour ne pas y figurer deux fois.
-    $idsSuggeres = [];
-    if (!$q && !$filterEcole && !$filterInterest) {
+    $idsSuggeres = $precalcule['suggestions'] ?? [];
+    if ($precalcule === null && !$q && !$filterEcole && !$filterInterest) {
         $monEcole    = (string) ($utilisateur['ecole'] ?? '');
         $sqlAffinite = "($sqlScore) * 3 + (COALESCE(sq.sq_nb, 0)) * 2 + (u.ecole = ? AND ? <> '')";
 
@@ -455,15 +682,6 @@ function hubAnnuaire(PDO $pdo, array $utilisateur, array $criteres): array
         $par   = array_merge($par, $idsSuggeres);
     }
 
-    // Deux mécaniques, comme le fil : la page seule (?tranche=1, ce que fait
-    // l'application), ou toute la liste depuis le début pour les anciennes
-    // versions, où « Voir plus » rallongeait la page.
-    $trancheP = (bool) ($criteres['tranche_profils'] ?? false);
-    $limite   = $trancheP
-        ? HUB_PROFILS_PAR_PAGE
-        : HUB_PROFILS_PAR_PAGE * (int) $criteres['page_profils'];
-    $decalageP = $trancheP ? HUB_PROFILS_PAR_PAGE * ((int) $criteres['page_profils'] - 1) : 0;
-
     /*
      * Une ligne de plus que demandé, à la place du COUNT(*).
      *
@@ -472,12 +690,17 @@ function hubAnnuaire(PDO $pdo, array $utilisateur, array $criteres): array
      * cher que celui qui produit la liste. Savoir s'il reste au moins un
      * profil suffit, et se lit dans la même requête.
      */
-    $stmtP = $pdo->prepare("SELECT $colonnesTri $ou $classement LIMIT " . ($limite + 1) . ' OFFSET ' . $decalageP);
-    $stmtP->execute(array_merge($parTri, $parFrom, $par));
-    $idsListe = array_map('intval', $stmtP->fetchAll(PDO::FETCH_COLUMN));
+    if ($precalcule !== null) {
+        $idsListe = $precalcule['ids'];
+        $reste    = $precalcule['reste'];
+    } else {
+        $stmtP = $pdo->prepare("SELECT $colonnesTri $ou $classement LIMIT " . ($limite + 1) . ' OFFSET ' . $decalageP);
+        $stmtP->execute(array_merge($parTri, $parFrom, $par));
+        $idsListe = array_map('intval', $stmtP->fetchAll(PDO::FETCH_COLUMN));
 
-    $reste    = count($idsListe) > $limite;
-    $idsListe = array_slice($idsListe, 0, $limite);
+        $reste    = count($idsListe) > $limite;
+        $idsListe = array_slice($idsListe, 0, $limite);
+    }
 
     /*
      * Le détail des profils retenus, suggestions et liste confondues : une
