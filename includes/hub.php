@@ -50,6 +50,14 @@ const HUB_PROFILS_PAR_PAGE = 24;
 const HUB_EVENEMENTS_PAR_PAGE = 24;
 
 /**
+ * Durée, en secondes, pendant laquelle la liste commune des soirées ouvertes
+ * (hubEvenements) sert sans être relue. Une soirée créée, complète ou close
+ * met au plus ce temps à changer dans le fil ; l'inscription, elle, revérifie
+ * tout au moment de réserver.
+ */
+const HUB_FIL_TTL = 15;
+
+/**
  * Traduit les paramètres d'URL en critères validés.
  *
  * Tout ce qui vient de l'extérieur est ramené ici à une valeur sûre, une
@@ -637,87 +645,120 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
      *  - aux autres, seulement tant qu'on peut s'y inscrire : clôture de
      *    l'établissement (v38) ou début pas encore passés, places restantes.
      *    Le comptage des places ne lit que l'index (evenement_id, statut).
+     *
+     * Ces règles se lisent en deux parts depuis le test de charge du
+     * 2026-12-08, où le fil plafonnait à 250 appels par seconde :
+     *  - les soirées ouvertes à tous ne dépendent pas de qui regarde : leur
+     *    liste, avec de quoi la classer, est commune et mise en cache
+     *    HUB_FIL_TTL secondes (hubFilCandidats) ;
+     *  - celles où l'étudiant a un pass, même complètes ou closes, se lisent
+     *    à part, par identifiant, à chaque appel.
+     * Les deux se rejoignent et se classent ici, en PHP, avec le même ordre
+     * que l'ancien ORDER BY.
      */
     // Ni les événements d'un BDE dont la validation a été refusée (PAY-09),
     // ni les événements annulés (leurs pass le sont aussi).
-    $ouE     = " FROM evenements e
+    $baseE = " FROM evenements e
                  JOIN etablissements et ON et.id = e.etablissement_id
                  WHERE $finEff >= '$maintenantParis'
                    AND " . sqlEtablissementVisible('et') . "
                    AND " . sqlEvenementNonAnnule('e') . "
-                   AND " . ($filter === 'sport' ? "e.type = 'sport'" : "e.type <> 'sport'") . "
-                   AND (e.id IN ($trousMoi)
-                        OR ($clotureSql > '$maintenantParis'
-                            AND (e.quota <= 0
-                                 OR (SELECT COUNT(*) FROM inscriptions ic
-                                      WHERE ic.evenement_id = e.id AND ic.statut <> 'annule') < e.quota)))";
-    $paramsE = $mesEvenements;
+                   AND " . ($filter === 'sport' ? "e.type = 'sport'" : "e.type <> 'sport'");
+    $paramsF = [];
 
-    if ($filter === 'pour-moi') {
-        $friendEventIds     = array_keys($amisParEvent);
-        $etabPlaceholders   = $etabsSuivis ? implode(',', array_fill(0, count($etabsSuivis), '?')) : '0';
-        $friendPlaceholders = $friendEventIds ? implode(',', array_fill(0, count($friendEventIds), '?')) : '0';
-        $ouE .= " AND (et.id IN ($etabPlaceholders) OR e.id IN ($friendPlaceholders))";
-        $paramsE = array_merge($paramsE, $etabsSuivis, $friendEventIds);
-    } elseif ($filter === 'sport') {
+    if ($filter === 'sport') {
         // L'espace Clubs de l'onglet Sport (retour du 4 décembre 2026) : les
         // événements de club, servis comme le fil d'Explorer. Le type est
         // déjà posé ci-dessus ; la discipline affine.
         $discipline = (string) ($criteres['discipline'] ?? '');
         if ($discipline !== '') {
-            $ouE .= " AND e.sport = ?";
-            $paramsE[] = $discipline;
+            $baseE .= " AND e.sport = ?";
+            $paramsF[] = $discipline;
         }
-    } elseif ($filter !== 'all') {
-        $ouE .= " AND e.type = ?";
-        $paramsE[] = $filter;
+    } elseif ($filter !== 'all' && $filter !== 'pour-moi') {
+        $baseE .= " AND e.type = ?";
+        $paramsF[] = $filter;
     }
 
     if ($musique !== '') {
-        $ouE .= " AND e.style_musique = ?";
-        $paramsE[] = $musique;
+        $baseE .= " AND e.style_musique = ?";
+        $paramsF[] = $musique;
     }
 
     // L'ambiance est celle du lieu (v48) : un bar rock, un resto italien.
     $ambiance = (string) ($criteres['ambiance'] ?? '');
     if ($ambiance !== '') {
-        $ouE .= " AND et.ambiance = ?";
-        $paramsE[] = $ambiance;
+        $baseE .= " AND et.ambiance = ?";
+        $paramsF[] = $ambiance;
     }
 
     if ($q !== '') {
-        $ouE .= " AND (e.titre LIKE ? OR e.lieu LIKE ? OR et.nom LIKE ?)";
+        $baseE .= " AND (e.titre LIKE ? OR e.lieu LIKE ? OR et.nom LIKE ?)";
         $terme = '%' . addcslashes($q, '%_') . '%';
-        array_push($paramsE, $terme, $terme, $terme);
+        array_push($paramsF, $terme, $terme, $terme);
     }
 
     $enCoursCond = "(e.date_heure <= '$maintenantParis' AND $finEff >= '$maintenantParis')";
     $statut = (string) ($criteres['statut'] ?? '');
     if ($statut === 'en_cours') {
-        $ouE .= " AND $enCoursCond";
+        $baseE .= " AND $enCoursCond";
     } elseif ($statut === 'flash') {
-        $ouE .= " AND e.is_flash = 1 AND e.flash_expiry > '$maintenantParis'";
+        $baseE .= " AND e.is_flash = 1 AND e.flash_expiry > '$maintenantParis'";
     } elseif ($statut === 'une') {
-        $ouE .= " AND $sponsoActif";
+        $baseE .= " AND $sponsoActif";
     }
 
-    // Une soirée en cours passe devant tout le reste, sponsoring compris :
-    // c'est la seule dont l'écran a une action à proposer maintenant plutôt
-    // que plus tard.
-    $enCoursSql = "$enCoursCond DESC, ";
-
-    // Le sponsoring acheté passe devant le reste du fil — c'est ce que le
-    // partenaire paie. Il ne s'en cache pas pour autant : chaque carte
-    // concernée porte le badge « Sponsorisé », et la mise en avant expire.
-    // e.id départage : sans dernier critère stable, deux soirées à la même
-    // heure peuvent changer de place d'un chargement à l'autre, et la
+    // Ce qui sert à classer : une soirée en cours passe devant tout le reste,
+    // sponsoring compris, puis le sponsoring acheté (le Top du fil, 7 jours,
+    // avant le Coup de projecteur, 48 h), puis les offres flash, puis la
+    // date. e.id départage : sans dernier critère stable, deux soirées à la
+    // même heure peuvent changer de place d'un chargement à l'autre, et la
     // pagination sauter ou répéter une carte.
-    // Le Top du fil (7 jours, 350 €) passe devant le Coup de projecteur (48 h,
-    // 70 €) : à prix différent, rang différent.
-    $topSql = "($sponsoActif AND e.sponsor_formule IN ('top7','premium30')) DESC, ";
-    $classementE = ($criteres['tri'] ?? '') === 'date'
-        ? ' ORDER BY e.date_heure ASC, e.id ASC'
-        : " ORDER BY $enCoursSql $sponsoActif DESC, $topSql e.is_flash DESC, e.date_heure ASC, e.id ASC";
+    $colonnesE = "SELECT e.id, et.id AS etab_id, $enCoursCond AS k_en_cours, $sponsoActif AS k_sponso,
+                         ($sponsoActif AND e.sponsor_formule IN ('top7','premium30')) AS k_top,
+                         e.is_flash AS k_flash, e.date_heure AS k_date";
+
+    $ouvertesSql = " AND $clotureSql > '$maintenantParis'
+                     AND (e.quota <= 0
+                          OR (SELECT COUNT(*) FROM inscriptions ic
+                               WHERE ic.evenement_id = e.id AND ic.statut <> 'annule') < e.quota)";
+
+    $lire = static function (string $sql, array $params) use ($pdo): array {
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return array_map('hubFilCandidat', $stmt->fetchAll(PDO::FETCH_ASSOC));
+    };
+    $lireOuvertes = static fn (): array => $lire($colonnesE . $baseE . $ouvertesSql, $paramsF);
+
+    // Pas de cache pour une recherche libre : le texte tapé varie à l'infini.
+    // « Pour moi » part de la même liste que « Tout », recoupée plus bas.
+    $ouvertes = $q !== ''
+        ? $lireOuvertes()
+        : cacheRemember('fil_v1_' . md5(json_encode([
+            $filter === 'pour-moi' ? 'all' : $filter,
+            (string) ($criteres['discipline'] ?? ''), $musique, $ambiance, $statut,
+        ], JSON_THROW_ON_ERROR)), HUB_FIL_TTL, $lireOuvertes);
+
+    $candidats = array_column($ouvertes, null, 0);
+    if ($mesEvenements) {
+        foreach ($lire($colonnesE . $baseE . " AND e.id IN ($trousMoi)", array_merge($paramsF, $mesEvenements)) as $c) {
+            $candidats[$c[0]] = $c;
+        }
+    }
+
+    if ($filter === 'pour-moi') {
+        // Les lieux suivis et les soirées où des amis vont.
+        $suivis = array_flip($etabsSuivis);
+        $candidats = array_filter(
+            $candidats,
+            static fn (array $c): bool => isset($suivis[$c[1]]) || isset($amisParEvent[$c[0]])
+        );
+    }
+
+    $ordre = array_column($candidats, ($criteres['tri'] ?? '') === 'date' ? 3 : 2, 0);
+    asort($ordre, SORT_STRING);
+    $classes = array_keys($ordre);
 
     // Deux mécaniques : la page seule (tranche, décalage), ou, pour les
     // anciennes versions de l'application, toute la liste depuis le début
@@ -728,14 +769,9 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
         : HUB_EVENEMENTS_PAR_PAGE * (int) $criteres['page_evenements'];
     $decalage = $tranche ? HUB_EVENEMENTS_PAR_PAGE * ((int) $criteres['page_evenements'] - 1) : 0;
 
-    // LIMIT + 1 : on demande une ligne de plus que ce qu'on affiche. Sa
-    // présence dit qu'il reste quelque chose après, ce qui évite le COUNT(*)
-    // complet qu'il aurait fallu sinon — un balayage entier pour afficher ou
-    // non un bouton.
-    $stmtIds = $pdo->prepare("SELECT e.id $ouE $classementE LIMIT " . ($limiteE + 1) . ' OFFSET ' . $decalage);
-    $stmtIds->execute($paramsE);
-    $idsE = array_map('intval', $stmtIds->fetchAll(PDO::FETCH_COLUMN));
-
+    // Une ligne de plus que ce qu'on affiche : sa présence dit qu'il reste
+    // quelque chose après.
+    $idsE  = array_slice($classes, $decalage, $limiteE + 1);
     $reste = count($idsE) > $limiteE;
     $idsE  = array_slice($idsE, 0, $limiteE);
 
@@ -744,8 +780,10 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
     }
 
     $trousE = implode(',', array_fill(0, count($idsE), '?'));
-    // FIELD() rejoue l'ordre établi à l'étape 1 : un IN() ne garantit
-    // aucun ordre, et le sponsoring payé se retrouverait au hasard.
+    // Un IN() ne garantit aucun ordre : celui du classement est rejoué en
+    // PHP juste après. Pas d'ORDER BY FIELD() ici : MariaDB y réévaluait les
+    // deux sous-requêtes en triant, dix millisecondes pour vingt-quatre
+    // lignes (mesure du 2026-12-11).
     $stmtE = $pdo->prepare(
         "SELECT e.*, et.id AS etab_id, et.nom AS etablissement_nom, et.type AS etab_type, et.ville, et.ambiance AS etab_ambiance,
                 et.latitude AS etab_latitude, et.longitude AS etab_longitude,
@@ -758,11 +796,19 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
                   WHERE i.evenement_id = e.id AND i.statut <> 'annule') AS nb_inscrits
            FROM evenements e
            JOIN etablissements et ON et.id = e.etablissement_id
-          WHERE e.id IN ($trousE)
-          ORDER BY FIELD(e.id, $trousE)"
+          WHERE e.id IN ($trousE)"
     );
-    $stmtE->execute(array_merge($idsE, $idsE));
-    $evenements = $stmtE->fetchAll();
+    $stmtE->execute($idsE);
+    $parId = [];
+    foreach ($stmtE->fetchAll() as $ligne) {
+        $parId[(int) $ligne['id']] = $ligne;
+    }
+    $evenements = [];
+    foreach ($idsE as $idE) {
+        if (isset($parId[$idE])) {
+            $evenements[] = $parId[$idE];
+        }
+    }
 
     // « Inscrit » sur chaque carte : $mesInscriptions, lue avant l'étape 1.
     $notesEtab = notesEtablissements($pdo);
@@ -782,6 +828,36 @@ function hubEvenements(PDO $pdo, int $uid, array $criteres, array $etabsSuivis, 
     );
 
     return ['evenements' => $evenements, 'reste' => $reste];
+}
+
+/**
+ * Une ligne de la sélection du fil, réduite à ce qui sert à la classer :
+ * [id, établissement, clé de rang, clé de date].
+ *
+ * Les clés sont des chaînes qui se trient comme l'ancien ORDER BY, pour
+ * qu'un asort() natif classe des centaines de soirées en une fraction de
+ * milliseconde, là où une comparaison écrite en PHP en coûtait plusieurs :
+ *  - rang : en cours, sponsorisé, Top du fil, flash (le plus fort d'abord),
+ *    puis la date et l'identifiant ;
+ *  - date (?tri=date) : la date et l'identifiant seuls.
+ * Un NULL de MySQL compte comme -1 : ORDER BY … DESC le range après 0.
+ *
+ * @param array<string,mixed> $l
+ * @return array{0:int, 1:int, 2:string, 3:string}
+ */
+function hubFilCandidat(array $l): array
+{
+    // 1 → « 0 », 0 → « 1 », NULL → « 2 » : l'ordre croissant de la chaîne
+    // est l'ordre décroissant du drapeau.
+    $drapeau = static fn (mixed $v): string => (string) (1 - ($v === null ? -1 : (int) $v));
+    $id      = (int) $l['id'];
+    $date    = (string) $l['k_date'] . sprintf('%011d', $id);
+
+    return [
+        $id, (int) $l['etab_id'],
+        $drapeau($l['k_en_cours']) . $drapeau($l['k_sponso']) . $drapeau($l['k_top']) . $drapeau($l['k_flash']) . $date,
+        $date,
+    ];
 }
 
 /**
