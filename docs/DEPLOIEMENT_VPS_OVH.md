@@ -89,7 +89,7 @@ Ce script n'est volontairement **pas** autorisé au compte `deploy` dans le sudo
 
 Sur le VPS : `sudo nano /var/www/outsee/shared/config.local.php` (modèle commenté : `deploy/config.local.production.example.php`). À remplir :
 
-- `stripe_secret`, `stripe_webhook`, `stripe_taux_tva` : voir l'étape 6 ;
+- `stripe_secret`, `stripe_webhook`, et `stripe_franchise_tva` (ou `stripe_taux_tva`) : voir l'étape 6 ;
 - SMTP (`mail_smtp_*`) : la boîte `contact@<domaine nu>` (Zimbra chez OVH, serveur `ssl0.ovh.net`, port 465) ; seul `mail_smtp_motdepasse` reste à remplir ;
 - `alerte_email` : la boîte qui reçoit les alertes de panne et de sauvegarde manquée (lue chaque jour) ;
 - `app_store_url`, `play_store_url` une fois l'application publiée (la vitrine affiche « Bientôt » d'ici là).
@@ -131,7 +131,7 @@ Supprimer chacun de ces comptes ou changer son mot de passe. Ne jamais importer 
 Dans le tableau de bord Stripe, en **mode test** d'abord :
 
 1. **Moyens de paiement** : activer la carte et le **prélèvement SEPA**.
-2. **Taxes** : créer un taux « TVA 20 % », non inclus dans le prix (les tarifs Outsee sont HT). Son identifiant `txr_…` va dans `stripe_taux_tva`.
+2. **Taxes** : Outsee est une entreprise individuelle en franchise en base de TVA. Ne créer aucun taux : mettre `stripe_franchise_tva` à `'1'`, et écrire dans **Billing → Factures → Bas de page par défaut** l'identité de l'éditeur (nom, SIREN, adresse), « TVA non applicable, article 293 B du CGI » et les pénalités de retard (trois fois le taux d'intérêt légal, indemnité forfaitaire de 40 €). Le jour où la franchise prend fin : créer un taux « TVA 20 % » non inclus dans le prix, mettre son identifiant `txr_…` dans `stripe_taux_tva`, retirer `stripe_franchise_tva` et la mention 293 B du bas de page.
 3. **Facturation → Espace client** : autoriser le changement de moyen de paiement, l'historique des factures et la résiliation **en fin de période**. Ne pas autoriser le changement de formule : il se fait sur le site, qui contrôle les règles (une fois par mois, place fondateur, type de compte).
 4. **Facturation → Relances** : activer les relances automatiques (Smart Retries) et choisir **annuler l'abonnement** quand toutes les relances ont échoué. L'espace pro affiche l'alerte d'impayé pendant les relances, et la formule se ferme à l'annulation.
 5. **Factures** : raison sociale, adresse, numéro de TVA ; activer l'envoi des factures et des reçus par e-mail.
@@ -146,7 +146,9 @@ Essai complet en mode test :
 - publier un événement au-delà du quota sur le site : la page de paiement Stripe s'ouvre, et l'événement n'apparaît qu'une fois la carte de test acceptée ; même chose pour une mise en avant payante ;
 - résilier depuis « Gérer mon paiement et mes factures ».
 
-Ensuite, refaire les étapes 1 à 7 en **mode production**, et remplacer les trois valeurs `sk_test` / `whsec` / `txr` par celles de production.
+Le point de terminaison doit utiliser la version d'API **2025-02-24.acacia** : le webhook lit `invoice.subscription` et `invoice.payment_intent`, que les versions suivantes (basil et après) ont déplacés.
+
+Ensuite, refaire les étapes 1 à 7 en **mode production**, et remplacer les valeurs `sk_test` / `whsec` par celles de production.
 
 Le parcours côté code est décrit en tête de `includes/stripe.php`.
 
