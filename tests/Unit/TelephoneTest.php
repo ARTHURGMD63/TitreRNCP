@@ -56,6 +56,17 @@ final class TelephoneTest extends TestCase
         $this->assertFalse(telephoneVisiblePourEtablissement(null, '2026-12-01 20:00:00', $debutTs + 31 * 86400));
     }
 
+    public function testUneFinLointaineNeProlongePasLaVisibilite(): void
+    {
+        // Une fin réglée en 2099 ne laisse pas les numéros visibles jusqu'en 2099 :
+        // le délai court au plus tard depuis début + 72 h.
+        $debut   = '2026-12-01 20:00:00';
+        $plafond = (int) strtotime($debut) + TELEPHONE_DUREE_MAX_HEURES * 3600;
+
+        $this->assertTrue(telephoneVisiblePourEtablissement('2099-12-31 23:00:00', $debut, $plafond + 30 * 86400));
+        $this->assertFalse(telephoneVisiblePourEtablissement('2099-12-31 23:00:00', $debut, $plafond + 30 * 86400 + 1));
+    }
+
     public function testLeCodeNeSeStockeQuEnEmpreinteLieeAuNumero(): void
     {
         $empreinte = telephoneCodeEmpreinte('+33612345678', '123456');

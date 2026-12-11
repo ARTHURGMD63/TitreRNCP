@@ -38,6 +38,12 @@ const TELEPHONE_CODE_DELAI_RENVOI_S = 60;
 const TELEPHONE_VISIBILITE_JOURS = 30;
 
 /**
+ * Durée d'événement au-delà de laquelle l'heure de fin ne repousse plus la
+ * visibilité des numéros : un week-end de tournoi tient dedans.
+ */
+const TELEPHONE_DUREE_MAX_HEURES = 72;
+
+/**
  * Ramène une saisie au format international, ou null si ce n'est pas un
  * mobile français.
  *
@@ -226,10 +232,19 @@ function telephoneEnvoyerCode(PDO $pdo, string $telephone): array
  */
 function telephoneVisiblePourEtablissement(?string $dateFin, string $dateDebut, ?int $maintenant = null): bool
 {
-    $fin = strtotime((string) ($dateFin ?: $dateDebut));
-    if ($fin === false) {
+    $debut = strtotime($dateDebut);
+    if ($debut === false) {
         return false;
     }
+    // L'heure de fin est saisie par l'établissement, sans borne haute : une
+    // fin réglée en 2099 lui aurait laissé les numéros jusqu'en 2099 (audit
+    // de décembre 2026, point 2). Le délai court donc au plus tard depuis
+    // début + TELEPHONE_DUREE_MAX_HEURES.
+    $finSaisie = $dateFin ? strtotime($dateFin) : false;
+    $fin = min(
+        $finSaisie !== false ? $finSaisie : $debut,
+        $debut + TELEPHONE_DUREE_MAX_HEURES * 3600
+    );
 
     return ($maintenant ?? time()) <= $fin + TELEPHONE_VISIBILITE_JOURS * 86400;
 }
