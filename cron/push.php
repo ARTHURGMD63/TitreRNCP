@@ -15,6 +15,7 @@
  *      les trois heures qui suivent la publication ;
  *   2. le rappel de la veille, le soir (de 18 h à 22 h) pour les événements
  *      de demain, aux étudiants inscrits ;
+ *   2 bis. les annonces de l'équipe (back-office) dont l'heure est venue ;
  *   3. l'envoi de tout ce qui est dû (includes/push.php : préférences,
  *      plafonds, nuit).
  *
@@ -140,6 +141,16 @@ if ($heure >= 18 && $heure < PUSH_NUIT_DEBUT) {
     } catch (Throwable $e) {
         logErreur('Rappels push non écrits', $e, ['nombre' => count($messages)]);
     }
+}
+
+// ── 2 bis. Annonces de l'équipe arrivées à leur heure ──────────────────────
+// (back-office, includes/campagnes_push.php). Table absente avant la
+// migration v51 : on passe sans bloquer le reste.
+try {
+    require_once __DIR__ . '/../includes/campagnes_push.php';
+    $ecrits += campagnesPreparer($pdo);
+} catch (Throwable $e) {
+    logErreur('Annonces programmées non préparées', $e);
 }
 
 // ── 3. Envoi de ce qui est dû ──────────────────────────────────────────────
