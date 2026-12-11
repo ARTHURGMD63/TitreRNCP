@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $age       = ageEnAnnees($naissance);
     $min       = longueurMinimaleMotDePasse('partenaire');
 
-    if (limiteAtteinte($pdo, 'inscription', $ip, 20)) {
+    if (inscriptionLimiteAtteinte($pdo, $ip)) {
         $erreur = 'Trop de tentatives. Réessayez dans quinze minutes.';
     } elseif ($prenom === '' || $nom === '' || $email === '' || $pass === '' || $etabNom === '' || $etabType === '') {
         $erreur = 'Merci de remplir tous les champs.';

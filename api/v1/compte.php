@@ -226,7 +226,7 @@ if ($action === 'telephone' || $action === 'telephone_confirmer') {
             $enregistrer(false);
             apiReponse(['success' => true, 'verification' => false, 'telephone' => $telephone]);
         }
-        if (limiteAtteinte($pdo, 'sms', $ip, 5, 3600, $telephone, 3)) {
+        if (telephoneLimiteSmsAtteinte($pdo, $ip, $telephone)) {
             apiErreur('Trop de codes demandés. Réessaie dans une heure.', 429, 'trop_de_tentatives');
         }
         $envoi = telephoneEnvoyerCode($pdo, $telephone);

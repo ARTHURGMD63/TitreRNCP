@@ -43,8 +43,21 @@ const TELEPHONE_VISIBILITE_JOURS = 30;
  */
 const TELEPHONE_DUREE_MAX_HEURES = 72;
 
-/** Plafond quotidien de SMS par défaut (voir telephonePlafondSmsJour()). */
-const TELEPHONE_SMS_PLAFOND_JOUR = 500;
+/**
+ * Plafond quotidien de SMS par défaut (voir telephonePlafondSmsJour()) :
+ * une soirée de 400 inscrits, avec les codes redemandés, tient dedans.
+ */
+const TELEPHONE_SMS_PLAFOND_JOUR = 2000;
+
+/**
+ * Codes SMS par heure et par adresse IP, par défaut. Large pour la même
+ * raison que l'inscription (une foule derrière une seule adresse) ; la limite
+ * par numéro et le plafond quotidien protègent le crédit.
+ */
+const TELEPHONE_SMS_PAR_IP_HEURE = 150;
+
+/** Codes SMS par heure pour un même numéro. */
+const TELEPHONE_SMS_PAR_NUMERO_HEURE = 3;
 
 /**
  * Ramène une saisie au format international, ou null si ce n'est pas un
@@ -208,6 +221,20 @@ function telephonePlafondSmsJour(): int
     $reglage = trim(reglage('SMS_PLAFOND_JOUR', 'sms_plafond_jour'));
 
     return $reglage === '' ? TELEPHONE_SMS_PLAFOND_JOUR : max(0, (int) $reglage);
+}
+
+/**
+ * Trop de codes demandés depuis cette adresse ou pour ce numéro ? Réglage
+ * SMS_MAX_PAR_IP / sms_max_par_ip pour le seuil par adresse ; 0 le
+ * désactive (la limite par numéro reste).
+ */
+function telephoneLimiteSmsAtteinte(PDO $pdo, string $ip, string $telephone): bool
+{
+    $reglage = trim(reglage('SMS_MAX_PAR_IP', 'sms_max_par_ip'));
+    $parIp = $reglage === '' ? TELEPHONE_SMS_PAR_IP_HEURE : max(0, (int) $reglage);
+
+    return limiteAtteinte($pdo, 'sms', $ip, $parIp > 0 ? $parIp : PHP_INT_MAX, 3600,
+        $telephone, TELEPHONE_SMS_PAR_NUMERO_HEURE);
 }
 
 /**

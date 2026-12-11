@@ -594,6 +594,25 @@ function limiteAtteinte(PDO $pdo, string $motif, string $ip, int $maxParIp, int 
     return (int) $stmt->fetchColumn() >= ($maxParCompte ?? $maxParIp);
 }
 
+/**
+ * Inscriptions par adresse IP sur quinze minutes (réussies ou non).
+ *
+ * Un seuil large : derrière le Wi-Fi d'une salle, d'un campus ou le NAT d'un
+ * opérateur mobile, des centaines de personnes partagent une même adresse, et
+ * une soirée de lancement les fait s'inscrire en même temps. Les comptes
+ * étudiants restent tenus par le code SMS (un numéro par compte), le seuil ne
+ * sert qu'à freiner un script. Réglage INSCRIPTION_MAX_PAR_IP /
+ * inscription_max_par_ip ; 0 le désactive.
+ */
+const INSCRIPTION_MAX_PAR_IP = 300;
+
+function inscriptionLimiteAtteinte(PDO $pdo, string $ip): bool {
+    $reglage = trim(reglage('INSCRIPTION_MAX_PAR_IP', 'inscription_max_par_ip'));
+    $max = $reglage === '' ? INSCRIPTION_MAX_PAR_IP : max(0, (int) $reglage);
+
+    return $max > 0 && limiteAtteinte($pdo, 'inscription', $ip, $max);
+}
+
 /** Enregistre une tentative pour limiteAtteinte(). */
 function enregistrerTentative(PDO $pdo, string $motif, string $ip, ?string $compte = null): void {
     $ip = ipCleLimiteur($ip);
