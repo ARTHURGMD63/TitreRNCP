@@ -25,9 +25,9 @@ final class PushTest extends TestCase
         $this->assertFalse(pushJetonValide('ExponentPushToken[<script>]'));
     }
 
-    public function testUnEtudiantRegleTroisCategoriesEtUnEtablissementAucune(): void
+    public function testUnEtudiantRegleQuatreCategoriesEtUnEtablissementAucune(): void
     {
-        $this->assertSame(['social', 'rappels', 'lieux'], pushCategoriesPour('etudiant'));
+        $this->assertSame(['social', 'rappels', 'lieux', 'annonces'], pushCategoriesPour('etudiant'));
         $this->assertSame([], pushCategoriesPour('partenaire'));
         $this->assertSame([], pushCategoriesPour('admin'));
         foreach (pushCategoriesPour('etudiant') as $code) {
