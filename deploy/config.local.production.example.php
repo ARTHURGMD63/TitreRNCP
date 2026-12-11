@@ -44,7 +44,9 @@ return [
     'stripe_secret'   => '',
     // Secret de signature du webhook https://__DOMAINE__/webhooks/stripe.php
     'stripe_webhook'  => '',
-    // Taux de TVA 20 % créé dans Stripe (Produits → Taux de taxe) : txr_…
+    // Franchise en base de TVA (art. 293 B du CGI) : '1'. Sinon, laisser
+    // vide et mettre le taux de TVA 20 % créé dans Stripe (txr_…) ci-dessous.
+    'stripe_franchise_tva' => '1',
     'stripe_taux_tva' => '',
 
     // ─── SMS de vérification du numéro (OVHcloud → Télécom → SMS) ───────
