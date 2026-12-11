@@ -1549,6 +1549,24 @@ CREATE TABLE IF NOT EXISTS invitations_admin (
     KEY k_invitations_admin_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Annonces de l'equipe depuis le back-office (migration v51) : message,
+-- cible et heure d'envoi ; cron/push.php les verse dans push_envois.
+CREATE TABLE IF NOT EXISTS push_campagnes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    titre VARCHAR(120) NOT NULL,
+    corps VARCHAR(255) NOT NULL,
+    url VARCHAR(60) NULL,
+    cible VARCHAR(20) NOT NULL,
+    cible_valeur VARCHAR(100) NULL,
+    envoyer_le DATETIME NOT NULL,
+    statut VARCHAR(20) NOT NULL DEFAULT 'programmee',
+    destinataires INT NULL,
+    cree_par INT NULL,
+    cree_le DATETIME NOT NULL,
+    partie_le DATETIME NULL,
+    KEY k_push_campagnes_statut (statut, envoyer_le)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 CREATE TABLE IF NOT EXISTS activite_heures (
     heure DATETIME NOT NULL,
@@ -1577,4 +1595,4 @@ UPDATE evenements SET fin_effective = COALESCE(date_fin, DATE_ADD(date_heure, IN
 
 INSERT IGNORE INTO schema_migrations (version) VALUES
 ('v4'), ('v5'), ('v6'), ('v7'), ('v8'), ('v9'),
-('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45'), ('v46'), ('v47'), ('v48'), ('v49'), ('v50');
+('v10'), ('v11'), ('v12'), ('v13'), ('v14'), ('v15'), ('v16'), ('v17'), ('v18'), ('v19'), ('v20'), ('v21'), ('v22'), ('v23'), ('v24'), ('v25'), ('v26'), ('v27'), ('v28'), ('v29'), ('v30'), ('v31'), ('v32'), ('v33'), ('v34'), ('v35'), ('v36'), ('v37'), ('v38'), ('v39'), ('v40'), ('v41'), ('v42'), ('v43'), ('v44'), ('v45'), ('v46'), ('v47'), ('v48'), ('v49'), ('v50'), ('v51');

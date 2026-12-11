@@ -51,6 +51,7 @@ const CANAUX: { id: string; nom: string; importance: Notifications.AndroidImport
   { id: 'social', nom: 'Abonnements et invitations', importance: Notifications.AndroidImportance.HIGH },
   { id: 'rappels', nom: 'Rappels de soirée', importance: Notifications.AndroidImportance.HIGH },
   { id: 'lieux', nom: 'Offres des lieux suivis', importance: Notifications.AndroidImportance.DEFAULT },
+  { id: 'annonces', nom: 'Annonces Outsee', importance: Notifications.AndroidImportance.DEFAULT },
   { id: 'compte', nom: 'Mon compte', importance: Notifications.AndroidImportance.HIGH },
 ];
 

@@ -60,6 +60,13 @@ function pushCategories(): array
             'modifiable' => true,
             'plafond'    => 2,
         ],
+        // Les messages de l'équipe Outsee (back-office, includes/campagnes_push.php).
+        'annonces' => [
+            'libelle'    => 'Annonces Outsee',
+            'detail'     => 'Les nouveautés et les bons plans envoyés par l’équipe Outsee.',
+            'modifiable' => true,
+            'plafond'    => 2,
+        ],
         'compte' => [
             'libelle'    => 'Mon compte',
             'detail'     => 'Les décisions qui concernent ton compte.',
@@ -77,7 +84,7 @@ function pushCategories(): array
  */
 function pushCategoriesPour(string $type): array
 {
-    return $type === 'etudiant' ? ['social', 'rappels', 'lieux'] : [];
+    return $type === 'etudiant' ? ['social', 'rappels', 'lieux', 'annonces'] : [];
 }
 
 /**
