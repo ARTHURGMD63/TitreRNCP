@@ -159,4 +159,22 @@ final class IpClientTest extends TestCase
         $this->assertFalse(ipDansPlage('10.1.2.3', '10.0.0.0/99'));
         $this->assertFalse(ipDansPlage('10.1.2.3', 'nimporte'));
     }
+
+    public function testLimiteurCompteUneIpv4TelleQuelle(): void
+    {
+        $this->assertSame('203.0.113.9', ipCleLimiteur('203.0.113.9'));
+    }
+
+    public function testLimiteurRegroupeUneIpv6ParPrefixe64(): void
+    {
+        // Deux adresses du même /64 : un seul abonné, un seul compteur.
+        $this->assertSame('2001:db8:1:2::/64', ipCleLimiteur('2001:db8:1:2:aaaa:bbbb:cccc:dddd'));
+        $this->assertSame('2001:db8:1:2::/64', ipCleLimiteur('2001:db8:1:2::1'));
+        $this->assertNotSame(ipCleLimiteur('2001:db8:1:2::1'), ipCleLimiteur('2001:db8:1:3::1'));
+    }
+
+    public function testLimiteurRameneUneIpv4EcriteEnIpv6(): void
+    {
+        $this->assertSame('198.51.100.7', ipCleLimiteur('::ffff:198.51.100.7'));
+    }
 }
