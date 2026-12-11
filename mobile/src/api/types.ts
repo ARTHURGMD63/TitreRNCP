@@ -451,5 +451,8 @@ export type ReponsePhotosEvenement = {
   peut_publier: boolean;
   reserve_participants: boolean;
   photos: PhotoEvenement[];
+  /** Absents d'un serveur d'avant la pagination : tout arrivait d'un coup. */
+  page?: number;
+  a_suivre?: boolean;
 };
 

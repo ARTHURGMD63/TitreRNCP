@@ -146,8 +146,8 @@ export const api = {
   avis: (jeton: string, eventId: number) => appelApi<ReponseAvis>('avis.php', { jeton, params: { event_id: eventId } }),
   envoyerAvis: (jeton: string, eventId: number, note: number, commentaire: string) =>
     appelApi<{ message: string }>('avis.php', { methode: 'POST', jeton, corps: { event_id: eventId, note, commentaire } }),
-  photosEvenement: (jeton: string, evenementId: number) =>
-    appelApi<ReponsePhotosEvenement>('evenement_photos.php', { jeton, params: { id: evenementId } }),
+  photosEvenement: (jeton: string, evenementId: number, p = 1) =>
+    appelApi<ReponsePhotosEvenement>('evenement_photos.php', { jeton, params: { id: evenementId, p } }),
   partenaireDashboard: (jeton: string) => appelApi<{ success: true } & ReponseDashboardPartenaire>('partenaire_dashboard.php', { jeton }),
   partenaireEvenements: (jeton: string) => appelApi<{ evenements: EvenementPartenaire[]; usage: UsageMoisPartenaire }>('partenaire_evenements.php', { jeton }),
   partenaireSuiviEvenement: (jeton: string, id: number) =>

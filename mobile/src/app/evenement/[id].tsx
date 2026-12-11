@@ -17,7 +17,7 @@
  */
 
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -120,6 +120,27 @@ export default function FicheEvenement() {
       // reste simplement absente.
     }
   }, [jeton, id]);
+
+  // Page suivante quand on arrive au bout de la bande. Pendant la soirée,
+  // de nouvelles photos décalent les pages : celles déjà vues sont écartées
+  // par leur identifiant.
+  const suitePhotosEnCours = useRef(false);
+  const chargerSuitePhotos = useCallback(async () => {
+    if (!photosData?.a_suivre || suitePhotosEnCours.current) return;
+    suitePhotosEnCours.current = true;
+    try {
+      const rep = await api.photosEvenement(jeton, Number(id), (photosData.page ?? 1) + 1);
+      setPhotosData((d) => {
+        if (!d) return d;
+        const vues = new Set(d.photos.map((p) => p.id));
+        return { ...d, page: rep.page, a_suivre: rep.a_suivre, photos: [...d.photos, ...rep.photos.filter((p) => !vues.has(p.id))] };
+      });
+    } catch {
+      // La suite réessaiera au prochain défilement.
+    } finally {
+      suitePhotosEnCours.current = false;
+    }
+  }, [jeton, id, photosData]);
 
   useFocusEffect(useCallback(() => { void charger(); void chargerPhotos(); }, [charger, chargerPhotos]));
 
@@ -414,17 +435,24 @@ export default function FicheEvenement() {
             ) : null}
 
             {photosData.photos.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
-                {photosData.photos.map((p) => (
-                  <PressableAnime key={p.id} onPress={() => setPhotoOuverte(p)} accessibilityRole="button" accessibilityLabel={`Photo de ${p.auteur.prenom}`}>
+              <FlatList
+                horizontal
+                data={photosData.photos}
+                keyExtractor={(p) => String(p.id)}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 12, paddingBottom: 8 }}
+                onEndReached={() => void chargerSuitePhotos()}
+                onEndReachedThreshold={0.5}
+                renderItem={({ item: p }) => (
+                  <PressableAnime onPress={() => setPhotoOuverte(p)} accessibilityRole="button" accessibilityLabel={`Photo de ${p.auteur.prenom}`}>
                     <Photo uri={p.url} style={{ height: 200, width: 150, borderRadius: rayon.md }} />
                     <View style={{ position: 'absolute', bottom: 8, left: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Avatar photo={p.auteur.photo_url} prenom={p.auteur.prenom} taille={22} />
                       <Text style={{ fontFamily: sans(700), fontSize: fs[2], color: fixe.craie, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{p.auteur.prenom}</Text>
                     </View>
                   </PressableAnime>
-                ))}
-              </ScrollView>
+                )}
+              />
             ) : (
               <T taille={fs[3]} couleur={c.gris}>
                 {photosData.peut_publier ? 'Sois le premier à partager une photo de cette soirée.' : 'Aucune photo pour le moment.'}
