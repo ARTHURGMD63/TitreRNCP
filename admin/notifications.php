@@ -58,10 +58,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             campagnesPreparer($pdo);
             $n = (int) $pdo->query('SELECT destinataires FROM push_campagnes WHERE id = ' . $id)->fetchColumn();
             $_SESSION['admin_flash'] = 'Annonce envoyée à ' . $n . ' ' . pluriel($n, 'personne')
-                . ($n > 0 ? ' : elle part dans la minute' . (campagneTombeLaNuit(new DateTimeImmutable()) ? ' (à 8 h, la nuit on n’envoie rien)' : '') . '.' : '.');
+                . ($n > 0 ? ' : elle part dans la minute' . ($saisie['cible'] !== 'moi' && campagneTombeLaNuit(new DateTimeImmutable()) ? ' (à 8 h, la nuit on n’envoie rien)' : '') . '.' : '.');
         } else {
             $_SESSION['admin_flash'] = 'Annonce programmée le ' . $quand->format('d/m/Y à H:i') . '.'
-                . (campagneTombeLaNuit($quand) ? ' Cette heure tombe la nuit : elle partira à 8 h.' : '');
+                . ($saisie['cible'] !== 'moi' && campagneTombeLaNuit($quand) ? ' Cette heure tombe la nuit : elle partira à 8 h.' : '');
         }
         header('Location: ' . baseUrl('/admin/notifications.php'));
         exit;
@@ -249,7 +249,7 @@ adminHeader($pdo, 'notifications', 'Notifications', $nbEtudiants . ' ' . pluriel
 
       <div class="admin-encart" style="margin-top:16px;">
         Commencez par <strong>Moi seulement</strong> pour voir le rendu sur votre téléphone.
-        Rien ne part entre 22 h et 8 h : le message attend 8 h. Chaque étudiant reçoit au plus deux annonces par jour
+        Rien ne part entre 22 h et 8 h : le message attend 8 h (sauf « Moi seulement », qui part tout de suite). Chaque étudiant reçoit au plus deux annonces par jour
         et peut les couper dans ses réglages (« Annonces Outsee »). Les chiffres comptent les étudiants qui ont un
         téléphone enregistré et n’ont pas coupé les annonces.
       </div>
