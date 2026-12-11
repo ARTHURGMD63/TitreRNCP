@@ -48,7 +48,7 @@ function partenaireAbonnementFormules(PDO $pdo, string $typeEtablissement, ?arra
             'tarif'               => (float) $f['tarif'],
             'note'                => $f['note'],
             'places_restantes'    => $code === 'fondateur' ? $restantes : null,
-            'mois_essai'          => $code === 'fondateur' ? 3 : 1,
+            'mois_essai'          => moisOffertsPourFormule($code),
         ];
     }
     return $formules;

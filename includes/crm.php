@@ -343,20 +343,26 @@ function formulesSouscriptibles(PDO $pdo, ?string $typeEtablissement = null, ?ar
 }
 
 /**
- * Fin de la période d'essai pour une formule donnée.
+ * Fin de la période offerte pour une formule donnée, ou null s'il n'y en a pas.
  *
- * SL-03 accorde trois mois offerts aux fondateurs, et pour les autres « une
- * soirée test complète, publiée et scannée, avant toute facturation ». Cette
- * condition ne se calcule pas à la signature : on pose un mois, affiché à
- * l'établissement, que les fondateurs ajustent depuis la fiche client une
- * fois la soirée test passée.
+ * Seule l'offre de lancement (fondateur) est offerte : trois mois (SL-03 §4).
+ * Les autres formules sont facturées dès la souscription ; un geste reste
+ * possible à la main depuis la fiche client du back-office.
  */
-function finEssaiPourFormule(string $offre, ?int $maintenant = null): string
+function finEssaiPourFormule(string $offre, ?int $maintenant = null): ?string
 {
-    $depart = $maintenant ?? time();
-    $mois   = $offre === 'fondateur' ? 3 : 1;
+    $mois = moisOffertsPourFormule($offre);
+    if ($mois === 0) {
+        return null;
+    }
 
-    return date('Y-m-d', strtotime("+$mois month", $depart));
+    return date('Y-m-d', strtotime("+$mois month", $maintenant ?? time()));
+}
+
+/** Mois offerts à la première souscription d'une formule. */
+function moisOffertsPourFormule(string $offre): int
+{
+    return $offre === 'fondateur' ? 3 : 0;
 }
 
 /**
