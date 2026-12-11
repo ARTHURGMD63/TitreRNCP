@@ -1,8 +1,12 @@
 <?php
 /**
- * GET  /api/v1/evenement_photos.php?id=12 — les photos postées par les
+ * GET  /api/v1/evenement_photos.php?id=12&p=1 — les photos postées par les
  *      participants pendant la soirée, section « Photos de la soirée » /
- *      « Tes photos de cette soirée » de la fiche événement.
+ *      « Tes photos de cette soirée » de la fiche événement. Par pages de
+ *      PHOTOS_SOIREE_PAR_PAGE, les plus récentes d'abord ; `a_suivre` dit
+ *      s'il reste une page. Sans `p`, la première page seule : les versions
+ *      de l'application d'avant la pagination ne voient plus que les plus
+ *      récentes, au lieu de tout charger.
  * POST /api/v1/evenement_photos.php {evenement_id, photo, legende?} —
  *      poster une photo (multipart, réservé aux personnes check-in tant
  *      que la soirée est en cours).
@@ -17,7 +21,6 @@
 
 require_once __DIR__ . '/_socle.php';
 require_once __DIR__ . '/../../includes/uploads.php';
-require_once __DIR__ . '/../../includes/social.php';
 require_once __DIR__ . '/../../includes/evenements_photos.php';
 
 $moi = apiEtudiant($pdo);
@@ -108,26 +111,12 @@ if (!$enCours && !$estCheckin) {
     apiReponse(['success' => true, 'en_cours' => false, 'peut_publier' => false, 'reserve_participants' => true, 'photos' => []]);
 }
 
-$stmt = $pdo->prepare(
-    'SELECT p.id, p.fichier, p.legende, p.created_at, p.user_id,
-            u.prenom, u.photo
-       FROM evenement_photos p
-       JOIN users u ON u.id = p.user_id
-      WHERE p.evenement_id = ? AND p.masquee = 0
-      ORDER BY p.created_at DESC'
-);
-$stmt->execute([$eid]);
-$lignes = $stmt->fetchAll();
+$page  = max(1, (int) ($_GET['p'] ?? 1));
+$tirage = evenementPhotosVisibles($pdo, $uid, $eid, $page);
 
 $photos = [];
-foreach ($lignes as $p) {
+foreach ($tirage['lignes'] as $p) {
     $auteurId = (int) $p['user_id'];
-    if ($auteurId !== $uid && isBlockedBetween($pdo, $uid, $auteurId)) {
-        continue;
-    }
-    if (!peutVoirPhotosDe($pdo, $uid, $auteurId)) {
-        continue;
-    }
     $photos[] = [
         'id'         => (int) $p['id'],
         'url'        => evenementPhotoUrlSiExiste((string) $p['fichier']),
@@ -148,4 +137,6 @@ apiReponse([
     'peut_publier'         => $enCours && $estCheckin,
     'reserve_participants' => false,
     'photos'               => $photos,
+    'page'                 => $page,
+    'a_suivre'             => $tirage['reste'],
 ]);
