@@ -185,15 +185,15 @@ final class CrmTest extends TestCase
         $this->assertSame('2026-12-17', finEssaiPourFormule('fondateur', $depart));
     }
 
-    public function testLesAutresFormulesOntUnMoisDEssai(): void
+    public function testLesAutresFormulesSontFactureesDesLaSouscription(): void
     {
-        // SL-03 lie la facturation à la première soirée test publiée et
-        // scannée : une condition qui ne se calcule pas à la signature. On
-        // pose un mois, affiché à l'établissement, que les fondateurs
-        // ajustent depuis la fiche client.
+        // Seule l'offre de lancement est offerte : les autres formules
+        // n'ont aucune période gratuite, ni dans la base ni chez Stripe.
         $depart = strtotime('2026-09-17');
-        $this->assertSame('2026-10-17', finEssaiPourFormule('essentiel', $depart));
-        $this->assertSame('2026-10-17', finEssaiPourFormule('premium', $depart));
+        $this->assertNull(finEssaiPourFormule('essentiel', $depart));
+        $this->assertNull(finEssaiPourFormule('premium', $depart));
+        $this->assertSame(0, moisOffertsPourFormule('essentiel'));
+        $this->assertSame(3, moisOffertsPourFormule('fondateur'));
     }
 
     public function testUneFicheSansOffreNaPasDAbonnement(): void

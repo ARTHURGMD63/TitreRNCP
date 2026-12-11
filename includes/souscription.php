@@ -71,7 +71,7 @@ function souscrireFormule(PDO $pdo, array $etab, array $utilisateur, string $off
     $premiere = $client === null || empty($client['signe_le']);
     $finEssai = $premiere ? finEssaiPourFormule($offre) : ($client['essai_jusqu_au'] ?? null);
     $statut   = $premiere
-        ? 'essai'
+        ? ($finEssai !== null ? 'essai' : 'actif')
         : (in_array((string) $client['statut'], ['essai', 'actif'], true) ? (string) $client['statut'] : 'actif');
 
     try {
@@ -99,12 +99,12 @@ function souscrireFormule(PDO $pdo, array $etab, array $utilisateur, string $off
                 "INSERT INTO crm_clients
                     (etablissement_id, nom, categorie, ville, adresse,
                      contact_nom, contact_email, statut, offre, mrr, essai_jusqu_au, signe_le, offre_changee_le)
-                 VALUES (?,?,?,?,?,?,?,'essai',?,?,?,CURDATE(),CURDATE())"
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,CURDATE(),CURDATE())"
             )->execute([
                 $etab['id'], $etab['nom'], $etab['type'], $etab['ville'], $etab['adresse'] ?? null,
                 trim(((string) ($utilisateur['prenom'] ?? '')) . ' ' . ((string) ($utilisateur['nom'] ?? ''))) ?: null,
                 $emailContact,
-                $offre, $tarif, $finEssai,
+                $statut, $offre, $tarif, $finEssai,
             ]);
             $clientId = (int) $pdo->lastInsertId();
         }

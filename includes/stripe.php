@@ -310,9 +310,10 @@ function stripePrixFormule(string $offre, float $tarif): array
  *
  * La formule n'est enregistrée qu'au retour de Stripe (webhook ou page de
  * retour) : une souscription abandonnée sur la page de paiement ne donne
- * aucun droit. La période offerte (finEssaiPourFormule()) devient la période
- * d'essai de l'abonnement : la carte ou le mandat SEPA est enregistré tout de
- * suite, rien n'est prélevé avant sa fin.
+ * aucun droit. La période offerte (finEssaiPourFormule(), l'offre fondateur
+ * seulement) devient la période d'essai de l'abonnement : la carte ou le
+ * mandat SEPA est enregistré tout de suite, rien n'est prélevé avant sa fin.
+ * Les autres formules sont payées dès la souscription.
  *
  * @param array<string, mixed>      $etab
  * @param array<string, mixed>|null $client la fiche crm_clients
