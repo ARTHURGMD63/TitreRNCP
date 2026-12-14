@@ -207,6 +207,17 @@ function requirePartner(): void {
         header('Location: ' . accueilSelonType($_SESSION['user_type'] ?? null));
         exit;
     }
+    pageSansCache();
+}
+
+/**
+ * Une page de l'espace pro ou de l'administration ne se garde nulle part :
+ * ni dans le cache du navigateur, ni dans celui du service worker.
+ */
+function pageSansCache(): void {
+    if (!headers_sent()) {
+        header('Cache-Control: no-store, private');
+    }
 }
 
 function requireAdmin(): void {
@@ -223,6 +234,7 @@ function requireAdmin(): void {
         header('Location: ' . baseUrl('/auth/login.php'));
         exit;
     }
+    pageSansCache();
 }
 
 /**

@@ -14,7 +14,9 @@
 // v2 : refonte Outsee — le logo change sans changer d'URL, l'ancien cache
 // doit donc être purgé. v3 : polices hébergées, ajoutées à la coquille.
 // v4 : renommage en Outsee, les caches « linkee-… » sont purgés.
-const VERSION = 'v5';
+// v6 : les pages de l'administration et de l'espace pro ne sont plus mises
+// en cache ; changer de version purge celles que la v5 y avait rangées.
+const VERSION = 'v6';
 const CACHE_COQUILLE = 'outsee-coquille-' + VERSION;
 const CACHE_PAGES = 'outsee-pages-' + VERSION;
 
@@ -69,6 +71,11 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/api/')) return;
 
+  // Ni l'administration, ni l'espace pro, ni les pages de connexion : leur
+  // copie resterait lisible hors ligne sur le poste après la déconnexion
+  // (audit de décembre 2026, point 1). Le navigateur les charge normalement.
+  if (/\/(admin|partenaire|auth)\//.test(url.pathname)) return;
+
   if (estStatique(url)) {
     // Cache d'abord : l'empreinte ?v= garantit qu'une nouvelle version
     // correspond à une nouvelle entrée, donc jamais de fichier périmé.
@@ -88,7 +95,8 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(req)
       .then(res => {
-        if (res.ok) {
+        // Une page marquée no-store ne doit pas être gardée, ici non plus.
+        if (res.ok && !/no-store/i.test(res.headers.get('Cache-Control') || '')) {
           const copie = res.clone();
           caches.open(CACHE_PAGES).then(c => c.put(req, copie));
         }

@@ -57,6 +57,8 @@ return [
     'ovh_sms_consumer_key' => '',
     'ovh_sms_service'      => '',        // « sms-ab12345-1 »
     'ovh_sms_expediteur'   => 'Outsee',  // expéditeur à faire valider par OVH, sinon ''
+    // Plafond de SMS par 24 h pour tout le service (protège le crédit OVH) ; 0 = sans plafond.
+    'sms_plafond_jour'     => '500',
 
     // ─── E-mails (voir docs/EMAIL.md : SPF, DKIM, DMARC) ────────────────
     'mail_from'             => 'contact@__DOMAINE__',

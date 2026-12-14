@@ -92,7 +92,11 @@ chmod 440 /etc/sudoers.d/outsee-deploy
 visudo -cf /etc/sudoers.d/outsee-deploy
 
 echo "== Arborescence"
-install -d -o deploy -g www-data -m 2775 "$RACINE" "$RACINE/releases" "$RACINE/shared"
+# 2755 et pas 2775 : un dossier modifiable par le groupe www-data laisserait
+# PHP renommer ou remplacer ce qu'il contient (config.local.php, le lien
+# current), puis faire exécuter son fichier par deploy au déploiement
+# suivant. Seul shared/uploads est à www-data.
+install -d -o deploy -g www-data -m 2755 "$RACINE" "$RACINE/releases" "$RACINE/shared"
 install -d -o www-data -g www-data -m 2775 \
     "$RACINE/shared/uploads" "$RACINE/shared/uploads/avatars" \
     "$RACINE/shared/uploads/etablissements" "$RACINE/shared/uploads/evenements"

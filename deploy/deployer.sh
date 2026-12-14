@@ -37,6 +37,21 @@ PHP_V="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
 [ -d "$REL" ] || { echo "Version introuvable : $REL" >&2; exit 1; }
 [ -f "$CONFIG" ] || { echo "Réglages absents : $CONFIG" >&2; exit 1; }
 
+# Ce script exécute config.local.php (php -r 'require …') en tant que deploy.
+# Le compte web ne doit donc pouvoir ni le remplacer, ni le modifier : les
+# dossiers qui le contiennent ne sont plus modifiables par le groupe www-data
+# (ils l'étaient avant décembre 2026 ; remis d'aplomb à chaque déploiement),
+# et un fichier qui n'appartient pas à deploy ou à root, ou modifiable par
+# un autre que son propriétaire, arrête tout.
+chmod 2755 "$RACINE" "$RACINE/releases" "$RACINE/shared"
+PROPRIETAIRE="$(stat -c '%U' "$CONFIG")"
+DROITS="$(stat -c '%a' "$CONFIG")"
+if [ -L "$CONFIG" ] || { [ "$PROPRIETAIRE" != deploy ] && [ "$PROPRIETAIRE" != root ]; } \
+    || [ $(( 8#$DROITS & 8#022 )) -ne 0 ]; then
+    echo "Réglages suspects : $CONFIG ($PROPRIETAIRE, $DROITS). Déploiement arrêté." >&2
+    exit 1
+fi
+
 # La version en service AVANT la bascule : c'est elle, et pas « l'avant-
 # dernier dossier par date », qu'il faut remettre si la nouvelle ne répond
 # pas (un dossier plus récent peut être un déploiement raté).

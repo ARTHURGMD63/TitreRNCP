@@ -47,6 +47,9 @@ if (limiteAtteinte($pdo, 'sms', $ip, 5, 3600, $telephone, 3)) {
 }
 
 $envoi = telephoneEnvoyerCode($pdo, $telephone);
+if ($envoi['statut'] === 'plafond') {
+    apiErreur("L'envoi de SMS est momentanément suspendu. Réessaie plus tard.", 503, 'sms_suspendu');
+}
 if ($envoi['statut'] === 'recent') {
     apiErreur("Un code vient d'être envoyé. Patiente une minute avant d'en demander un autre.", 429, 'code_recent');
 }
