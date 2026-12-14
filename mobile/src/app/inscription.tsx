@@ -4,7 +4,8 @@
  * Le sélecteur Étudiant·e / Partenaire, puis les mêmes champs dans le même
  * ordre : prénom et nom côte à côte, email, mot de passe, date de naissance
  * (réservée aux majeurs, bornée comme le champ du site), école (avec une
- * recherche) et promo, centres d'intérêt ; ou, pour un partenaire,
+ * recherche) et promo, centres d'intérêt, compte public ou privé (sans
+ * choix par défaut : l'étudiant le choisit) ; ou, pour un partenaire,
  * l'établissement. L'étudiant donne aussi son mobile (v43), vérifié par un
  * code SMS avant la création du compte quand le serveur en envoie : le
  * premier appui envoie alors le code, le second crée le compte. Sans SMS
@@ -52,6 +53,8 @@ export default function Inscription() {
   const [interets, setInterets] = useState<string[]>([]);
   const [etabNom, setEtabNom] = useState('');
   const [etabType, setEtabType] = useState('bar');
+  // Rien de présélectionné : l'étudiant choisit lui-même public ou privé.
+  const [visibilite, setVisibilite] = useState<'public' | 'prive' | null>(null);
   const [cgu, setCgu] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   // Le bandeau d'erreur est en haut d'un long formulaire, le bouton tout en
@@ -115,6 +118,10 @@ export default function Inscription() {
       return;
     }
     if (etudiant) {
+      if (!visibilite) {
+        setErreur('Choisis si ton compte est public ou privé.');
+        return;
+      }
       if (!telNormalise) {
         setErreur('Saisis un numéro de mobile français (06 ou 07).');
         return;
@@ -135,6 +142,7 @@ export default function Inscription() {
         ecole: afficherEcolePromo ? ecole : '', promo: afficherEcolePromo ? promo : '', interets,
         etablissement_nom: etabNom.trim(), etablissement_type: etabType,
         telephone: etudiant ? telNormalise : undefined, code_telephone: etudiant ? codeTel.trim() : undefined,
+        compte_prive: etudiant ? visibilite !== 'public' : undefined,
         cgu,
       });
     } catch (e) {
@@ -226,6 +234,33 @@ export default function Inscription() {
                 Ils servent à te proposer des étudiants qui aiment les mêmes choses que toi. Tu pourras les changer quand tu veux depuis ton profil.
               </Aide>
               <SelecteurInterets catalogue={INTERETS} choisis={interets} onChange={setInterets} />
+            </View>
+
+            <View style={{ marginBottom: 16 }}>
+              <Etiquette>Visibilité du compte</Etiquette>
+              <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 4, padding: 5, borderRadius: rayon.pill, backgroundColor: c.blanc }}>
+                {([['public', 'Public'], ['prive', 'Privé']] as const).map(([v, libelle]) => {
+                  const actif = v === visibilite;
+                  return (
+                    <Pressable
+                      key={v}
+                      onPress={() => setVisibilite(v)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: actif }}
+                      style={{ flex: 1, padding: 12, minHeight: 44, borderRadius: rayon.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: actif ? c.noir : 'transparent' }}
+                    >
+                      <Text style={{ fontFamily: sans(600), fontSize: fs[4], color: actif ? c.bg : c.gris }}>{libelle}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Aide>
+                {visibilite === 'public'
+                  ? 'Compte public : tout le monde peut te suivre sans demande, et voir à quelles sorties tu t’inscris.'
+                  : visibilite === 'prive'
+                    ? 'Compte privé : tes abonnés doivent être acceptés, et eux seuls voient à quelles sorties tu t’inscris.'
+                    : 'Choisis qui peut te suivre et voir tes sorties. Tu pourras le changer quand tu veux depuis ton profil.'}
+              </Aide>
             </View>
           </>
         ) : (

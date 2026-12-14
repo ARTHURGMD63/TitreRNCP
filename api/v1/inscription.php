@@ -12,8 +12,8 @@
  * ecole, promo (étudiant, réservées aux 18-25 ans), telephone et
  * code_telephone (étudiant : le code SMS reçu par telephone_code.php, exigé
  * dès que l'envoi de SMS est configuré) ; etablissement_nom,
- * etablissement_type (partenaire) ; cgu
- * (booléen) ; appareil (facultatif).
+ * etablissement_type (partenaire) ; compte_prive (étudiant, booléen,
+ * privé si absent) ; cgu (booléen) ; appareil (facultatif).
  */
 
 require_once __DIR__ . '/../../includes/comptes.php';
@@ -60,6 +60,11 @@ $interets   = $type === 'etudiant' ? filtrerInterets($corps['interets'] ?? []) :
 $telephone  = $type === 'etudiant' ? telephoneNormaliser($texte('telephone')) : null;
 $codeTel    = $texte('code_telephone');
 $telVerifie = false;
+// Public ou privé, choisi à l'inscription par l'étudiant. Absent (ancienne
+// version de l'app) ou compte partenaire : privé, comme le défaut de la base.
+$comptePrive = $type === 'etudiant' && array_key_exists('compte_prive', $corps)
+    ? (filter_var($corps['compte_prive'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true)
+    : true;
 
 $age = ageEnAnnees($naissance);
 
@@ -126,12 +131,12 @@ $enTransaction = true;
 try {
     $stmt = $pdo->prepare(
         "INSERT INTO users (nom, prenom, email, telephone, telephone_verifie_le, password, ecole, promo, ville,
-                            date_naissance, cgu_acceptees_le, type, interests)
-         VALUES (?,?,?,?," . ($telVerifie ? 'NOW()' : 'NULL') . ",?,?,?,?,?,NOW(),?,?)"
+                            date_naissance, cgu_acceptees_le, type, interests, compte_prive)
+         VALUES (?,?,?,?," . ($telVerifie ? 'NOW()' : 'NULL') . ",?,?,?,?,?,NOW(),?,?,?)"
     );
     $stmt->execute([$nom, $prenom, $email, $telephone, password_hash($pass, PASSWORD_DEFAULT),
                     $ecole ?: null, $promo ?: null, $type === 'etudiant' ? $etudiantVille : null,
-                    $naissance, $type, interetsVersTexte($interets)]);
+                    $naissance, $type, interetsVersTexte($interets), $comptePrive ? 1 : 0]);
     $userId = (int) $pdo->lastInsertId();
 
     if ($type === 'partenaire') {

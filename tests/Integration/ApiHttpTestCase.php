@@ -36,7 +36,7 @@ abstract class ApiHttpTestCase extends TestCase
     private static string $routeur = '';
 
     /** @var list<int> comptes créés par le test, retirés à la fin */
-    private array $comptes = [];
+    protected array $comptes = [];
 
     public static function setUpBeforeClass(): void
     {
