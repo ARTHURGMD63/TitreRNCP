@@ -31,7 +31,7 @@ apiExigerMethode('POST');
 // Chaque création compte (et plus seulement les adresses déjà prises) : sans
 // cela, un script créait des comptes jetables à volonté.
 $ip = ipClient();
-if (limiteAtteinte($pdo, 'inscription', $ip, 20)) {
+if (inscriptionLimiteAtteinte($pdo, $ip)) {
     apiErreur('Trop de tentatives. Réessaie dans quinze minutes.', 429, 'trop_de_tentatives');
 }
 

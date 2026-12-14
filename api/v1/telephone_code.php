@@ -14,8 +14,10 @@
  *   Jamais de 409 : un numéro déjà pris reçoit la même réponse qu'un numéro
  *   libre (audit AUTH-1) ; le doublon est signalé après la saisie du code.
  *
- * Plafonds : cinq demandes par heure et par adresse IP, trois par heure et
- * par numéro. Chaque SMS coûte : sans eux, un script viderait le crédit.
+ * Plafonds : 150 demandes par heure et par adresse IP (une salle entière
+ * derrière un seul Wi-Fi), trois par heure et par numéro, 2 000 par jour
+ * pour tout le service. Chaque SMS coûte : sans eux, un script viderait le
+ * crédit. Voir telephoneLimiteSmsAtteinte().
  */
 
 require_once __DIR__ . '/_socle.php';
@@ -42,7 +44,7 @@ if (!telephoneVerificationRequise()) {
 }
 
 $ip = ipClient();
-if (limiteAtteinte($pdo, 'sms', $ip, 5, 3600, $telephone, 3)) {
+if (telephoneLimiteSmsAtteinte($pdo, $ip, $telephone)) {
     apiErreur('Trop de codes demandés. Réessaie dans une heure.', 429, 'trop_de_tentatives');
 }
 

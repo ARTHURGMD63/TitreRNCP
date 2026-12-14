@@ -123,4 +123,61 @@ final class TelephoneMysqlTest extends TestCase
             putenv($avant === false ? 'SMS_PLAFOND_JOUR' : 'SMS_PLAFOND_JOUR=' . $avant);
         }
     }
+
+    /**
+     * Une soirée de lancement : des centaines de personnes derrière le Wi-Fi
+     * de la salle, donc une seule adresse IP. Ni l'inscription ni les codes
+     * SMS ne doivent les bloquer ; la limite par numéro, elle, reste.
+     */
+    public function testUneFouleDerriereUneSeuleAdresseNEstPasBloquee(): void
+    {
+        require_once __DIR__ . '/../../includes/security.php';
+        $ip = '203.0.113.77';
+        $this->pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
+        try {
+            for ($n = 0; $n < 100; $n++) {
+                $numero = sprintf('+3369%07d', 5000000 + $n);
+                $this->assertFalse(telephoneLimiteSmsAtteinte($this->pdo, $ip, $numero), "code SMS n°$n refusé");
+                enregistrerTentative($this->pdo, 'sms', $ip, $numero);
+                $this->assertFalse(inscriptionLimiteAtteinte($this->pdo, $ip), "inscription n°$n refusée");
+                enregistrerTentative($this->pdo, 'inscription', $ip);
+            }
+
+            // Un même numéro reste limité à trois codes par heure.
+            $numero = '+33695000000';
+            enregistrerTentative($this->pdo, 'sms', $ip, $numero);
+            enregistrerTentative($this->pdo, 'sms', $ip, $numero);
+            $this->assertTrue(telephoneLimiteSmsAtteinte($this->pdo, $ip, $numero));
+        } finally {
+            $this->pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
+        }
+    }
+
+    public function testLesSeuilsParAdresseSeReglent(): void
+    {
+        require_once __DIR__ . '/../../includes/security.php';
+        $ip = '203.0.113.78';
+        $avant = [getenv('SMS_MAX_PAR_IP'), getenv('INSCRIPTION_MAX_PAR_IP')];
+        putenv('SMS_MAX_PAR_IP=2');
+        putenv('INSCRIPTION_MAX_PAR_IP=2');
+        $this->pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
+        try {
+            enregistrerTentative($this->pdo, 'sms', $ip, '+33695100001');
+            enregistrerTentative($this->pdo, 'sms', $ip, '+33695100002');
+            $this->assertTrue(telephoneLimiteSmsAtteinte($this->pdo, $ip, '+33695100003'));
+            enregistrerTentative($this->pdo, 'inscription', $ip);
+            enregistrerTentative($this->pdo, 'inscription', $ip);
+            $this->assertTrue(inscriptionLimiteAtteinte($this->pdo, $ip));
+
+            // 0 retire le seuil par adresse.
+            putenv('SMS_MAX_PAR_IP=0');
+            putenv('INSCRIPTION_MAX_PAR_IP=0');
+            $this->assertFalse(telephoneLimiteSmsAtteinte($this->pdo, $ip, '+33695100003'));
+            $this->assertFalse(inscriptionLimiteAtteinte($this->pdo, $ip));
+        } finally {
+            $this->pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
+            putenv($avant[0] === false ? 'SMS_MAX_PAR_IP' : 'SMS_MAX_PAR_IP=' . $avant[0]);
+            putenv($avant[1] === false ? 'INSCRIPTION_MAX_PAR_IP' : 'INSCRIPTION_MAX_PAR_IP=' . $avant[1]);
+        }
+    }
 }
