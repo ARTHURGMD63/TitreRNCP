@@ -25,6 +25,8 @@
  *   php outils/semer_demo.php --photos      # pose les photos sur le semis en place, sans rien recréer
  *   php outils/semer_demo.php --completer   # ajoute au semis en place les lieux, clubs et événements
  *                                           # qui lui manquent, sans toucher à ce qui existe
+ *   php outils/semer_demo.php --recaler     # avance par semaines entières ce qui est passé dans le
+ *                                           # semis en place, sans toucher aux comptes
  * Variables : MYSQLHOST, MYSQLPORT, MYSQLUSER, MYSQLPASSWORD, MYSQLDATABASE
  * (à défaut, includes/config.local.php).
  */
@@ -292,9 +294,121 @@ if (in_array('--photos', $argv, true)) {
     exit(0);
 }
 
+// --recaler : avance ce qui est passé dans le semis en place (soirées,
+// événements sportifs et culturels, sorties, créneaux des clubs) du nombre
+// de semaines qu'il faut pour le remettre devant. Le jour de la semaine et
+// l'heure restent ceux du semis ; les comptes, leurs mots de passe et les
+// inscriptions restent tels quels (seules les entrées validées repassent
+// en simples inscriptions, l'événement n'ayant pas encore eu lieu).
+// Contrairement à --rafraichir, qui recrée tous les comptes.
+if (in_array('--recaler', $argv, true)) {
+    require_once __DIR__ . '/../includes/evenements_temps.php';
+    $maintenant = new DateTimeImmutable('now');
+    $demo       = "SELECT id FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "'";
+    $etabsDemo  = "SELECT id FROM etablissements WHERE user_id IN ($demo)";
+    /** Jours (multiple de 7) à ajouter pour que $date passe après maintenant. */
+    $decalage = static function (string $date) use ($maintenant): int {
+        $ecart = $maintenant->getTimestamp() - (new DateTimeImmutable($date))->getTimestamp();
+        return $ecart < 0 ? 0 : 7 * (intdiv($ecart, 7 * 86400) + 1);
+    };
+    $nb = ['evenements' => 0, 'flash' => 0, 'sponsor' => 0, 'culture' => 0, 'sorties' => 0, 'creneaux' => 0];
+    try {
+        $pdo->beginTransaction();
+
+        // Soirées et événements sportifs terminés.
+        $passes = $pdo->query("SELECT id, date_heure, date_fin, is_flash FROM evenements
+                                WHERE etablissement_id IN ($etabsDemo) AND annule_le IS NULL AND fin_effective < NOW()")->fetchAll();
+        $decaler = $pdo->prepare('UPDATE evenements SET date_heure = date_heure + INTERVAL ? DAY, date_fin = date_fin + INTERVAL ? DAY,
+                                         flash_expiry = flash_expiry + INTERVAL ? DAY, inscriptions_jusqu_au = inscriptions_jusqu_au + INTERVAL ? DAY
+                                   WHERE id = ?');
+        // Une offre flash « ce soir » ne se reporte pas d'une semaine : elle
+        // repart aujourd'hui, comme au semis (début dans 2 h 30, offre
+        // valable jusqu'à 1 h 30 après).
+        // date_fin avant date_heure : MariaDB lit, dans un même UPDATE, les
+        // colonnes déjà modifiées à gauche.
+        $replacerFlash = $pdo->prepare('UPDATE evenements SET date_fin = ? + INTERVAL TIMESTAMPDIFF(MINUTE, date_heure, date_fin) MINUTE,
+                                               date_heure = ?, flash_expiry = ? + INTERVAL 90 MINUTE WHERE id = ?');
+        $remettreInscrits = $pdo->prepare("UPDATE inscriptions SET statut = 'inscrit', checkin_le = NULL, checkin_mode = NULL, checkin_par = NULL
+                                            WHERE evenement_id = ? AND statut = 'checkin'");
+        $t = $maintenant->modify('+150 minutes');
+        $debutFlash = $t->setTime((int) $t->format('H'), 0)->modify('+' . (int) (round((int) $t->format('i') / 15) * 15) . ' minutes')->format('Y-m-d H:i:00');
+        foreach ($passes as $ev) {
+            if ((int) $ev['is_flash'] === 1) {
+                $replacerFlash->execute([$debutFlash, $debutFlash, $debutFlash, $ev['id']]);
+                $nb['flash']++;
+            } else {
+                $j = $decalage((string) $ev['date_heure']);
+                $decaler->execute([$j, $j, $j, $j, $ev['id']]);
+                $nb['evenements']++;
+            }
+            $remettreInscrits->execute([$ev['id']]);
+            evenementMajFinEffective($pdo, (int) $ev['id']);
+        }
+        // Les mises en avant échues (ou décalées dans le futur) d'événements à
+        // venir repartent pour une semaine, comme au semis.
+        $nb['sponsor'] = (int) $pdo->exec("UPDATE evenements
+               SET sponsor_debut = NOW() - INTERVAL 1 DAY, sponsor_jusqu_au = TIMESTAMP(DATE(NOW() + INTERVAL 7 DAY), '23:59:00')
+             WHERE etablissement_id IN ($etabsDemo) AND sponsor_formule IS NOT NULL AND annule_le IS NULL
+               AND fin_effective > NOW() AND (sponsor_jusqu_au < NOW() OR sponsor_debut > NOW())");
+
+        // Événements culturels : une exposition se cale sur sa fermeture, le
+        // reste sur son début.
+        $culturePasses = $pdo->query("SELECT id, COALESCE(date_fin, date_heure) repere FROM culture_evenements
+                                       WHERE cree_par IN ($demo) AND COALESCE(date_fin, date_heure + INTERVAL 3 HOUR) < NOW()")->fetchAll();
+        $decalerCulture = $pdo->prepare('UPDATE culture_evenements SET date_heure = date_heure + INTERVAL ? DAY, date_fin = date_fin + INTERVAL ? DAY WHERE id = ?');
+        foreach ($culturePasses as $c) {
+            $j = $decalage((string) $c['repere']);
+            $decalerCulture->execute([$j, $j, $c['id']]);
+            $nb['culture']++;
+        }
+
+        // Sorties sportives des étudiants fictifs.
+        $sortiesPassees = $pdo->query("SELECT id, date_heure FROM squads WHERE createur_id IN ($demo) AND date_heure < NOW()")->fetchAll();
+        $decalerSortie = $pdo->prepare('UPDATE squads SET date_heure = date_heure + INTERVAL ? DAY WHERE id = ?');
+        foreach ($sortiesPassees as $q) {
+            $decalerSortie->execute([$decalage((string) $q['date_heure']), $q['id']]);
+            $nb['sorties']++;
+        }
+
+        // Créneaux des clubs : le planning d'une semaine passée revient sur la
+        // semaine qui vient. Un terrain n'a qu'un créneau par horaire : si la
+        // place est prise, on passe à la semaine d'après.
+        $creneauxPasses = $pdo->query("SELECT c.id, c.terrain_id, c.debut FROM creneaux c
+                                        WHERE c.terrain_id IN (SELECT id FROM terrains WHERE etablissement_id IN ($etabsDemo))
+                                          AND c.debut <= NOW() ORDER BY c.debut DESC")->fetchAll();
+        $placePrise = $pdo->prepare('SELECT 1 FROM creneaux WHERE terrain_id = ? AND debut = ? + INTERVAL ? DAY LIMIT 1');
+        $decalerCreneau = $pdo->prepare('UPDATE creneaux SET debut = debut + INTERVAL ? DAY, fin = fin + INTERVAL ? DAY WHERE id = ?');
+        foreach ($creneauxPasses as $c) {
+            $j = $decalage((string) $c['debut']);
+            for ($essai = 0; $essai < 8; $essai++, $j += 7) {
+                $placePrise->execute([$c['terrain_id'], $c['debut'], $j]);
+                if ($placePrise->fetchColumn() === false) {
+                    break;
+                }
+            }
+            $decalerCreneau->execute([$j, $j, $c['id']]);
+            $nb['creneaux']++;
+        }
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        fwrite(STDERR, "Échec, rien n'a été recalé : {$e->getMessage()}\n");
+        exit(1);
+    }
+    printf(
+        "Recalé :\n  %d soirée(s) et événement(s) sportif(s), %d offre(s) flash relancée(s) aujourd'hui, %d mise(s) en avant relancée(s)\n"
+        . "  %d événement(s) culturel(s), %d sortie(s), %d créneau(x)\n",
+        $nb['evenements'], $nb['flash'], $nb['sponsor'], $nb['culture'], $nb['sorties'], $nb['creneaux']
+    );
+    exit(0);
+}
+
 $deja = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "'")->fetchColumn();
 if ($deja > 0 && !$completer) {
-    fwrite(STDERR, "Le semis de démonstration est déjà en base. Pour recaler les dates : php outils/semer_demo.php --rafraichir\n"
+    fwrite(STDERR, "Le semis de démonstration est déjà en base. Pour avancer ce qui est passé : php outils/semer_demo.php --recaler\n"
         . "Pour y ajouter seulement les nouveaux lieux et événements : php outils/semer_demo.php --completer\n");
     exit(1);
 }
@@ -992,5 +1106,5 @@ if ($completer) {
         $nbEtudiants, $nbInscriptions
     );
 }
-echo "Les dates suivent le moment du semis. Pour les recaler : php outils/semer_demo.php --rafraichir\n";
+echo "Les dates suivent le moment du semis. Pour avancer ce qui est passé sans toucher aux comptes : php outils/semer_demo.php --recaler\n";
 echo "Pour tout retirer avant le lancement : php outils/semer_demo.php --nettoyer\n";
