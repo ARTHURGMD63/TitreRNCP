@@ -23,6 +23,8 @@
  *   php outils/semer_demo.php --rafraichir  # retire puis ressème (dates recalées sur maintenant)
  *   php outils/semer_demo.php --nettoyer    # retire tout
  *   php outils/semer_demo.php --photos      # pose les photos sur le semis en place, sans rien recréer
+ *   php outils/semer_demo.php --completer   # ajoute au semis en place les lieux, clubs et événements
+ *                                           # qui lui manquent, sans toucher à ce qui existe
  * Variables : MYSQLHOST, MYSQLPORT, MYSQLUSER, MYSQLPASSWORD, MYSQLDATABASE
  * (à défaut, includes/config.local.php).
  */
@@ -216,6 +218,10 @@ function nettoyerDemo(PDO $pdo): array
 
 $nettoyer   = in_array('--nettoyer', $argv, true);
 $rafraichir = in_array('--rafraichir', $argv, true);
+// --completer : le semis est déjà en base (ses comptes, leurs mots de passe,
+// les inscriptions), on n'y ajoute que ce qui manque. Un lieu se reconnaît à
+// l'e-mail de son gérant, un événement à son titre chez le même lieu.
+$completer  = in_array('--completer', $argv, true);
 
 if ($nettoyer || $rafraichir) {
     try {
@@ -247,6 +253,8 @@ if (in_array('--photos', $argv, true)) {
         'Le Monte-Charge' => 'monte', 'La Terrasse des Cézeaux' => 'cezeaux', 'El Mezcal' => 'mezcal',
         'Padel Arverne' => 'padel', 'Five des Cézeaux' => 'five', 'Vertical Bloc' => 'bloc',
         'Raquettes de Montferrand' => 'raquette', 'Tennis Club de la Pradelle' => 'tennis',
+        'Le Phonographe' => 'phono', 'Le Néon' => 'neon', 'Bocca' => 'bocca', 'Le Belvédère' => 'belvedere',
+        'Le Playground' => 'hoops', 'Studio Lotus' => 'lotus',
     ];
     $demo = "SELECT id FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "'";
     $etudiants = $pdo->query("SELECT id, prenom FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "' AND type = 'etudiant' AND (photo IS NULL OR photo = '')")->fetchAll();
@@ -285,8 +293,13 @@ if (in_array('--photos', $argv, true)) {
 }
 
 $deja = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "'")->fetchColumn();
-if ($deja > 0) {
-    fwrite(STDERR, "Le semis de démonstration est déjà en base. Pour recaler les dates : php outils/semer_demo.php --rafraichir\n");
+if ($deja > 0 && !$completer) {
+    fwrite(STDERR, "Le semis de démonstration est déjà en base. Pour recaler les dates : php outils/semer_demo.php --rafraichir\n"
+        . "Pour y ajouter seulement les nouveaux lieux et événements : php outils/semer_demo.php --completer\n");
+    exit(1);
+}
+if ($deja === 0 && $completer) {
+    fwrite(STDERR, "Aucun semis de démonstration à compléter : lancer php outils/semer_demo.php\n");
     exit(1);
 }
 
@@ -325,6 +338,14 @@ $inserer = static function (string $table, array $colonnes, array $lignes) use (
 // Une transaction par espace (Soirées, Sport, Culture), pas une seule pour
 // tout : chacune reste courte. Si l'une échoue, ce qui a déjà été validé est
 // retiré par nettoyerDemo() : jamais de semis à moitié en base.
+// Avec --completer, une seule transaction : en cas d'échec, on l'annule et
+// le semis en place reste intact (nettoyerDemo() l'emporterait avec lui).
+$etapeSuivante = static function () use (&$pdo, $completer): void {
+    if (!$completer) {
+        $pdo->commit();
+        $pdo->beginTransaction();
+    }
+};
 $pdo->beginTransaction();
 
 try {
@@ -376,27 +397,34 @@ try {
         ['Gabriel', 'Roussel', 'UCA', 'M2', '2001-03-07', 'Running,Tennis,Vélo'],
         ['Nina', 'Nicolas', 'SIGMA Clermont', 'M2', '2001-12-31', 'Voyage,Yoga,Art'],
     ];
-    $insertUser = $pdo->prepare(
-        "INSERT INTO users (nom, prenom, email, password, ecole, promo, photo, ville, type, date_naissance, interests, cgu_acceptees_le, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    );
-    $lignesInterets = [];
-    $etudiants = [];
-    foreach ($personnes as $i => [$prenom, $nom, $ecole, $promo, $naissance, $interets]) {
-        // Inscrits au fil des dernières semaines, pas tous le même jour.
-        $arrivee = $maintenant->modify('-' . (3 + ($i * 7) % 60) . ' days')->modify('-' . (($i * 37) % 600) . ' minutes')->format('Y-m-d H:i:s');
-        $photo = copierPhotoDemo(DOSSIER_IMAGES_DEMO . '/avatars/' . $slug($prenom) . '.jpg', avatarDir(), $fichiersCopies);
-        $insertUser->execute([
-            $nom, $prenom, $slug("$prenom.$nom") . DOMAINE_DEMO, $motDePasse, $ecole, $promo, $photo, 'Clermont-Ferrand',
-            'etudiant', $naissance, $interets, $arrivee, $arrivee,
-        ]);
-        $id = (int) $pdo->lastInsertId();
-        foreach (explode(',', $interets) as $interet) {
-            $lignesInterets[] = [$id, $interet];
+    if ($completer) {
+        // Les étudiants déjà semés s'inscrivent aux nouveaux événements.
+        $etudiants = array_map('intval', $pdo->query(
+            "SELECT id FROM users WHERE email LIKE '%" . DOMAINE_DEMO . "' AND type = 'etudiant' ORDER BY id"
+        )->fetchAll(PDO::FETCH_COLUMN));
+    } else {
+        $insertUser = $pdo->prepare(
+            "INSERT INTO users (nom, prenom, email, password, ecole, promo, photo, ville, type, date_naissance, interests, cgu_acceptees_le, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        );
+        $lignesInterets = [];
+        $etudiants = [];
+        foreach ($personnes as $i => [$prenom, $nom, $ecole, $promo, $naissance, $interets]) {
+            // Inscrits au fil des dernières semaines, pas tous le même jour.
+            $arrivee = $maintenant->modify('-' . (3 + ($i * 7) % 60) . ' days')->modify('-' . (($i * 37) % 600) . ' minutes')->format('Y-m-d H:i:s');
+            $photo = copierPhotoDemo(DOSSIER_IMAGES_DEMO . '/avatars/' . $slug($prenom) . '.jpg', avatarDir(), $fichiersCopies);
+            $insertUser->execute([
+                $nom, $prenom, $slug("$prenom.$nom") . DOMAINE_DEMO, $motDePasse, $ecole, $promo, $photo, 'Clermont-Ferrand',
+                'etudiant', $naissance, $interets, $arrivee, $arrivee,
+            ]);
+            $id = (int) $pdo->lastInsertId();
+            foreach (explode(',', $interets) as $interet) {
+                $lignesInterets[] = [$id, $interet];
+            }
+            $etudiants[] = $id;
         }
-        $etudiants[] = $id;
+        $inserer('user_interets', ['user_id', 'interet'], $lignesInterets);
     }
-    $inserer('user_interets', ['user_id', 'interet'], $lignesInterets);
     $nbEtudiants = count($etudiants);
     /** Le k-ième participant d'une liste qui tourne, décalée par $graine. */
     $participant = static fn (int $graine, int $k): int => $etudiants[($graine * 7 + $k * 3) % $nbEtudiants];
@@ -414,6 +442,20 @@ try {
         "INSERT INTO etablissements (user_id, nom, type, adresse, ville, latitude, longitude)
          VALUES (?, ?, ?, ?, ?, ?, ?)"
     );
+    /** Le lieu ou le club déjà semé sous ce nom (retrouvé par l'e-mail de son gérant), sinon null. */
+    $lieuExistant = static function (string $nom) use ($pdo, $slug): ?int {
+        $st = $pdo->prepare('SELECT e.id FROM etablissements e JOIN users u ON u.id = e.user_id WHERE u.email = ? LIMIT 1');
+        $st->execute([$slug($nom) . DOMAINE_DEMO]);
+        $id = $st->fetchColumn();
+        return $id === false ? null : (int) $id;
+    };
+    $evenementExiste = $pdo->prepare('SELECT 1 FROM evenements WHERE etablissement_id = ? AND titre = ? LIMIT 1');
+    /** Cet événement est-il déjà en base chez ce lieu ? (--completer ne le recrée pas) */
+    $dejaSeme = static function (int $etabId, string $titre) use ($evenementExiste): bool {
+        $evenementExiste->execute([$etabId, $titre]);
+        return $evenementExiste->fetchColumn() !== false;
+    };
+    $nbNouveauxLieux = 0;
 
     // ══ SOIRÉES ══════════════════════════════════════════════════════════
     // clé => nom, type, adresse, lat, lon, gérant
@@ -427,13 +469,22 @@ try {
         'monte'    => ['Le Monte-Charge', 'bar', '31 rue Fontgiève', 45.7810, 3.0810, ['Pierre', 'Aubert']],
         'cezeaux'  => ['La Terrasse des Cézeaux', 'bar', '12 avenue des Landais, Aubière', 45.7605, 3.1110, ['Nicolas', 'Fayolle']],
         'mezcal'   => ['El Mezcal', 'bar', '6 rue Ballainvilliers', 45.7752, 3.0870, ['Diego', 'Ramos']],
+        'phono'     => ['Le Phonographe', 'bar', '27 rue de la Treille', 45.7796, 3.0889, ['Vincent', 'Morin']],
+        'neon'      => ['Le Néon', 'boite', '5 rue Montlosier', 45.7772, 3.0818, ['Yasmine', 'Ferhat']],
+        'bocca'     => ['Bocca', 'resto', '12 rue Saint-Genès', 45.7766, 3.0858, ['Luca', 'Bianchi']],
+        'belvedere' => ['Le Belvédère', 'bar', '40 avenue Julien', 45.7758, 3.0795, ['Hélène', 'Rigal']],
     ];
     $etab = [];
     foreach ($lieux as $cle => [$nom, $type, $adresse, $lat, $lon, [$gPrenom, $gNom]]) {
-        $gerant = $nouveauGerant($gPrenom, $gNom, $nom);
-        $insertEtab->execute([$gerant, $nom, $type, $adresse, 'Clermont-Ferrand', $lat, $lon]);
-        $etab[$cle] = ['id' => (int) $pdo->lastInsertId(), 'nom' => $nom, 'type' => $type, 'adresse' => $adresse];
-        poserPhotosLieu($pdo, $etab[$cle]['id'], $cle, $fichiersCopies);
+        $id = $lieuExistant($nom);
+        if ($id === null) {
+            $gerant = $nouveauGerant($gPrenom, $gNom, $nom);
+            $insertEtab->execute([$gerant, $nom, $type, $adresse, 'Clermont-Ferrand', $lat, $lon]);
+            $id = (int) $pdo->lastInsertId();
+            poserPhotosLieu($pdo, $id, $cle, $fichiersCopies);
+            $nbNouveauxLieux++;
+        }
+        $etab[$cle] = ['id' => $id, 'nom' => $nom, 'type' => $type, 'adresse' => $adresse];
     }
 
     $enCours = $dans(-1.5);
@@ -516,6 +567,37 @@ try {
             $jour(33, '18:30'), 240, 90, 15, 6.0, 9, []],
         ['cezeaux', 'Gala des associations', "Les BDE des Cézeaux remettent leurs prix de l'année, puis DJ et navettes de retour jusqu'à 3 h.", 'generaliste',
             $jour(35, '20:30'), 360, 400, 0, 0.0, 74, ['gratuit' => true]],
+        // Le Phonographe, Le Néon, Bocca et Le Belvédère (ajoutés en décembre 2026).
+        ['neon', 'Ce soir : entrée offerte avant 0 h 30', "Les vingt premiers inscrits entrent gratuitement avant 0 h 30. Lumière noire, DJ électro-pop, vestiaire offert.", 'pop',
+            $dans(3), 330, 20, 100, 10.0, 13, ['flash' => $dans(5)]],
+        ['phono', 'Jam session jazz', "Une rythmique maison ouvre à 21 h, puis la scène est à vous : apportez votre instrument, le piano est accordé.", 'live',
+            $jour(1, '21:00'), 180, 50, 0, 0.0, 28, ['gratuit' => true]],
+        ['bocca', 'Pizza à volonté', "Pizzas au feu de bois servies à volonté pendant deux heures, tiramisu maison en dessert.", 'sans',
+            $jour(1, '19:00'), 120, 40, 20, 18.0, 22, []],
+        ['neon', 'Néon Party', "Peintures fluo à l'entrée, lumière noire et DJ électro-pop jusqu'à 5 h.", 'pop',
+            $jour(2, '23:30'), 330, 250, 30, 12.0, 73, []],
+        ['belvedere', 'Coucher de soleil sur les Dômes', "La terrasse chauffée du sixième étage, face à la chaîne des Puys, avec un DJ set deep house dès 17 h. Plaids fournis.", 'house',
+            $jour(3, '17:00'), 300, 90, 20, 8.0, 44, []],
+        ['phono', 'Soirée vinyles soul et funk', "Deux collectionneurs passent leurs 45 tours de soul et de funk, platines en vitrine. Cocktail du soir à 7 euros.", 'disco',
+            $jour(4, '20:00'), 240, 60, 20, 6.0, 19, []],
+        ['bocca', 'Atelier pâte à pizza', "Le pizzaïolo montre le pétrissage, la pousse et l'enfournement, puis chacun cuit sa pizza au four à bois.", 'sans',
+            $jour(6, '18:30'), 150, 12, 15, 25.0, 12, []],
+        ['neon', 'Bass Music Night', "Drum and bass, dubstep et UK garage avec le collectif Fréquence Sud. Bouchons d'oreille offerts au vestiaire.", 'techno',
+            $jour(7, '23:30'), 330, 220, 25, 13.0, 47, []],
+        ['belvedere', 'Afterwork rooftop', "Planches à partager et cocktails signature à 8 euros jusqu'à 21 h, vue sur la cathédrale.", 'generaliste',
+            $jour(8, '18:30'), 240, 80, 15, 9.0, 26, []],
+        ['phono', 'Concert : Lune Rousse Quartet', "Jazz modal et compositions originales, deux sets de 45 minutes. Placement libre, arrivez tôt.", 'live',
+            $jour(9, '21:00'), 150, 45, 25, 12.0, 31, []],
+        ['neon', 'Soirée K-pop', "Les tubes de BTS à NewJeans, chorégraphies sur écran géant et concours de danse à 1 h.", 'pop',
+            $jour(12, '23:00'), 300, 200, 20, 11.0, 58, []],
+        ['bocca', 'Aperitivo à l\'italienne', "Spritz, focaccia et antipasti de 18 h à 21 h : un verre commandé, le buffet est offert.", 'generaliste',
+            $jour(13, '18:00'), 180, 50, 20, 8.0, 17, []],
+        ['phono', 'Blind test vinyles', "Les pochettes sont retournées : trouvez l'artiste dès les premières mesures. Équipes de quatre.", 'pop',
+            $jour(16, '20:30'), 150, 40, 0, 0.0, 12, ['gratuit' => true]],
+        ['belvedere', 'Soirée silencieuse', "Trois DJ, trois canaux, un casque chacun : on danse sur le toit sans déranger les voisins jusqu'à minuit.", 'pop',
+            $jour(18, '20:00'), 240, 100, 15, 10.0, 35, []],
+        ['neon', 'Reggaeton Fever', "Reggaeton, dembow et moombahton toute la nuit, initiation à minuit avec deux danseuses du collectif Perreo.", 'latino',
+            $jour(20, '23:30'), 330, 250, 25, 12.0, 39, []],
     ];
     $insertSoiree = $pdo->prepare(
         "INSERT INTO evenements
@@ -527,8 +609,13 @@ try {
     $colsInscription = ['user_id', 'evenement_id', 'qr_code', 'statut', 'checkin_le'];
     $lignesInscriptions = [];
     $nbInscriptions = 0;
+    $nbSoirees = 0;
     foreach ($soirees as $n => [$cle, $titre, $description, $style, $debut, $duree, $quota, $reduction, $prix, $inscrits, $o]) {
         $l = $etab[$cle];
+        if ($dejaSeme($l['id'], $titre)) {
+            continue;
+        }
+        $nbSoirees++;
         $formule = $o['sponsor_formule'] ?? (!empty($o['sponsor']) ? 'top7' : null);
         $insertSoiree->execute([
             $l['id'], $titre, $description, $l['type'], $style, $debut, $plus($debut, $duree), $quota,
@@ -559,10 +646,9 @@ try {
 
     $inserer('inscriptions', $colsInscription, $lignesInscriptions);
     $lignesInscriptions = [];
-    $pdo->commit();
+    $etapeSuivante();
     echo "  Soirées : validées
 ";
-    $pdo->beginTransaction();
 
     // ══ SPORT ════════════════════════════════════════════════════════════
     $insertSportEtab = $pdo->prepare('INSERT IGNORE INTO etablissement_sports (etablissement_id, sport) VALUES (?, ?)');
@@ -590,10 +676,23 @@ try {
         'tennis'   => ['Tennis Club de la Pradelle', 'Clermont-Ferrand', '2 rue de la Pradelle', 45.7900, 3.0760, ['Claire', 'Rocher'], [
             ['Court terre battue', 'tennis', 2, 60, 15], ['Court couvert', 'tennis', 4, 90, 22],
         ]],
+        'hoops'    => ['Le Playground', 'Clermont-Ferrand', '25 rue du Pré-la-Reine', 45.7868, 3.0952, ['Mamadou', 'Diallo'], [
+            ['Terrain 3x3 nord', 'basket', 6, 60, 30], ['Terrain 3x3 sud', 'basket', 6, 60, 30], ['Grand terrain', 'basket', 10, 90, 60],
+        ]],
+        'lotus'    => ['Studio Lotus', 'Clermont-Ferrand', '9 rue Lamartine', 45.7738, 3.0918, ['Céline', 'Arnaud'], [
+            ['Grande salle', 'yoga', 12, 60, 96],
+        ]],
     ];
     $terrains = [];
     $club = [];
     foreach ($clubs as $cle => [$nom, $ville, $adresse, $lat, $lon, [$gPrenom, $gNom], $liste]) {
+        // Un club déjà semé garde ses terrains et son planning.
+        $id = $lieuExistant($nom);
+        if ($id !== null) {
+            $club[$cle] = ['id' => $id, 'nom' => $nom, 'ville' => $ville, 'adresse' => $adresse];
+            continue;
+        }
+        $nbNouveauxLieux++;
         $gerant = $nouveauGerant($gPrenom, $gNom, $nom);
         $insertEtab->execute([$gerant, $nom, 'club', $adresse, $ville, $lat, $lon]);
         $id = (int) $pdo->lastInsertId();
@@ -688,9 +787,22 @@ try {
         ['tennis', 'Initiation tennis', "Une heure et demie pour apprendre le coup droit, le revers et le service. Raquettes prêtées.", 'tennis', 'initiation', 23, '10:00', 90, 8, 0, 4],
         ['raquette', 'Tournoi badminton double', "Doubles mixtes, matchs en 21 points, poules puis tableau final.", 'badminton', 'tournoi', 27, '09:30', 420, 32, 8, 18],
         ['five', 'Five du dimanche', "Matchs détente pour reprendre après les vacances, équipes faites sur place.", 'foot5', 'match', 34, '11:00', 120, 20, 5, 7],
+        // Le Playground et Studio Lotus (ajoutés en décembre 2026).
+        ['lotus', 'Yoga vinyasa débutant', "Une heure pour apprendre les salutations au soleil et les postures de base. Tapis et briques prêtés.", 'yoga', 'cours', 1, '12:30', 60, 12, 8, 10],
+        ['hoops', 'Initiation basket', "Dribble, tir et règles du 3x3 en une heure et demie avec un entraîneur diplômé. Ballons fournis.", 'basket', 'initiation', 2, '18:00', 90, 16, 0, 9],
+        ['hoops', 'Tournoi 3x3 étudiant', "Équipes de trois plus un remplaçant, matchs de dix minutes ou 21 points, poules puis phase finale. Musique et buvette.", 'basket', 'tournoi', 4, '13:00', 300, 48, 5, 33],
+        ['lotus', 'Yoga et méditation', "Yoga doux puis vingt minutes de méditation guidée pour décrocher avant les partiels.", 'yoga', 'cours', 5, '19:00', 75, 12, 8, 12],
+        ['hoops', 'Match du jeudi soir', "Matchs à cinq contre cinq, équipes équilibrées sur place selon le niveau.", 'basket', 'match', 9, '20:00', 120, 20, 4, 14],
+        ['lotus', 'Stage yin yoga', "Une matinée de postures tenues longtemps pour relâcher le dos et les hanches. Tisane offerte à la fin.", 'yoga', 'stage', 11, '10:00', 180, 12, 20, 6],
+        ['hoops', 'Soirée shoot-out', "Concours de tirs à trois points et de dunks sur panier abaissé, DJ et lots pour les meilleurs.", 'basket', 'soiree', 16, '19:00', 180, 60, 5, 21],
     ];
+    $nbEvSport = 0;
     foreach ($evSport as $n => [$cle, $titre, $description, $sport, $format, $j, $heure, $duree, $quota, $prix, $inscrits]) {
         $c = $club[$cle];
+        if ($dejaSeme($c['id'], $titre)) {
+            continue;
+        }
+        $nbEvSport++;
         $debut = $jour($j, $heure);
         $insertEvSport->execute([
             $c['id'], $titre, $description, $sport, $format, $debut, $plus($debut, $duree), $quota, $prix, $prix == 0 ? 1 : 0,
@@ -728,7 +840,15 @@ try {
         ['autre', 'Randonnée au lac Pavin', "Tour du lac puis montée au puy de Montchal. Covoiturage depuis le centre.", 'tous', 6, '08:00', 'Lac Pavin, Besse-et-Saint-Anastaise', 12, 12],
         ['muscu', 'Séance jambes à deux', "Je cherche un binôme pour une séance squat et presse, niveau confirmé.", 'avance', 2, '18:00', 'Salle Basic-Fit, Clermont-Ferrand', 2, 1],
     ];
+    $sortieExiste = $pdo->prepare("SELECT 1 FROM squads s JOIN users u ON u.id = s.createur_id
+                                     WHERE s.titre = ? AND u.email LIKE '%" . DOMAINE_DEMO . "' LIMIT 1");
+    $nbSorties = 0;
     foreach ($sorties as $n => [$sport, $titre, $description, $niveau, $j, $heure, $lieu, $quota, $membres]) {
+        $sortieExiste->execute([$titre]);
+        if ($sortieExiste->fetchColumn() !== false) {
+            continue;
+        }
+        $nbSorties++;
         $createur = $participant($n + 70, 0);
         $insertSquad->execute([$createur, $sport, $titre, $description, $niveau, $jour($j, $heure), $lieu, $quota]);
         $squadId = (int) $pdo->lastInsertId();
@@ -744,16 +864,21 @@ try {
     }
 
     $inserer('squad_membres', ['squad_id', 'user_id'], $lignesMembres);
-    $pdo->commit();
+    $etapeSuivante();
     echo "  Sport   : validé
 ";
-    $pdo->beginTransaction();
 
     // ══ CULTURE ══════════════════════════════════════════════════════════
     // L'espace Culture est saisi par l'équipe : un compte « organisateur »
     // fictif sert seulement à retrouver ces événements au nettoyage.
-    $insertGerant->execute(['Culture', 'Équipe', 'culture' . DOMAINE_DEMO, $motDePasse, '1990-01-01']);
-    $equipeCulture = (int) $pdo->lastInsertId();
+    $st = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+    $st->execute(['culture' . DOMAINE_DEMO]);
+    $equipeCulture = (int) $st->fetchColumn();
+    if ($equipeCulture === 0) {
+        $insertGerant->execute(['Culture', 'Équipe', 'culture' . DOMAINE_DEMO, $motDePasse, '1990-01-01']);
+        $equipeCulture = (int) $pdo->lastInsertId();
+    }
+    $cultureExiste = $pdo->prepare('SELECT 1 FROM culture_evenements WHERE cree_par = ? AND titre = ? LIMIT 1');
     $insertCulture = $pdo->prepare(
         'INSERT INTO culture_evenements (titre, description, categorie, organisateur, lieu, ville, date_heure, date_fin, quota, prix, mis_en_avant, cree_par)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
@@ -785,7 +910,13 @@ try {
         ['Exposition : jeunes illustrateurs', "Le travail de fin d'études de douze étudiants en illustration, vernissage le premier soir.", 'expo', 'Galerie Pierre-Noire', 'Galerie Pierre-Noire, 7 rue des Gras', 'Clermont-Ferrand', $jour(31, '18:00'), $jour(52, '19:00'), 0, 0, 0, 0],
         ['Concert électro-acoustique', "Violoncelle, synthétiseurs modulaires et projections : une heure de musique immersive.", 'concert', 'Collectif Onde Basse', 'La Cave des Carmes, 5 place des Carmes', 'Clermont-Ferrand', $jour(34, '20:30'), null, 60, 8, 0, 15],
     ];
+    $nbCulture = 0;
     foreach ($culture as $n => [$titre, $description, $cat, $orga, $lieu, $ville, $debut, $fin, $quota, $prix, $une, $inscrits]) {
+        $cultureExiste->execute([$equipeCulture, $titre]);
+        if ($cultureExiste->fetchColumn() !== false) {
+            continue;
+        }
+        $nbCulture++;
         $insertCulture->execute([$titre, $description, $cat, $orga, $lieu, $ville, $debut, $fin, $quota, $prix, $une, $equipeCulture]);
         $evId = (int) $pdo->lastInsertId();
         $nb = $quota > 0 ? min($inscrits, $quota, $nbEtudiants) : min($inscrits, $nbEtudiants);
@@ -802,6 +933,18 @@ try {
     // Les fichiers des lignes annulées ne sont plus nommés nulle part.
     foreach ($fichiersCopies as $f) {
         @unlink($f);
+    }
+    if ($completer) {
+        // Une seule transaction : l'annuler suffit, le semis en place reste.
+        try {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+        } catch (Throwable) {
+            // Connexion perdue : la transaction en cours est annulée d'office.
+        }
+        fwrite(STDERR, "Rien n'a été ajouté : le semis en place est intact.\n");
+        exit(1);
     }
     // La connexion a pu tomber : on en ouvre une neuve pour retirer ce
     // qu'une étape précédente a déjà validé.
@@ -826,16 +969,28 @@ try {
 require_once __DIR__ . '/../includes/evenements_temps.php';
 evenementsMajFinEffectiveManquantes($pdo);
 
-printf(
-    "Fait :\n"
-    . "  Soirées : %d lieux, %d soirées (une en cours, une flash, trois sponsorisées, des gratuites et des complètes)\n"
-    . "  Sport   : %d clubs, %d terrains, %d créneaux libres, %d parties ouvertes, %d complètes, %d événements, %d sorties\n"
-    . "  Culture : %d événements\n"
-    . "  %d étudiants fictifs, %d inscriptions\n\n",
-    count($lieux), count($soirees),
-    count($clubs), count($terrains), $nbCreneaux['libre'], $nbCreneaux['ouverte'], $nbCreneaux['pleine'], count($evSport), count($sorties),
-    count($culture),
-    $nbEtudiants, $nbInscriptions
-);
+if ($completer) {
+    printf(
+        "Ajouté au semis en place :\n"
+        . "  %d lieu(x) et club(s) avec leurs photos, %d terrain(s), %d créneau(x)\n"
+        . "  %d soirée(s), %d événement(s) sportif(s), %d sortie(s), %d événement(s) culturel(s)\n"
+        . "  %d inscription(s) d'étudiants fictifs\n\n",
+        $nbNouveauxLieux, count($terrains), array_sum($nbCreneaux),
+        $nbSoirees, $nbEvSport, $nbSorties, $nbCulture,
+        $nbInscriptions
+    );
+} else {
+    printf(
+        "Fait :\n"
+        . "  Soirées : %d lieux, %d soirées (une en cours, deux flash, trois sponsorisées, des gratuites et des complètes)\n"
+        . "  Sport   : %d clubs, %d terrains, %d créneaux libres, %d parties ouvertes, %d complètes, %d événements, %d sorties\n"
+        . "  Culture : %d événements\n"
+        . "  %d étudiants fictifs, %d inscriptions\n\n",
+        count($lieux), $nbSoirees,
+        count($clubs), count($terrains), $nbCreneaux['libre'], $nbCreneaux['ouverte'], $nbCreneaux['pleine'], $nbEvSport, $nbSorties,
+        $nbCulture,
+        $nbEtudiants, $nbInscriptions
+    );
+}
 echo "Les dates suivent le moment du semis. Pour les recaler : php outils/semer_demo.php --rafraichir\n";
 echo "Pour tout retirer avant le lancement : php outils/semer_demo.php --nettoyer\n";
