@@ -43,4 +43,5 @@ export const PAGES_LEGALES: { slug: string; libelle: string }[] = [
   { slug: 'mentions-legales', libelle: 'Mentions légales' },
   { slug: 'cgu', libelle: 'CGU' },
   { slug: 'confidentialite', libelle: 'Politique de confidentialité' },
+  { slug: 'cookies', libelle: 'Cookies et traceurs' },
 ];

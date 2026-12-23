@@ -270,7 +270,7 @@ forme `{ "success": false, "code": "…", "message": "…" }`.
 
 ### `GET /api/v1/legal.php` — public
 Les textes légaux, pour les afficher dans l'application. Sans paramètre : la liste. Avec `?page=` : un document
-(`mentions-legales`, `cgu`, `confidentialite`).
+(`mentions-legales`, `cgu`, `cgv`, `confidentialite`, `cookies`).
 
 ```json
 { "success": true, "page": {

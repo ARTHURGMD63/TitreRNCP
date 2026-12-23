@@ -24,6 +24,7 @@ final class PagesProtegeesTest extends TestCase
         'cgu.php',
         'cgv.php',
         'confidentialite.php',
+        'cookies.php',
         'index.php',
         'mentions-legales.php',
         // Sonde de disponibilité : répond 200 ou 503, sans aucune donnée.

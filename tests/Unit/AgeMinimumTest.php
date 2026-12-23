@@ -67,8 +67,8 @@ final class AgeMinimumTest extends TestCase
         $cgv = (string) json_encode($textes['cgv'], JSON_UNESCAPED_UNICODE);
 
         $this->assertStringContainsString('âge minimum', $cgu);
-        $this->assertStringContainsString("Outsee n'en est pas responsable", $cgu);
+        $this->assertStringContainsString("ne t'ouvre aucun droit à indemnisation contre l'Éditeur", $cgu);
         $this->assertStringContainsString('billet électronique nominatif', $cgu);
-        $this->assertStringContainsString("fixe l'âge minimum", $cgv);
+        $this->assertStringContainsString('Fixe un âge minimum d’accès d’au moins dix-huit (18) ans', $cgv);
     }
 }

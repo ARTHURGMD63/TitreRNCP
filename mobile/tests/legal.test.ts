@@ -38,7 +38,7 @@ test('fragments : recoller les morceaux redonne le texte sans les astérisques',
   assert.equal(fragments(source).map((f) => f.texte).join(''), source.replaceAll('**', ''));
 });
 
-test('les trois pages légales sont proposées, avec les slugs que sert le serveur', () => {
-  assert.deepEqual(PAGES_LEGALES.map((p) => p.slug), ['mentions-legales', 'cgu', 'confidentialite']);
+test('les quatre pages légales sont proposées, avec les slugs que sert le serveur', () => {
+  assert.deepEqual(PAGES_LEGALES.map((p) => p.slug), ['mentions-legales', 'cgu', 'confidentialite', 'cookies']);
   assert.ok(PAGES_LEGALES.every((p) => p.libelle.trim() !== ''));
 });

@@ -14,9 +14,9 @@ require_once __DIR__ . '/../../includes/textes_legaux.php';
  */
 final class LegalTest extends TestCase
 {
-    public function testLesQuatreDocumentsExistent(): void
+    public function testLesCinqDocumentsExistent(): void
     {
-        $this->assertSame(['mentions-legales', 'cgu', 'cgv', 'confidentialite'], array_keys(textesLegaux()));
+        $this->assertSame(['mentions-legales', 'cgu', 'cgv', 'confidentialite', 'cookies'], array_keys(textesLegaux()));
     }
 
     public function testChaqueDocumentAUnTitreUneDateEtDesSections(): void
@@ -79,9 +79,25 @@ final class LegalTest extends TestCase
     {
         $html = legalCorpsHtml(textesLegaux()['cgu']);
 
-        $this->assertStringContainsString('<h2>Article 3 — Utilisation de la plateforme</h2>', $html);
-        $this->assertStringContainsString('<li>Usurper l\'identité d\'une autre personne</li>', str_replace('&#039;', "'", $html));
-        $this->assertStringContainsString('Dernière mise à jour : 07/12/2026', $html);
+        $this->assertStringContainsString('<h2>Article 11 — Ce qui est interdit</h2>', $html);
+        $this->assertStringContainsString('<li>de céder, revendre ou dupliquer un pass ;</li>', str_replace('&#039;', "'", $html));
+        $this->assertStringContainsString('Dernière mise à jour : 23/12/2026', $html);
+    }
+
+    /**
+     * Les projets relus par les avocats portaient des notes de travail et des
+     * passages à compléter entre crochets : aucun ne doit être publié.
+     */
+    public function testAucuneNoteDeTravailNEstPubliee(): void
+    {
+        $tout = (string) json_encode(textesLegaux(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        foreach (['à compléter', 'à mettre en œuvre', 'à confirmer', 'à créer', 'à désigner', 'Projet soumis', 'note aux avocats', 'Note. ', 'signalement@'] as $reste) {
+            $this->assertStringNotContainsString($reste, $tout);
+        }
+        foreach (textesLegaux() as $slug => $doc) {
+            $this->assertStringNotContainsString('[', legalCorpsHtml($doc), $slug);
+        }
     }
 
     /**
@@ -100,7 +116,7 @@ final class LegalTest extends TestCase
 
     /**
      * Choix du 7 décembre 2026 : franchise en base de TVA, pas de médiateur
-     * promis (aucune vente aux particuliers), règles de la loi Évin.
+     * promis tant qu'aucun n'est désigné (clause à ajouter aux CGU), règles de la loi Évin.
      */
     public function testLesMentionsDeLancementSontPresentes(): void
     {
@@ -109,7 +125,7 @@ final class LegalTest extends TestCase
         $cgv = (string) json_encode($textes['cgv'], JSON_UNESCAPED_UNICODE);
 
         $this->assertStringContainsString('07 85 56 87 24', $mentions);
-        $this->assertStringContainsString('293 B du CGI', $mentions);
+        $this->assertStringContainsString('article 293 B du Code général des impôts', $mentions);
         $this->assertStringContainsString('293 B du CGI', $cgv);
         $this->assertStringContainsString('loi Évin', $cgv);
         $this->assertStringNotContainsString('médiateur', (string) json_encode($textes, JSON_UNESCAPED_UNICODE));

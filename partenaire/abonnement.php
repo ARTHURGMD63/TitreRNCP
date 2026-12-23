@@ -259,7 +259,7 @@ proDebut('Formule et achats', 'abonnement', $etab);
         <div class="formulaire__pied">
           <?php $vivant = $enLigne && stripeAbonnementVivant($client); ?>
           <button type="submit" class="bouton bouton--plein"<?= $changementCeMois && (!$enLigne || $vivant) ? ' disabled' : '' ?>>
-            <?= $enLigne && !$vivant ? 'Continuer vers le paiement' : ($actuelle ? 'Changer de formule' : 'Souscrire') ?>
+            <?= $enLigne && !$vivant ? 'Commande avec obligation de paiement' : ($actuelle ? 'Changer de formule' : 'Souscrire') ?>
           </button>
         </div>
       </form>

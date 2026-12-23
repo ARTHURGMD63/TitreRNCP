@@ -94,6 +94,7 @@ function verifierGateBientotDisponible(): void
         '/auth/login.php',
         '/mentions-legales.php',
         '/confidentialite.php',
+        '/cookies.php',
         '/cgu.php',
     ];
 
