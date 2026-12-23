@@ -1,7 +1,8 @@
 /**
  * Inscription — auth/register.php.
  *
- * Le sélecteur Étudiant·e / Partenaire, puis les mêmes champs dans le même
+ * Le sélecteur Étudiant·e / Partenaire, la photo de profil de l'étudiant
+ * (facultative, envoyée une fois le compte créé), puis les mêmes champs dans le même
  * ordre : prénom et nom côte à côte, email, mot de passe, date de naissance
  * (réservée aux majeurs, bornée comme le champ du site), école (avec une
  * recherche) et promo, centres d'intérêt, compte public ou privé (sans
@@ -21,11 +22,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 
 import { api, ErreurApi } from '../api';
 import { ECOLES, INTERETS, MOTS_CLES_ECOLES, PROMOS, TYPES_ETABLISSEMENT } from '../catalogue';
 import { Bouton } from '../composants/Bouton';
-import { Encart } from '../composants/Elements';
+import { Avatar, Encart } from '../composants/Elements';
 import { Aide, Case, Champ, ChampDate, Etiquette, isoDate, QuestionLien, SelecteurInterets, Selecteur } from '../composants/Formulaire';
 import { Marque } from '../composants/Marque';
 import { T, TitreEcran } from '../composants/Texte';
@@ -43,6 +45,7 @@ export default function Inscription() {
   const { top, bottom } = useSafeAreaInsets();
 
   const [type, setType] = useState<Type>('etudiant');
+  const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [prenom, setPrenom] = useState('');
   const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
@@ -91,6 +94,15 @@ export default function Inscription() {
   const telNormalise = normaliserTelephone(telephone);
   // Le code saisi ne vaut que pour le numéro auquel il est parti.
   const etapeCode = etudiant && telEnvoye !== null && telEnvoye === telNormalise && avecCode;
+
+  async function choisirPhoto() {
+    try {
+      const choix = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
+      if (!choix.canceled && choix.assets[0]) setPhoto(choix.assets[0]);
+    } catch {
+      setErreur('Impossible d’ouvrir tes photos. Tu pourras en ajouter une plus tard depuis ton profil.');
+    }
+  }
 
   async function envoyerCode(numero: string): Promise<boolean> {
     setEnvoiCode(true);
@@ -144,7 +156,7 @@ export default function Inscription() {
         telephone: etudiant ? telNormalise : undefined, code_telephone: etudiant ? codeTel.trim() : undefined,
         compte_prive: etudiant ? visibilite !== 'public' : undefined,
         cgu,
-      });
+      }, etudiant ? photo : null);
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : 'Erreur lors de la création du compte.');
     }
@@ -186,6 +198,24 @@ export default function Inscription() {
         </View>
 
         {erreur ? <Encart genre="erreur">{erreur}</Encart> : null}
+
+        {etudiant ? (
+          <View style={{ marginBottom: 16 }}>
+            <Etiquette>Photo de profil (facultatif)</Etiquette>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <Avatar photo={photo?.uri} prenom={prenom.trim()} taille={72} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Bouton variante="contour" icone="televerser" libelle={photo ? 'Changer la photo' : 'Choisir une photo'} onPress={choisirPhoto} />
+                {photo ? (
+                  <Pressable onPress={() => setPhoto(null)} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+                    <T taille={fs[3]} poids={600} couleur={c.grisFonce} style={{ textDecorationLine: 'underline' }}>Retirer la photo</T>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+            <Aide>Elle est visible sur ton profil. Tu pourras la changer quand tu veux.</Aide>
+          </View>
+        ) : null}
 
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Champ style={{ flex: 1 }} etiquette="Prénom" value={prenom} onChangeText={setPrenom} placeholder="Arthur" autoComplete="given-name" textContentType="givenName" />

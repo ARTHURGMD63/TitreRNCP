@@ -14,10 +14,12 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { AppState, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
+import type { ImagePickerAsset } from 'expo-image-picker';
 
 import { api, ErreurApi, surDeconnexion, type Profil } from './api';
 import { effacerCopies } from './horsLigne';
+import { COTE_AVATAR, joindrePhoto } from './photoEnvoi';
 import { quitterServeur, rejouerRetrait, synchroniserAppareil, synchroniserSiAncien } from './notifications';
 
 const CLE_JETON = 'outsee.jeton';
@@ -32,7 +34,8 @@ type EtatSession = {
   /** Vrai juste après une inscription : l'accueil (onboarding) s'affiche. */
   nouveau: boolean;
   connexion: (email: string, motDePasse: string, codeTotp?: string) => Promise<void>;
-  inscription: (champs: Record<string, unknown>) => Promise<void>;
+  /** `photo` : l'avatar choisi à l'inscription (étudiant), envoyé une fois le compte créé. */
+  inscription: (champs: Record<string, unknown>, photo?: ImagePickerAsset | null) => Promise<void>;
   terminerAccueil: () => void;
   /** Après « Enregistrer les modifications » : photo, école, promo. */
   mettreAJour: (p: Profil) => void;
@@ -74,6 +77,22 @@ async function lireJeton(): Promise<string | null> {
     // lancement.
     return null;
   }
+}
+
+/**
+ * La photo choisie à l'inscription, par la même route que « Modifier le
+ * profil ». profil.php réécrit école, promo et intérêts : on lui renvoie ceux
+ * que le serveur vient d'enregistrer. compte_prive, absent, reste inchangé.
+ */
+async function envoyerPhotoInscription(jeton: string, p: Profil, photo: ImagePickerAsset): Promise<Profil> {
+  const f = new FormData();
+  f.append('ecole', p.ecole ?? '');
+  f.append('promo', p.promo ?? '');
+  p.interets.forEach((i) => f.append('interets[]', i));
+  await joindrePhoto(f, 'photo', photo, COTE_AVATAR);
+  const rep = await api.enregistrerProfil(jeton, f);
+  if (rep.erreur_photo) throw new Error(rep.erreur_photo);
+  return rep.utilisateur;
 }
 
 async function ecrireJeton(jeton: string | null): Promise<void> {
@@ -202,7 +221,7 @@ export function FournisseurSession({ children }: { children: React.ReactNode }) 
         }
       },
 
-      async inscription(champs) {
+      async inscription(champs, photo) {
         setEnCours(true);
         try {
           const rep = await api.inscription({ ...champs, appareil: nomAppareil() });
@@ -212,6 +231,19 @@ export function FournisseurSession({ children }: { children: React.ReactNode }) 
           setJeton(rep.token);
           setProfil(rep.utilisateur);
           void synchroniserAppareil(rep.token);
+          if (photo && rep.utilisateur.type === 'etudiant') {
+            // Pendant l'accueil, sans l'attendre : le compte existe déjà, une
+            // photo lente ou refusée ne doit pas retenir l'étudiant. La réponse
+            // est ignorée s'il s'est déconnecté entre-temps.
+            envoyerPhotoInscription(rep.token, rep.utilisateur, photo).then(
+              (p) => { if (jetonCourant.current === rep.token) setProfil(p); },
+              (e: unknown) => {
+                if (jetonCourant.current !== rep.token) return;
+                const raison = e instanceof Error && e.message ? `${e.message}\n\n` : '';
+                Alert.alert('Photo non envoyée', `${raison}Ton compte est bien créé. Tu peux ajouter ta photo depuis Moi, « Modifier ».`);
+              },
+            );
+          }
         } finally {
           setEnCours(false);
         }

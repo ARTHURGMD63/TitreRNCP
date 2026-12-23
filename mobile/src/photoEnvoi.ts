@@ -35,6 +35,9 @@ async function reduire(asset: ImagePickerAsset, cote: number): Promise<string> {
   }
 }
 
+/** Avatar : 800 px suffisent (le serveur le ramène à 400). */
+export const COTE_AVATAR = 800;
+
 /** Joint la photo au formulaire sous le nom de champ `champ`. */
 export async function joindrePhoto(formulaire: FormData, champ: string, asset: ImagePickerAsset, cote: number): Promise<void> {
   const uri = await reduire(asset, cote);

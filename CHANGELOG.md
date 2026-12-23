@@ -16,6 +16,8 @@ de Linkee et des builds de test d'Outsee jusqu'au 2026-12-09 est archivé dans
 Ce qui sortira en 1.0.0, la première version publiée sur l'App Store et Google Play.
 
 ### Added
+- **Une photo de profil dès l'inscription.** L'étudiant peut la choisir dans le
+  formulaire de l'application ; elle est facultative et part une fois le compte créé.
 - **Comptes pro créés par l'équipe.** Depuis Clients, un administrateur ouvre un
   accès offert ; la personne reçoit un lien, choisit son mot de passe et publie.
 - **Une image par événement.** L'établissement l'ajoute en publiant ou en modifiant

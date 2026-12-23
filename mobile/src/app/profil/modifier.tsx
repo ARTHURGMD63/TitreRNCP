@@ -29,7 +29,7 @@ import { T } from '../../composants/Texte';
 import { useJeton, useSession } from '../../session';
 import { fs, gutter, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
-import { joindrePhoto } from '../../photoEnvoi';
+import { COTE_AVATAR, joindrePhoto } from '../../photoEnvoi';
 
 export default function ModifierProfil() {
   const { c } = useTheme();
@@ -91,8 +91,7 @@ export default function ModifierProfil() {
       interets.forEach((i) => f.append('interets[]', i));
       if (retirer) f.append('supprimer_photo', '1');
       if (photo && !retirer) {
-        // Avatar : 800 px suffisent (le serveur le ramène à 400).
-        await joindrePhoto(f, 'photo', photo, 800);
+        await joindrePhoto(f, 'photo', photo, COTE_AVATAR);
       }
       const rep = await api.enregistrerProfil(jeton, f);
       mettreAJour(rep.utilisateur);
