@@ -35,6 +35,17 @@ export function surPlusieursJours(debut: number, fin: number): boolean {
   return fin > 0 && fin - debut > 24 * 3600;
 }
 
+/**
+ * Ce que la carte dit de la date. Une exposition déjà ouverte met sa date de
+ * fin dans la tuile (« AU 3 DÉC ») : son premier jour, passé depuis des
+ * semaines, ferait croire qu'elle est terminée. Avant l'ouverture, la tuile
+ * porte le premier jour et la période se lit à côté du lieu.
+ */
+export function reperesDate(debut: number, fin: number, maintenant: number): { tuile: 'debut' | 'fin'; detail: 'heure' | 'fin' | null } {
+  if (!surPlusieursJours(debut, fin)) return { tuile: 'debut', detail: 'heure' };
+  return maintenant >= debut ? { tuile: 'fin', detail: null } : { tuile: 'debut', detail: 'fin' };
+}
+
 export type EtatInscriptionCulture = 'libre' | 'attente' | 'inscrit';
 
 /** Le libellé du bouton d'inscription, dans l'ordre où les cas l'emportent. */

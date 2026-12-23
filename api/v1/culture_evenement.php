@@ -42,6 +42,8 @@ $fiche = cultureFormater($c, [
     'nb'      => count($amis),
 ], inscritsApercu($pdo, $uid, [$id], 'culture')[$id] ?? null);
 $fiche['termine']      = (bool) $c['termine'];
+// L'en-tête de la fiche occupe tout l'écran : l'image entière, pas la miniature.
+$fiche['image']        = !empty($c['image']) ? apiUrlAbsolue(venuePhotoUrl((string) $c['image'])) : null;
 $fiche['amis_detail']  = array_map(static fn (array $a): array => apiPersonne($a), $amis);
 
 apiReponse(['success' => true, 'evenement' => $fiche]);

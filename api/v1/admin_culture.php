@@ -5,6 +5,9 @@
  *   GET  /api/v1/admin_culture.php
  *        les événements à venir et en cours, puis les trente derniers terminés
  *   POST { "action": "enregistrer", "id"?: 3, …champs }   créer ou modifier
+ *        Avec une image : les mêmes champs en multipart/form-data et le fichier
+ *        dans « image ». "retirer_image": true l'enlève. Sans l'un ni l'autre,
+ *        l'image enregistrée ne change pas.
  *   POST { "action": "supprimer", "id": 3 }
  *
  * C'est l'équipe qui publie ce que la ville met en avant : il n'existe pas de
@@ -55,7 +58,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     ]);
 }
 
-$corps  = apiCorps();
+// Un envoi avec image arrive en formulaire, les autres en JSON.
+$corps  = $_POST !== [] ? $_POST : apiCorps();
 $action = (string) ($corps['action'] ?? '');
 $id     = (int) ($corps['id'] ?? 0);
 
@@ -67,7 +71,14 @@ if ($action === 'supprimer') {
     // attente vers cet événement n'ont plus d'objet et sont refermées.
     $pdo->prepare("UPDATE invitations SET statut = 'declined' WHERE type = 'culture' AND target_id = ? AND statut = 'pending'")
         ->execute([$id]);
+    $stmt = $pdo->prepare('SELECT image FROM culture_evenements WHERE id = ?');
+    $stmt->execute([$id]);
+    $image = $stmt->fetchColumn();
     $pdo->prepare('DELETE FROM culture_evenements WHERE id = ?')->execute([$id]);
+    // Après la suppression : un fichier qui reste n'est qu'un déchet.
+    if (is_string($image) && $image !== '') {
+        deleteStoredImage($image, venuePhotoDir());
+    }
     require_once __DIR__ . '/../../includes/journal_admin.php';
     journalAdmin($pdo, (int) $admin['id'], 'culture_supprimer', 'culture', $id);
     fluxToucher($pdo, canalCulture($id), CANAL_GLOBAL);
@@ -83,23 +94,51 @@ if ($erreurs) {
     apiErreur(implode(' ', $erreurs), 422, 'saisie');
 }
 
-$colonnes = ['titre', 'description', 'categorie', 'organisateur', 'lieu', 'ville', 'date_heure', 'date_fin', 'quota', 'prix', 'lien', 'mis_en_avant'];
+$ancienne = null;
+if ($id > 0) {
+    $stmt = $pdo->prepare('SELECT image FROM culture_evenements WHERE id = ?');
+    $stmt->execute([$id]);
+    $ligne = $stmt->fetch();
+    if (!$ligne) {
+        apiErreur('Cet événement n’existe plus', 404, 'introuvable');
+    }
+    $ancienne = $ligne['image'] !== null ? (string) $ligne['image'] : null;
+}
+
+// L'image, après la validation du reste : une saisie refusée ne laisse aucun
+// fichier derrière elle.
+$envoi    = $_FILES['image'] ?? null;
+$nouvelle = null;
+if (is_array($envoi) && !is_array($envoi['error'] ?? null) && ($envoi['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+    $res = storeUploadedImage($envoi, venuePhotoDir());
+    if (!$res['ok'] || !isset($res['filename'])) {
+        apiErreur('Image : ' . ($res['error'] ?? 'envoi impossible.'), 422, 'image');
+    }
+    $nouvelle = $res['filename'];
+    creerMiniature(venuePhotoDir(), $nouvelle);
+}
+$v['image'] = $nouvelle ?? (!empty($corps['retirer_image']) ? null : $ancienne);
+
+$colonnes = ['titre', 'description', 'categorie', 'organisateur', 'lieu', 'ville', 'date_heure', 'date_fin', 'quota', 'prix', 'lien', 'mis_en_avant', 'image'];
 $valeurs  = array_map(static fn (string $col) => $v[$col], $colonnes);
 
-if ($id > 0) {
-    $stmt = $pdo->prepare('UPDATE culture_evenements SET ' . implode(', ', array_map(static fn (string $col): string => "$col = ?", $colonnes)) . ' WHERE id = ?');
-    $stmt->execute([...$valeurs, $id]);
-    if ($stmt->rowCount() === 0) {
-        $existe = $pdo->prepare('SELECT COUNT(*) FROM culture_evenements WHERE id = ?');
-        $existe->execute([$id]);
-        if (!$existe->fetchColumn()) {
-            apiErreur('Cet événement n’existe plus', 404, 'introuvable');
-        }
+try {
+    if ($id > 0) {
+        $pdo->prepare('UPDATE culture_evenements SET ' . implode(', ', array_map(static fn (string $col): string => "$col = ?", $colonnes)) . ' WHERE id = ?')
+            ->execute([...$valeurs, $id]);
+    } else {
+        $pdo->prepare('INSERT INTO culture_evenements (' . implode(', ', $colonnes) . ', cree_par) VALUES (' . implode(', ', array_fill(0, count($colonnes) + 1, '?')) . ')')
+            ->execute([...$valeurs, (int) $admin['id']]);
+        $id = (int) $pdo->lastInsertId();
     }
-} else {
-    $pdo->prepare('INSERT INTO culture_evenements (' . implode(', ', $colonnes) . ', cree_par) VALUES (' . implode(', ', array_fill(0, count($colonnes) + 1, '?')) . ')')
-        ->execute([...$valeurs, (int) $admin['id']]);
-    $id = (int) $pdo->lastInsertId();
+} catch (PDOException $e) {
+    if ($nouvelle !== null) {
+        deleteStoredImage($nouvelle, venuePhotoDir());
+    }
+    throw $e;
+}
+if ($ancienne !== null && $ancienne !== $v['image']) {
+    deleteStoredImage($ancienne, venuePhotoDir());
 }
 
 require_once __DIR__ . '/../../includes/journal_admin.php';

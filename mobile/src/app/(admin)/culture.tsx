@@ -10,6 +10,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 
 import { api, ErreurApi, type CategorieCulture, type EvenementCultureAdmin } from '../../api';
 import { Bouton } from '../../composants/Bouton';
@@ -17,12 +18,14 @@ import { etiquetteCulture } from '../../composants/CarteCulture';
 import { Chargement, Contenu, EnTete, Ecran, Erreur } from '../../composants/Ecran';
 import { Badge, BoutonRetour, Encart } from '../../composants/Elements';
 import { Feuille } from '../../composants/Feuille';
-import { Case, Champ, ChampDate, isoDateHeure, Selecteur } from '../../composants/Formulaire';
+import { Aide, Case, Champ, ChampDate, Etiquette, isoDateHeure, Selecteur } from '../../composants/Formulaire';
+import { Photo } from '../../composants/Photo';
 import { Display, Mono, T, TitreEcran } from '../../composants/Texte';
 import { useToast } from '../../composants/Toast';
 import { confirmer } from '../../confirmer';
 import { libellePlaces } from '../../culture';
 import { lireDateFormulaire } from '../../format';
+import { joindrePhoto } from '../../photoEnvoi';
 import { useJeton } from '../../session';
 import { fs, lh, rayon } from '../../theme';
 import { useTheme } from '../../useTheme';
@@ -41,11 +44,16 @@ type Brouillon = {
   prix: string;
   lien: string;
   mis_en_avant: boolean;
+  /** L'image déjà en ligne ; null sans image ou quand on la retire. */
+  image: string | null;
+  /** L'image choisie sur le téléphone, envoyée à l'enregistrement. */
+  nouvelleImage: ImagePicker.ImagePickerAsset | null;
 };
 
 const VIDE: Brouillon = {
   id: null, titre: '', description: '', categorie: 'expo', organisateur: 'Ville de Clermont-Ferrand',
   lieu: '', ville: 'Clermont-Ferrand', debut: null, fin: null, quota: '0', prix: '0', lien: '', mis_en_avant: false,
+  image: null, nouvelleImage: null,
 };
 
 function depuis(e: EvenementCultureAdmin): Brouillon {
@@ -53,6 +61,7 @@ function depuis(e: EvenementCultureAdmin): Brouillon {
     id: e.id, titre: e.titre, description: e.description, categorie: e.categorie, organisateur: e.organisateur,
     lieu: e.lieu, ville: e.ville, debut: lireDateFormulaire(e.date_heure), fin: lireDateFormulaire(e.date_fin),
     quota: String(e.places.quota), prix: String(e.prix), lien: e.lien ?? '', mis_en_avant: e.mis_en_avant,
+    image: e.couverture ?? null, nouvelleImage: null,
   };
 }
 
@@ -106,13 +115,18 @@ export default function CultureAdmin() {
   const ouvrir = (b: Brouillon) => { setRefus(null); setBrouillon(b); };
   const modifier = (champ: Partial<Brouillon>) => setBrouillon((b) => (b ? { ...b, ...champ } : b));
 
+  async function choisirImage() {
+    const choix = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    if (!choix.canceled && choix.assets[0]) modifier({ nouvelleImage: choix.assets[0] });
+  }
+
   async function enregistrer() {
     if (!brouillon) return;
     setEnvoi('enregistrer');
     setRefus(null);
     try {
-      await api.adminEnregistrerCulture(jeton, {
-        id: brouillon.id ?? undefined,
+      const champs = {
+        ...(brouillon.id ? { id: brouillon.id } : {}),
         titre: brouillon.titre,
         description: brouillon.description,
         categorie: brouillon.categorie,
@@ -125,7 +139,18 @@ export default function CultureAdmin() {
         prix: Number(brouillon.prix.replace(',', '.')) || 0,
         lien: brouillon.lien,
         mis_en_avant: brouillon.mis_en_avant,
-      });
+        retirer_image: brouillon.image === null,
+      };
+      if (brouillon.nouvelleImage) {
+        const f = new FormData();
+        f.append('action', 'enregistrer');
+        // Un booléen part en « 1 » ou vide : PHP lirait « false » comme vrai.
+        Object.entries(champs).forEach(([cle, v]) => f.append(cle, typeof v === 'boolean' ? (v ? '1' : '') : String(v)));
+        await joindrePhoto(f, 'image', brouillon.nouvelleImage, 1600);
+        await api.adminEnregistrerCulture(jeton, f);
+      } else {
+        await api.adminEnregistrerCulture(jeton, champs);
+      }
       toast(brouillon.id ? 'Événement modifié' : 'Événement publié', 'success');
       setBrouillon(null);
       void charger();
@@ -152,6 +177,7 @@ export default function CultureAdmin() {
     }
   }
 
+  const apercu = brouillon?.nouvelleImage?.uri ?? brouillon?.image ?? null;
   const options = (donnees?.categories ?? []).map((k) => ({ valeur: k.code, libelle: k.libelle }));
 
   return (
@@ -167,6 +193,19 @@ export default function CultureAdmin() {
               </Display>
               {refus ? <Encart genre="erreur"><T taille={fs[3]}>{refus}</T></Encart> : null}
               <Champ etiquette="Titre" value={brouillon.titre} onChangeText={(v) => modifier({ titre: v })} maxLength={255} />
+              <View style={{ marginBottom: 18 }}>
+                <Etiquette>Image (facultatif)</Etiquette>
+                {apercu ? (
+                  <Photo uri={apercu} accessibilityLabel="Image de l'événement" style={{ width: '100%', height: 140, borderRadius: rayon.base, marginBottom: 10 }} />
+                ) : null}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Bouton style={{ flex: 1 }} variante="contour" icone="image" libelle={apercu ? 'Changer' : 'Ajouter une image'} desactive={envoi !== null} onPress={() => void choisirImage()} />
+                  {apercu ? (
+                    <Bouton style={{ flex: 1 }} variante="contour" libelle="Retirer" desactive={envoi !== null} onPress={() => modifier({ image: null, nouvelleImage: null })} />
+                  ) : null}
+                </View>
+                <Aide>Une affiche ou une photo, en haut de la carte et de la fiche. Sans image, un fond violet.</Aide>
+              </View>
               <Selecteur etiquette="Catégorie" valeur={brouillon.categorie} options={options} onChange={(v) => modifier({ categorie: v })} />
               <Champ etiquette="Organisateur" value={brouillon.organisateur} onChangeText={(v) => modifier({ organisateur: v })} maxLength={150} />
               <Champ etiquette="Lieu" value={brouillon.lieu} onChangeText={(v) => modifier({ lieu: v })} maxLength={255} placeholder="Musée d'art Roger-Quilliot" />

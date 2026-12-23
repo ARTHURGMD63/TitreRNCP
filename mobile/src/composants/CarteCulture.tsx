@@ -1,41 +1,33 @@
 /**
  * La carte d'un événement de l'espace Culture.
  *
- * Même gabarit que la carte des soirées (CarteEvenement) — pastilles de
- * statut, surtitre, titre, amis qui y vont, « Inviter » et l'inscription —
- * pour qu'on la lise sans réapprendre. Ce qui change dit ce qui diffère :
+ * Le gabarit des soirées (GabaritCarte, CarteEvenement.tsx) : l'image de
+ * l'événement en haut, sinon l'aplat violet de la rubrique ; le statut et la
+ * catégorie dessus ; la date en tuile ; le titre, le lieu et l'heure ; qui y
+ * va, « Inviter » et l'inscription. Ce qui diffère d'une soirée :
  *
- *  - l'organisateur (la ville, un musée) à la place de l'établissement, avec
- *    l'icône du musée ; pas de note ni de « + Suivre » ;
- *  - une exposition en cours s'annonce « JUSQU'AU 3 DÉC » plutôt que par son
- *    jour d'ouverture, passé depuis longtemps ;
- *  - l'entrée libre (quota 0) n'a pas de jauge : « 412 inscrits » n'y serait
- *    rapporté à rien ;
- *  - « À la une » quand la ville le met en avant.
+ *  - la catégorie (Expo, Concert…) à la place du style de musique ;
+ *  - le prix à la place de « + Suivre » : la ville n'est pas un compte ;
+ *  - une exposition ouverte affiche sa date de fin (reperesDate).
  *
- * Retour du 4 décembre 2026 : plus de point, de pictogramme ni de carré de
- * couleur (« Expo jusqu'au 26 déc » se lit d'un trait) ; l'organisateur est
- * présenté comme un compte, avec sa pastille ronde ; toute la carte ouvre la
- * fiche ; les inscrits apparaissent en photos.
+ * L'organisateur, la description et les places vivent dans la fiche.
  */
 
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 
 import { api, ErreurApi, type EvenementCulture } from '../api';
 import { LIBELLES_CULTURE } from '../catalogue';
-import { libelleBoutonCulture, libellePlaces, surPlusieursJours, type EtatInscriptionCulture } from '../culture';
-import { dateFr, majuscules, ts } from '../format';
-import { libellePrix } from '../regles';
+import { libelleBoutonCulture, reperesDate, surPlusieursJours, type EtatInscriptionCulture } from '../culture';
+import { dateFr, heure, majuscules, ts } from '../format';
+import { libellePrix, statutsCarte } from '../regles';
 import { useJeton } from '../session';
-import { fs, lh, sans } from '../theme';
+import { statuts as STATUTS } from '../theme';
 import { useTheme } from '../useTheme';
-import { PastilleAVenir, PastilleEnCours, STYLE_CARTE, TITRE } from './CarteEvenement';
-import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, teinteAvatar, useRubrique } from './Design';
-import { Avatar } from './Elements';
+import { dateTuile, GabaritCarte, LieuEtHeure, PastilleAVenir, PastilleMedia, PastilleStatut, RareteCarte } from './CarteEvenement';
+import { BoutonAction, BoutonContour, Pastille, QuiYVa, useRubrique } from './Design';
 import { LigneInscrits } from './Inscrits';
-import { T } from './Texte';
 import { useToast } from './Toast';
 
 /** « EXPO JUSQU'AU 3 DÉC », « CONCERT LE SAM 15 NOV À 20H30 » : sans séparateur. */
@@ -94,73 +86,59 @@ export function useInscriptionCulture(ev: { id: number; deja_inscrit: boolean })
   return { etat, inscrits, inscrire, annuler, fete };
 }
 
-/**
- * Toutes les cartes ont la même allure, blanches, comme celles des soirées.
- * La première de la liste était violette : deux expositions en cours, l'une
- * violette et l'autre blanche, semblaient dire deux choses différentes
- * (essai du 2026-12-08). « À la une » suffit à distinguer une mise en
- * avant. Dans l'ordre : pastilles de statut et « À la une »,
- * le prix à droite ; le surtitre et le titre ; l'organisateur en gras ; le
- * lieu et ses places sur une ligne ; la description ; « qui y va » ;
- * « Inviter » et « S'inscrire ». La jauge reste dans la fiche.
- */
 export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter }: { ev: EvenementCulture; onInviter: (ev: EvenementCulture) => void }) {
   const { c } = useTheme();
   const violet = useRubrique('culture');
   const { etat, inscrits, inscrire, fete } = useInscriptionCulture(ev);
   const places = inscrits === null ? ev.places : { ...ev.places, inscrits };
   const inscrit = etat === 'inscrit';
+  const amis = ev.amis.nb > 0 && ev.amis.prenoms.length > 0;
   const ouvrir = () => router.push({ pathname: '/culture/[id]', params: { id: String(ev.id) } });
 
-  const encre = c.noir;
-  const secondaire = c.gris;
+  const [instant] = useState(() => Date.now() / 1000);
+  const statuts = statutsCarte({ flash: false, enCours: ev.en_cours, sponsorise: ev.mis_en_avant });
+  const reperes = reperesDate(ts(ev.date_heure), ts(ev.date_fin), instant);
+  const date = reperes.tuile === 'fin' && ev.date_fin
+    ? { ...dateTuile(ev.date_fin), haut: 'au', lecture: `Jusqu'au ${dateFr(ev.date_fin, 'l j F')}` }
+    : dateTuile(ev.date_heure);
+  const detail = reperes.detail === 'heure' ? heure(ev.date_heure)
+    : reperes.detail === 'fin' ? `jusqu'au ${dateFr(ev.date_fin, 'j M')}` : null;
 
   return (
-    <CarteRefonte style={{ padding: 0 }}>
-      {/* Toute la carte ouvre la fiche ; les boutons gardent leur action. */}
-      <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={ev.titre} accessibilityHint="Ouvre la fiche de l'événement" style={STYLE_CARTE}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, flexWrap: 'wrap' }}>
-          {ev.en_cours ? <PastilleEnCours petite quoi="Événement" /> : <PastilleAVenir petite quoi="Événement" />}
-          {ev.mis_en_avant ? <Pastille petite libelle="À la une" icone="etoile-fine" fond={violet.doux} encre={violet.texteDoux} /> : null}
+    <GabaritCarte
+      titre={ev.titre}
+      onPress={ouvrir}
+      halo={statuts[0] ? STATUTS[statuts[0]].couleur : null}
+      photo={ev.couverture ?? null}
+      teinte={violet.accent}
+      date={date}
+      accentDate={violet.accent}
+      gauche={statuts.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 1 }}>
+          {statuts.map((s) => <PastilleStatut key={s} statut={s} />)}
         </View>
-        <Pastille petite libelle={libellePrix(ev.prix)} fond={c.noir} encre={c.surEncre} />
+      ) : <PastilleAVenir petite quoi="Événement" />}
+      droite={<PastilleMedia libelle={LIBELLES_CULTURE[ev.categorie] ?? ev.categorie} />}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -4 }}>
+        <LieuEtHeure lieu={ev.lieu} detail={detail} />
+        <Pastille petite libelle={libellePrix(ev.prix)} fond={violet.doux} encre={violet.texteDoux} />
       </View>
 
-      {/* Le surtitre et le titre, en texte seul. */}
-      <View style={{ gap: 1, marginTop: 2 }}>
-        <Text numberOfLines={1} style={{ fontFamily: sans(600), fontSize: fs[1], letterSpacing: 0.06 * fs[1], textTransform: 'uppercase', color: secondaire }}>{etiquetteCulture(ev)}</Text>
-        <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE, lineHeight: TITRE * 1.2, letterSpacing: -0.02 * TITRE, color: encre }}>{ev.titre}</Text>
-      </View>
+      {/* Un ancien serveur, sans aperçu des inscrits, garde « Léa y va ». */}
+      {!ev.inscrits_apercu && amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} fond={c.blanc} /> : null}
 
-      {/* Le compte associé : l'organisateur, avec sa pastille ronde. */}
+      <RareteCarte places={places} amis={amis} />
+
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Avatar prenom={ev.organisateur} taille={26} fond={teinteAvatar(ev.organisateur)} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T numberOfLines={1} taille={fs[3]} poids={600} couleur={encre}>{ev.organisateur}</T>
-          <T numberOfLines={1} taille={fs[3]} couleur={secondaire}>{ev.lieu}, {libellePlaces(places)}</T>
+          {ev.inscrits_apercu ? (
+            <LigneInscrits compacte apercu={ev.inscrits_apercu} total={places.inscrits} moi={ev.deja_inscrit} evenementId={ev.id} source="culture" titre={ev.titre} fond={c.blanc} />
+          ) : null}
         </View>
-      </View>
-
-      {ev.description ? (
-        <T taille={fs[3]} couleur={secondaire} interligne={lh.snug} numberOfLines={2}>
-          {Array.from(ev.description).length > 100 ? Array.from(ev.description).slice(0, 100).join('') + '…' : ev.description}
-        </T>
-      ) : null}
-
-      {ev.inscrits_apercu ? (
-        <LigneInscrits apercu={ev.inscrits_apercu} total={places.inscrits} moi={ev.deja_inscrit} evenementId={ev.id} source="culture" titre={ev.titre}
-          fond={c.blanc} />
-      ) : (
-        <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} fond={c.blanc} />
-      )}
-
-      {/* Les actions se rangent à droite, à la taille de leur libellé. */}
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 }}>
         <BoutonContour iconeSeule libelle="Inviter" icone="ajout-personne" onPress={() => onInviter(ev)} />
         <BoutonAction
           fin
-          style={{ minWidth: 124 }}
           libelle={libelleBoutonCulture(etat === 'attente' ? 'libre' : etat, places.complet)}
           accent={violet.accent}
           fait={inscrit}
@@ -170,7 +148,6 @@ export const CarteCulture = React.memo(function CarteCulture({ ev, onInviter }: 
           confettis={fete}
         />
       </View>
-      </Pressable>
-    </CarteRefonte>
+    </GabaritCarte>
   );
 });

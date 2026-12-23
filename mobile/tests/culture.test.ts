@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { libelleAmis, libelleBoutonCulture, libellePlaces, pourcentagePlaces, surPlusieursJours } from '../src/culture.ts';
+import { libelleAmis, libelleBoutonCulture, libellePlaces, pourcentagePlaces, reperesDate, surPlusieursJours } from '../src/culture.ts';
 
 test('libellePlaces : un quota de 0 est une entrée libre, jamais complète', () => {
   assert.equal(libellePlaces({ quota: 0, inscrits: 900, restantes: null, complet: false }), 'Entrée libre');
@@ -28,6 +28,15 @@ test('surPlusieursJours : une exposition oui, un concert non', () => {
   assert.equal(surPlusieursJours(debut, 0), false);
   assert.equal(surPlusieursJours(debut, debut + 6 * 3600), false);
   assert.equal(surPlusieursJours(debut, debut + 20 * 24 * 3600), true);
+});
+
+test('reperesDate : une exposition ouverte annonce sa fin, les autres leur premier jour', () => {
+  const debut = 1_800_000_000;
+  const jour = 24 * 3600;
+  assert.deepEqual(reperesDate(debut, 0, debut - jour), { tuile: 'debut', detail: 'heure' });
+  assert.deepEqual(reperesDate(debut, debut + 3600, debut + 60), { tuile: 'debut', detail: 'heure' });
+  assert.deepEqual(reperesDate(debut, debut + 20 * jour, debut - jour), { tuile: 'debut', detail: 'fin' });
+  assert.deepEqual(reperesDate(debut, debut + 20 * jour, debut + jour), { tuile: 'fin', detail: null });
 });
 
 test('libelleBoutonCulture : inscrit l’emporte, puis terminé, puis complet', () => {

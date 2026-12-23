@@ -261,8 +261,11 @@ export const api = {
   adminBde: (jeton: string, corps: { action: 'valider' | 'refuser' | 'remettre'; id: number; note?: string }) =>
     appelApi<Ok>('admin_bde.php', { methode: 'POST', jeton, corps }),
   adminCulture: (jeton: string) => appelApi<{ success: true } & ReponseCultureAdmin>('admin_culture.php', { jeton }),
-  adminEnregistrerCulture: (jeton: string, corps: Record<string, unknown>) =>
-    appelApi<Ok & { id: number }>('admin_culture.php', { methode: 'POST', jeton, corps: { ...corps, action: 'enregistrer' } }),
+  /** Un FormData quand une nouvelle image part avec les champs, sinon du JSON. */
+  adminEnregistrerCulture: (jeton: string, champs: Record<string, unknown> | FormData) =>
+    appelApi<Ok & { id: number }>('admin_culture.php', champs instanceof FormData
+      ? { methode: 'POST', jeton, formulaire: champs }
+      : { methode: 'POST', jeton, corps: { ...champs, action: 'enregistrer' } }),
   adminSupprimerCulture: (jeton: string, id: number) =>
     appelApi<Ok>('admin_culture.php', { methode: 'POST', jeton, corps: { action: 'supprimer', id } }),
 };

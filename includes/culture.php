@@ -17,6 +17,7 @@
 
 require_once __DIR__ . '/places.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/uploads.php';
 
 /** Le catalogue des catégories : la colonne ENUM de la migration v29, dans le même ordre. */
 const CULTURE_CATEGORIES = [
@@ -327,6 +328,8 @@ function cultureFormater(array $c, ?array $amis = null, ?array $apercu = null): 
         // pas faire ouvrir un autre schéma par l'application (audit MOB-5).
         'lien'         => $c['lien'] !== null && cultureLienSur((string) $c['lien']) ? (string) $c['lien'] : null,
         'mis_en_avant' => (bool) $c['mis_en_avant'],
+        // L'image de l'événement (v53), en miniature pour la carte ; null sans image.
+        'couverture'   => !empty($c['image']) ? apiUrlAbsolue(venuePhotoMiniUrl((string) $c['image'])) : null,
         'en_cours'     => (bool) ($c['en_cours_calc'] ?? false),
         'deja_inscrit' => (bool) ($c['deja_inscrit'] ?? false),
         'amis'         => [

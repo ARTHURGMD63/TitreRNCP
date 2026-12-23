@@ -14,6 +14,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +29,7 @@ import { Icone } from '../../composants/Icone';
 import { BandeOrganisateur } from '../../composants/BandeOrganisateur';
 import { BoutonAction, BoutonContour } from '../../composants/Design';
 import { LigneInscrits } from '../../composants/Inscrits';
+import { Photo } from '../../composants/Photo';
 import { FeuilleInvitation } from '../../composants/Social';
 import { useToast } from '../../composants/Toast';
 import { Display, Mono, T } from '../../composants/Texte';
@@ -122,6 +124,9 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
   const inscrit = etat === 'inscrit';
   const periode = surPlusieursJours(ts(e.date_heure), ts(e.date_fin));
 
+  // Avec une image, l'en-tête d'une soirée : photo assombrie, texte clair.
+  const photo = e.image ?? null;
+
   async function partager() {
     try {
       await Share.share({
@@ -148,18 +153,28 @@ function Fiche({ e, rafraichit, onRafraichir }: { e: EvenementCultureDetail; raf
       onRafraichir={onRafraichir}
       horsDefilement={<FeuilleInvitation cible={invitation ? { type: 'culture', id: e.id, nom: e.titre } : null} onClose={() => setInvitation(false)} />}
     >
-      <View style={{ borderBottomLeftRadius: rayon.xl, borderBottomRightRadius: rayon.xl, overflow: 'hidden', backgroundColor: c.blanc }}>
-        <Rayures a={c.blanc} b={c.surface2} />
+      <View style={{ borderBottomLeftRadius: rayon.xl, borderBottomRightRadius: rayon.xl, overflow: 'hidden', backgroundColor: photo ? fixe.basalte : c.blanc }}>
+        {photo ? (
+          <>
+            <Photo uri={photo} accessibilityLabel={`Image de ${e.titre}`} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+            <LinearGradient
+              colors={['rgba(17,17,22,0.94)', 'rgba(17,17,22,0.74)', 'rgba(17,17,22,0.34)', 'rgba(17,17,22,0.18)']}
+              locations={[0, 0.32, 0.62, 1]}
+              start={{ x: 0, y: 1 }} end={{ x: 0, y: 0 }}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+            />
+          </>
+        ) : <Rayures a={c.blanc} b={c.surface2} />}
         <View style={{ paddingTop: 100 + top, paddingHorizontal: 16, paddingBottom: 32 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            {e.en_cours ? <PastilleEnCours quoi="Événement" /> : null}
-            <Text style={{ fontFamily: mono(500), fontSize: fs[2], letterSpacing: 0.1 * fs[2], textTransform: 'uppercase', color: c.surRougeClair, flexShrink: 1 }}>
+            {e.en_cours ? <PastilleEnCours quoi="Événement" surAccent={!!photo} /> : null}
+            <Text style={{ fontFamily: mono(500), fontSize: fs[2], letterSpacing: 0.1 * fs[2], textTransform: 'uppercase', color: photo ? fixe.craie : c.surRougeClair, flexShrink: 1 }}>
               {etiquetteCulture(e)}
             </Text>
           </View>
           <View accessibilityRole="header">
-            <Display taille={fs[7]} interligne={lh.display}>{e.titre}</Display>
-            <T taille={fs[4]} poids={600} couleur={c.grisFonce} style={{ marginTop: 10 }}>{e.organisateur}</T>
+            <Display taille={fs[7]} interligne={lh.display} couleur={photo ? fixe.craie : undefined}>{e.titre}</Display>
+            <T taille={fs[4]} poids={600} couleur={photo ? fixe.craie : c.grisFonce} style={{ marginTop: 10 }}>{e.organisateur}</T>
           </View>
           <View style={{ alignSelf: 'flex-start', marginTop: 18, backgroundColor: c.rouge, borderRadius: rayon.pill, paddingVertical: 8, paddingHorizontal: 16 }}>
             <Display taille={fs[5] + 1} interligne={1.2} couleur={fixe.surAccent}>{libellePrix(e.prix)}</Display>
