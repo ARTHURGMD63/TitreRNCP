@@ -210,6 +210,20 @@ final class MailTest extends TestCase
 ]*$/', $corps);
     }
 
+    /** Un « \r\r\n » entre deux en-têtes de partie, et le lien reçu devenait « ?token=3D… ». */
+    public function testLesLignesDuMultipartFinissentToutesParCrlf(): void
+    {
+        $lien  = 'https://app.outsee.example/auth/activation.php?token=' . str_repeat('3d6f', 16);
+        $corps = corpsMultipart("Bonjour\n$lien", "<p>\n<a href=\"$lien\">Activer</a></p>", 'frontiere123');
+
+        $this->assertSame(0, preg_match('/(?<!\r)\n|\r(?!\n)/', $corps), 'Saut de ligne isolé dans le message.');
+        foreach (array_slice(explode('--frontiere123', $corps), 1, 2) as $partie) {
+            [$entetes, $contenu] = explode("\r\n\r\n", ltrim($partie), 2);
+            $this->assertStringContainsString("\r\nContent-Transfer-Encoding: quoted-printable", $entetes);
+            $this->assertStringContainsString($lien, quoted_printable_decode($contenu));
+        }
+    }
+
     public function testSansHtmlLeMessageResteEnTexteBrut(): void
     {
         $this->assertSame('text/plain; charset=UTF-8', entetesMail($this->config(), 'Rappel')['Content-Type']);
