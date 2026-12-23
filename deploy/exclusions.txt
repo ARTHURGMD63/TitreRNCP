@@ -19,7 +19,8 @@ phpunit.xml
 phpstan.neon
 composer.json
 composer.lock
-vendor/
+# Ancré à la racine : « vendor/ » écartait aussi assets/vendor/ (QR, scan, carte).
+/vendor/
 tests/
 node_modules/
 
