@@ -706,7 +706,7 @@ function longueurMinimaleMotDePasse(?string $type = null): int {
 
 // ─── Mot de passe oublié ───────────────────────────────────────────────────
 
-function createPasswordResetToken(PDO $pdo, string $email): ?string {
+function createPasswordResetToken(PDO $pdo, string $email, int $heures = 1): ?string {
     $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
     $stmt->execute([$email]);
     if (!$stmt->fetch()) return null; // Email inconnu — on ne révèle pas
@@ -719,7 +719,7 @@ function createPasswordResetToken(PDO $pdo, string $email): ?string {
         ->execute([$email]);
 
     $pdo->prepare(
-        "INSERT INTO password_resets (email, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))"
+        "INSERT INTO password_resets (email, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL " . max(1, $heures) . " HOUR))"
     )->execute([$email, $hash]);
 
     return $token; // Token brut à envoyer par email

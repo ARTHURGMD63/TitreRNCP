@@ -31,7 +31,7 @@ abstract class ApiHttpTestCase extends TestCase
     /** @var resource|null */
     private static $serveur = null;
 
-    private static string $adresse = '';
+    protected static string $adresse = '';
 
     private static string $routeur = '';
 

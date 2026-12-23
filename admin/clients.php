@@ -141,6 +141,7 @@ adminHeader($pdo, 'clients', 'Clients', count($clients) . ' ' . pluriel(count($c
     <a href="<?= baseUrl('/admin/clients.php') ?>" class="admin-lien-discret">Réinitialiser</a>
   <?php endif; ?>
   <button type="button" class="btn btn-outline" data-modal-open="modal-nouveau-client" style="margin-left:auto;padding:11px 22px;">+ Nouveau client</button>
+  <a href="<?= baseUrl('/admin/compte_pro.php') ?>" class="btn btn-primary" style="padding:11px 22px;">Créer un compte pro</a>
 </form>
 
 <div class="admin-tableau">

@@ -16,6 +16,11 @@ de Linkee et des builds de test d'Outsee jusqu'au 2026-12-09 est archivé dans
 Ce qui sortira en 1.0.0, la première version publiée sur l'App Store et Google Play.
 
 ### Added
+- **Comptes pro créés par l'équipe.** Depuis Clients, un administrateur ouvre un
+  accès offert ; la personne reçoit un lien, choisit son mot de passe et publie.
+- **S'inscrire à un événement sans l'application.** Le lien partagé ouvre une
+  page d'inscription, puis un billet web avec son QR code. En cas d'annulation ou
+  de changement, les inscrits sans l'application sont prévenus par e-mail.
 - **Notes de version des builds de test.** Chaque étiquette `mobile-vN` crée une
   release « Outsee 1.0.0 (build N) » qui liste les nouveautés et corrections
   arrivées depuis la build précédente, tirées des titres de commit

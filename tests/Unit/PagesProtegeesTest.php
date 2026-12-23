@@ -21,6 +21,8 @@ final class PagesProtegeesTest extends TestCase
     private const PUBLIQUES = [
         // Page d'arrivée des étudiants : « c'est dans l'application ».
         'application.php',
+        // Billet : ouvert par son code secret de 64 caractères.
+        'billet.php',
         'cgu.php',
         'cgv.php',
         'confidentialite.php',
@@ -28,6 +30,9 @@ final class PagesProtegeesTest extends TestCase
         'mentions-legales.php',
         // Sonde de disponibilité : répond 200 ou 503, sans aucune donnée.
         'sante.php',
+        // Page publique d'un événement : le lien que partage l'organisateur.
+        'view_event.php',
+        'auth/activation.php',
         'auth/forgot.php',
         'auth/login.php',
         'auth/logout.php',

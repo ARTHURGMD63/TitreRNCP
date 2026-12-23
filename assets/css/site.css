@@ -402,3 +402,24 @@ h1, h2, h3, h4, p { margin: 0; }
 .sponso-chrono__ligne { margin-top: 2px; }
 .sponso-chrono--fini { background: var(--craie); color: var(--gris-fonce); }
 .sponso-chrono--compact { padding: 0; margin: 6px 0 0; background: none; border-radius: 0; font-size: 13px; color: var(--gris); }
+
+/* ─── Page publique d'un événement et billet web ────────────── */
+.evt .auth__corps { max-width: 520px; justify-content: flex-start; }
+.evt__titre { margin-top: 10px; overflow-wrap: anywhere; }
+.evt__infos { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+.evt__infos li { display: flex; gap: 12px; align-items: flex-start; font-weight: 500; overflow-wrap: anywhere; }
+.evt__infos .icon { color: var(--bleu); flex: none; margin-top: 2px; }
+.evt__description { margin-top: 20px; color: var(--gris-fonce); overflow-wrap: anywhere; }
+.evt__sous-titre { margin: 32px 0 14px; font-size: 22px; font-weight: 700; letter-spacing: -.03em; }
+.evt__volet { margin-top: 12px; padding: 18px 20px; border: 1px solid var(--ligne); border-radius: var(--r-carte); background: var(--blanc); }
+.evt__volet summary { cursor: pointer; font-weight: 600; }
+.evt__visuel { background-size: cover; background-position: center; }
+.billet { max-width: 460px; margin: 0 auto; padding: 32px 20px 48px; display: grid; gap: 20px; }
+.billet__carte { background: var(--blanc); border-radius: var(--r-xl); overflow: hidden; padding-bottom: 24px; border: 1px solid var(--ligne); }
+.billet__carte header { background: var(--bleu); color: var(--blanc); padding: 22px 24px; }
+.billet__carte h1 { margin-top: 6px; font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.billet__carte .surtitre { color: inherit; }
+.billet__carte .evt__infos { padding: 0 24px; }
+.billet__qr { width: max-content; margin: 24px auto 0; padding: 12px; background: #fff; }
+.billet__numero { margin-top: 6px; text-align: center; font-weight: 600; letter-spacing: .04em; }
+.billet__note { font-size: 14px; color: var(--gris); }
