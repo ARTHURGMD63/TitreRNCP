@@ -18,6 +18,9 @@ Ce qui sortira en 1.0.0, la première version publiée sur l'App Store et Google
 ### Added
 - **Comptes pro créés par l'équipe.** Depuis Clients, un administrateur ouvre un
   accès offert ; la personne reçoit un lien, choisit son mot de passe et publie.
+- **Une image par événement.** L'établissement l'ajoute en publiant ou en modifiant
+  l'événement ; elle remplace la photo du lieu sur la page d'inscription, dans
+  l'aperçu du lien et dans l'application.
 - **S'inscrire à un événement sans l'application.** Le lien partagé ouvre une
   page d'inscription, puis un billet web avec son QR code. En cas d'annulation ou
   de changement, les inscrits sans l'application sont prévenus par e-mail.

@@ -77,11 +77,12 @@ function evenementSupprimer(PDO $pdo, int $id, ?int $etablissementId = null): ar
         // SQLite (tests) ne connaît pas FOR UPDATE : il verrouille toute la
         // base à l'écriture.
         $verrou = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? '' : ' FOR UPDATE';
-        $sql    = 'SELECT id FROM evenements WHERE id = ?' . ($etablissementId !== null ? ' AND etablissement_id = ?' : '') . $verrou;
+        $sql    = 'SELECT id, image FROM evenements WHERE id = ?' . ($etablissementId !== null ? ' AND etablissement_id = ?' : '') . $verrou;
         $params = $etablissementId !== null ? [$id, $etablissementId] : [$id];
         $stmt   = $pdo->prepare($sql);
         $stmt->execute($params);
-        if ($stmt->fetchColumn() === false) {
+        $ligne = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($ligne === false) {
             $pdo->rollBack();
 
             return ['ok' => false, 'code' => 'introuvable', 'message' => 'Cet événement n’existe plus.'];
@@ -116,6 +117,12 @@ function evenementSupprimer(PDO $pdo, int $id, ?int $etablissementId = null): ar
         logErreur('Suppression d’événement impossible', $e, ['evenement' => $id, 'etablissement' => $etablissementId]);
 
         return ['ok' => false, 'code' => 'erreur_serveur', 'message' => 'Suppression impossible. Réessaie dans un instant.'];
+    }
+
+    // Après la validation : un fichier qui reste n'est qu'un déchet.
+    if (!empty($ligne['image'])) {
+        require_once __DIR__ . '/uploads.php';
+        deleteStoredImage((string) $ligne['image'], venuePhotoDir());
     }
 
     return ['ok' => true, 'code' => 'supprime', 'message' => 'Événement supprimé.'];

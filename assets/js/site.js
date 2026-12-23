@@ -86,6 +86,45 @@
       });
     });
 
+    // Image d'un événement : aperçu, et réduction avant l'envoi. Une photo de
+    // téléphone dépasse souvent les 2 Mo et 6 000 px qu'accepte le serveur.
+    // createImageBitmap et non une URL blob: : la CSP n'autorise que data:.
+    document.querySelectorAll('input[type="file"][data-image-reduite]').forEach(function (champ) {
+      var apercu = document.getElementById(champ.getAttribute('data-image-reduite'));
+      champ.addEventListener('change', function () {
+        var fichier = champ.files && champ.files[0];
+        if (!fichier || !window.createImageBitmap) return;
+        var bouton = champ.form && champ.form.querySelector('button[type="submit"]');
+        function fini() { if (bouton) bouton.disabled = false; }
+        if (bouton) bouton.disabled = true;
+        createImageBitmap(fichier).then(function (img) {
+          function dessiner(cote) {
+            var ratio = Math.min(1, cote / Math.max(img.width, img.height));
+            var toile = document.createElement('canvas');
+            toile.width = Math.max(1, Math.round(img.width * ratio));
+            toile.height = Math.max(1, Math.round(img.height * ratio));
+            var ctx = toile.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, toile.width, toile.height);
+            ctx.drawImage(img, 0, 0, toile.width, toile.height);
+            return toile;
+          }
+          if (apercu) { apercu.src = dessiner(600).toDataURL('image/jpeg', 0.8); apercu.hidden = false; }
+          if ((Math.max(img.width, img.height) <= 1600 && fichier.size < 1900000) || typeof DataTransfer === 'undefined') return;
+          return new Promise(function (suite) {
+            dessiner(1600).toBlob(function (blob) {
+              if (blob && champ.files[0] === fichier) {
+                var lot = new DataTransfer();
+                lot.items.add(new File([blob], 'image.jpg', { type: 'image/jpeg' }));
+                champ.files = lot.files;
+              }
+              suite();
+            }, 'image/jpeg', 0.85);
+          });
+        }).then(fini, fini); // Illisible ici : le serveur dira pourquoi.
+      });
+    });
+
     // Afficher / masquer un mot de passe : <button data-voir="id-du-champ">.
     document.querySelectorAll('[data-voir]').forEach(function (b) {
       b.addEventListener('click', function () {

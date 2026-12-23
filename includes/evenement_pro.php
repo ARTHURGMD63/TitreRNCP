@@ -34,6 +34,7 @@ require_once __DIR__ . '/temps_reel.php';
 require_once __DIR__ . '/stripe.php';
 require_once __DIR__ . '/evenements_modification.php';
 require_once __DIR__ . '/age_minimum.php';
+require_once __DIR__ . '/evenement_image.php';
 
 /** Une date ISO en valeur de champ datetime-local. */
 function valeurDateLocale(?string $date): string
@@ -77,6 +78,11 @@ function traiterFormulaireEvenement(PDO $pdo, array $etab, array $capacites, ?ar
         'is_sponsorise' => isset($_POST['is_sponsorise']) ? 1 : 0,
         'sponsor_formule' => isset($_POST['is_sponsorise']) ? ($p('sponsor_formule') ?: null) : null,
     ];
+    $image = evenementImageSaisie($existant);
+    if ($image['erreur'] !== null) {
+        $erreurs[] = $image['erreur'];
+    }
+    $v['image'] = $image['fichier'];
     $accepteSupplement = !empty($_POST['accepte_supplement']);
 
     if ($v['titre'] === '') {
@@ -163,6 +169,8 @@ function traiterFormulaireEvenement(PDO $pdo, array $etab, array $capacites, ?ar
         return ['erreurs' => ['L\'événement n\'a pas pu être enregistré. Réessayez dans un instant.'], 'valeurs' => $v];
     }
 
+    evenementImageOublier($existant ? (int) $existant['id'] : 0);
+
     $message = $existant === null ? 'Événement publié.' : 'Événement mis à jour.';
     if ($supplement > 0) {
         $message .= ' Supplément de ' . eurosSite($supplement) . ' HT ajouté à votre mois.';
@@ -215,6 +223,8 @@ function ecrireEvenementPro(PDO $pdo, int $etabId, ?array $existant, array $v, f
         // null quand elle ne change pas : COALESCE garde alors le début déjà enregistré.
         !empty($sponso['nouvelle']) ? date('Y-m-d H:i:s') : null,
     ];
+    // Une publication payée avant la v52 n'a pas la clé : rien ne change.
+    $image = array_key_exists('image', $v) ? $v['image'] : ($existant['image'] ?? null);
 
     $pdo->beginTransaction();
     try {
@@ -253,17 +263,17 @@ function ecrireEvenementPro(PDO $pdo, int $etabId, ?array $existant, array $v, f
             $pdo->prepare(
                 'INSERT INTO evenements (titre, description, type, style_musique, date_heure, date_fin, age_minimum, quota, reduction, prix_normal,
                                          is_flash, flash_expiry, is_gratuit, lieu, is_sponsorise, sponsor_formule, sponsor_tarif, sponsor_jusqu_au, sponsor_debut,
-                                         supplement_tarif, etablissement_id)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-            )->execute([...$commun, $supplement, $etabId]);
+                                         image, supplement_tarif, etablissement_id)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([...$commun, $image, $supplement, $etabId]);
             $id = (int) $pdo->lastInsertId();
         } else {
             $id = (int) $existant['id'];
             $pdo->prepare(
                 'UPDATE evenements SET titre=?, description=?, type=?, style_musique=?, date_heure=?, date_fin=?, age_minimum=?, quota=?, reduction=?, prix_normal=?,
-                                       is_flash=?, flash_expiry=?, is_gratuit=?, lieu=?, is_sponsorise=?, sponsor_formule=?, sponsor_tarif=?, sponsor_jusqu_au=?, sponsor_debut=COALESCE(?, sponsor_debut)
+                                       is_flash=?, flash_expiry=?, is_gratuit=?, lieu=?, is_sponsorise=?, sponsor_formule=?, sponsor_tarif=?, sponsor_jusqu_au=?, sponsor_debut=COALESCE(?, sponsor_debut), image=?
                   WHERE id = ? AND etablissement_id = ?'
-            )->execute([...$commun, $id, $etabId]);
+            )->execute([...$commun, $image, $id, $etabId]);
         }
         // Colonne indexée du fil (migration v41), dans la même transaction.
         evenementMajFinEffective($pdo, $id);
@@ -281,6 +291,9 @@ function ecrireEvenementPro(PDO $pdo, int $etabId, ?array $existant, array $v, f
         throw $e;
     }
 
+    if (!empty($existant['image']) && $existant['image'] !== $image) {
+        deleteStoredImage((string) $existant['image'], venuePhotoDir());
+    }
     fluxToucher($pdo, CANAL_GLOBAL);
     fluxToucher($pdo, canalEvenement($id));
     if ($existant !== null) {
@@ -578,7 +591,7 @@ function formulaireEvenementHtml(PDO $pdo, array $etab, array $capacites, array 
 
     ob_start();
     ?>
-    <form method="post" class="grille-tdb" novalidate>
+    <form method="post" enctype="multipart/form-data" class="grille-tdb" novalidate>
       <?= csrfField() ?>
       <div class="pile">
         <section class="carte formulaire" aria-labelledby="f-infos">
@@ -622,6 +635,7 @@ function formulaireEvenementHtml(PDO $pdo, array $etab, array $capacites, array 
             <label for="description">Description</label>
             <textarea id="description" name="description" placeholder="L'ambiance, les animations, ce qui est compris avec la réduction…"><?= $h($val('description')) ?></textarea>
           </div>
+          <?= evenementImageChampHtml($valeurs['image'] ?? null) ?>
           <div class="champ">
             <label for="lieu">Lieu</label>
             <input type="text" id="lieu" name="lieu" maxlength="255" value="<?= $h($val('lieu', $etab['adresse'] ?? '')) ?>" placeholder="<?= $h($etab['adresse'] ?? $etab['nom']) ?>">

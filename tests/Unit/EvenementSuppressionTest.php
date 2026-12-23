@@ -22,7 +22,7 @@ final class EvenementSuppressionTest extends TestCase
         $this->pdo = new PDO('sqlite::memory:');
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->pdo->exec('
-            CREATE TABLE evenements (id INTEGER PRIMARY KEY, etablissement_id INTEGER);
+            CREATE TABLE evenements (id INTEGER PRIMARY KEY, etablissement_id INTEGER, image TEXT);
             CREATE TABLE inscriptions (id INTEGER PRIMARY KEY, evenement_id INTEGER, statut TEXT);
             CREATE TABLE paiements_evenements (id INTEGER PRIMARY KEY, evenement_id INTEGER, statut TEXT);
             INSERT INTO evenements (id, etablissement_id) VALUES (1, 10), (2, 10), (3, 10), (4, 20);

@@ -131,6 +131,7 @@ function apiEvenement(array $e, array $amis, array $etabsSuivis, array $collabor
             'longitude' => $e['etab_longitude'] !== null ? (float) $e['etab_longitude'] : null,
             // La photo de couverture du lieu (position 0, choisie dans
             // l'espace pro) : le haut de la carte du hub. null sans photo.
+            // L'image propre à l'événement (v52) passe devant.
             'couverture' => !empty($e['etab_couverture']) ? apiUrlAbsolue(venuePhotoMiniUrl((string) $e['etab_couverture'])) : null,
             // Etat du bouton « + SUIVRE » de la carte. Calcule ici : sans lui,
             // l'application devrait charger la liste des lieux suivis a part

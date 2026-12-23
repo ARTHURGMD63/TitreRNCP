@@ -63,6 +63,9 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([(int) $e['etablissement_id']]);
 $photos = $stmt->fetchAll();
+// L'image propre à l'événement (v52), en tête de la galerie. L'en-tête garde
+// la photo du lieu.
+$galerie = !empty($e['image']) ? array_merge([['fichier' => $e['image'], 'legende' => null]], $photos) : $photos;
 
 // Les amis qui y vont, avec de quoi afficher leur avatar.
 $stmt = $pdo->prepare("
@@ -172,7 +175,7 @@ apiReponse([
                 'url'     => apiUrlAbsolue(venuePhotoUrl((string) $p['fichier'])),
                 'legende' => $p['legende'] !== null ? (string) $p['legende'] : null,
             ],
-            $photos
+            $galerie
         ),
 
         'amis' => array_map(
