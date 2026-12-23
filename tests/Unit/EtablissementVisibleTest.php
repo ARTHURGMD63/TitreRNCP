@@ -32,7 +32,7 @@ final class EtablissementVisibleTest extends TestCase
     public function testLeFilLaFicheEtLInscriptionAppliquentLaRegle(): void
     {
         $racine = dirname(__DIR__, 2);
-        foreach (['includes/hub.php', 'api/inscrire.php', 'api/v1/etablissement.php'] as $f) {
+        foreach (['includes/hub.php', 'includes/inscription_evenement.php', 'api/v1/etablissement.php'] as $f) {
             $this->assertStringContainsString('sqlEtablissementVisible(', (string) file_get_contents("$racine/$f"), $f);
         }
         $this->assertStringContainsString('etablissementVisible($e)', (string) file_get_contents("$racine/api/v1/evenement.php"));

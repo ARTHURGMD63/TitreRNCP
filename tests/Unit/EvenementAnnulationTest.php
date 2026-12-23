@@ -102,7 +102,7 @@ final class EvenementAnnulationTest extends TestCase
     public function testLesLecturesEtudiantesExcluentLesEvenementsAnnules(): void
     {
         $racine = dirname(__DIR__, 2);
-        foreach (['includes/hub.php', 'api/v1/sport.php', 'api/inscrire.php', 'api/inviter.php'] as $f) {
+        foreach (['includes/hub.php', 'api/v1/sport.php', 'includes/inscription_evenement.php', 'api/inviter.php'] as $f) {
             $this->assertStringContainsString("sqlEvenementNonAnnule('e')", (string) file_get_contents("$racine/$f"), $f);
         }
     }
