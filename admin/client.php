@@ -204,6 +204,10 @@ adminHeader($pdo, 'clients', $client['nom'], crmLibelleStatut($client['statut'])
   </ul>
 <?php endif; ?>
 
+<?php if (!$client['etablissement_id']): ?>
+  <p style="margin-bottom:20px;"><a href="<?= baseUrl('/admin/compte_pro.php?client_id=' . $id) ?>" class="btn btn-primary" style="padding:11px 22px;">Créer son compte pro</a></p>
+<?php endif; ?>
+
 <div class="admin-tuiles">
   <?php
     adminTuile('Abonnement', $client['mrr'] > 0 ? eur((float) $client['mrr']) . '/mois' : '—', crmLibelleOffre($client['offre']), 'marque');

@@ -37,7 +37,7 @@ $simulation = in_array('--simulation', $argv ?? [], true);
  * inscriptions.
  */
 $sql = "
-    SELECT i.id AS inscription_id, u.email, u.prenom,
+    SELECT i.id AS inscription_id, i.qr_code, u.email, u.prenom,
            e.titre, e.date_heure, e.reduction,
            et.nom AS etablissement_nom, et.ville
     FROM inscriptions i
@@ -78,8 +78,8 @@ foreach ($aRappeler as $r) {
         . "Petit rappel : tu es inscrit·e à %s, demain à %s.\n\n"
         . "  Lieu   : %s, %s\n"
         . "%s"
-        . "\nTon pass est dans l'application, onglet Wallet. Présente-le à l'entrée.\n\n"
-        . "Tu ne peux plus venir ? Annule ton pass depuis le Wallet : ta place sera "
+        . "\nTon billet, à présenter à l'entrée (il est aussi dans l'application, onglet Wallet) :\n%s\n\n"
+        . "Tu ne peux plus venir ? Annule ton pass dans l'application : ta place sera "
         . "rendue à quelqu'un d'autre.\n\n"
         . "À demain,\nL'équipe Outsee",
         $r['prenom'],
@@ -87,7 +87,8 @@ foreach ($aRappeler as $r) {
         $heure,
         $r['etablissement_nom'],
         $r['ville'],
-        $r['reduction'] > 0 ? sprintf("  Ta remise : -%d%%\n", (int) $r['reduction']) : ''
+        $r['reduction'] > 0 ? sprintf("  Ta remise : -%d%%\n", (int) $r['reduction']) : '',
+        urlPublique('/billet.php?code=' . $r['qr_code'])
     );
 
     if ($simulation) {

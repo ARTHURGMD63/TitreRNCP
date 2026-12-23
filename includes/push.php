@@ -408,6 +408,54 @@ function pushEnvoyerExpo(array $messages): ?array
     return array_values($json['data']);
 }
 
+/** E-mails de repli par passage du cron (une minute) : le SMTP est plus lent qu'Expo. */
+const PUSH_EMAILS_PASSAGE = 40;
+
+/**
+ * Ce message part-il par e-mail quand la personne n'a pas l'application ?
+ *
+ * Un inscrit depuis la page web (view_event.php) n'a aucun appareil : sans ce
+ * repli, il se déplaçait pour un événement annulé ou à l'ancien horaire.
+ */
+function pushReplieParEmail(string $cle): bool
+{
+    return str_starts_with($cle, 'annulation:') || str_starts_with($cle, 'modification:');
+}
+
+/** @param array<string, mixed> $l une ligne de push_envois */
+function pushEnvoyerEmail(PDO $pdo, array $l): bool
+{
+    require_once __DIR__ . '/config.php';
+    require_once __DIR__ . '/mail.php';
+    require_once __DIR__ . '/mail_gabarit.php';
+
+    $stmt = $pdo->prepare("SELECT email, prenom FROM users WHERE id = ? AND type <> 'supprime'");
+    $stmt->execute([(int) $l['user_id']]);
+    $u = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$u) {
+        return true; // Compte supprimé depuis : plus personne à prévenir.
+    }
+
+    $evenement = (int) (explode(':', (string) $l['cle'])[1] ?? 0);
+    $lien      = urlPublique('/view_event.php?id=' . $evenement);
+    $titre     = (string) $l['titre'];
+    $corps     = (string) $l['corps'];
+
+    return envoyerEmail(
+        (string) $u['email'],
+        $titre,
+        "Salut {$u['prenom']},\n\n$corps\n\nLa page de l'événement :\n$lien\n\nL'équipe Outsee",
+        emailGabarit(
+            $corps,
+            $titre,
+            emailParagraphe('Salut ' . emailEchapper((string) $u['prenom']) . ',')
+            . emailParagraphe(emailEchapper($corps))
+            . emailBouton('Voir l\'événement', $lien),
+            'Tu reçois ce message parce que tu es inscrit à cet événement sur Outsee.'
+        )
+    );
+}
+
 /**
  * Traite ce qui est dû : préférences, plafonds, appareils, puis envoi.
  *
@@ -435,7 +483,7 @@ function pushTraiter(PDO $pdo, int $limite = PUSH_LIMITE_PASSAGE, ?callable $env
     try {
         $maintenant = gmdate('Y-m-d H:i:s');
         $stmt = $pdo->prepare(
-            "SELECT id, user_id, categorie, titre, corps, donnees, tentatives
+            "SELECT id, user_id, categorie, cle, titre, corps, donnees, tentatives
                FROM push_envois
               WHERE statut = 'en_attente' AND envoyer_apres <= ?
               ORDER BY envoyer_apres, id
@@ -490,6 +538,8 @@ function pushTraiter(PDO $pdo, int $limite = PUSH_LIMITE_PASSAGE, ?callable $env
         $ignores = [];
         /** @var list<array{id:int, tentatives:int, message:array<string,mixed>, jeton:string}> $aEnvoyer */
         $aEnvoyer = [];
+        /** @var list<array<string, mixed>> $parEmail inscrits sans l'application */
+        $parEmail = [];
 
         foreach ($dus as $l) {
             $id  = (int) $l['id'];
@@ -510,6 +560,10 @@ function pushTraiter(PDO $pdo, int $limite = PUSH_LIMITE_PASSAGE, ?callable $env
                 continue;
             }
             $jetons = $jetonsPar[$uid] ?? [];
+            if (!$jetons && pushReplieParEmail((string) $l['cle'])) {
+                $parEmail[] = $l;
+                continue;
+            }
             if (!$jetons) {
                 $ignores[] = $id;
                 continue;
@@ -563,6 +617,15 @@ function pushTraiter(PDO $pdo, int $limite = PUSH_LIMITE_PASSAGE, ?callable $env
             } else {
                 // Refusé par Expo pour chaque appareil : rien à réessayer.
                 $ignores[] = $id;
+            }
+        }
+
+        // Au plus PUSH_EMAILS_PASSAGE par minute : les suivants restent en file.
+        foreach (array_slice($parEmail, 0, PUSH_EMAILS_PASSAGE) as $l) {
+            if (pushEnvoyerEmail($pdo, $l)) {
+                $envoyes[] = (int) $l['id'];
+            } else {
+                $aReessayer[] = (int) $l['id'];
             }
         }
 

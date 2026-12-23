@@ -59,6 +59,7 @@ const ICONES_SITE = [
     'cible'        => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
     'facture'      => '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7L16 2l-3 2-3-2-3 2Z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     'engrenage'    => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+    'lien'         => '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     'telecharger'  => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
 ];
 
@@ -148,7 +149,7 @@ function boutonsStores(): string
 /**
  * Début d'une page du site.
  *
- * @param array{description?:string, classe?:string, scripts?:list<string>, styles?:list<string>} $options
+ * @param array{description?:string, classe?:string, scripts?:list<string>, styles?:list<string>, prive?:bool, partage?:array{titre:string, url:string, image:string}} $options
  */
 function siteDebut(string $titre, array $options = []): void
 {
@@ -162,6 +163,19 @@ function siteDebut(string $titre, array $options = []): void
     echo '<title>' . htmlspecialchars($titre) . "</title>\n";
     echo '<meta name="description" content="' . htmlspecialchars($description, ENT_QUOTES) . "\">\n";
     echo '<meta name="theme-color" content="#111116">' . "\n";
+    if (!empty($options['prive'])) {
+        // Page ouverte par un lien secret : jamais dans un moteur de recherche.
+        echo '<meta name="robots" content="noindex, nofollow">' . "\n";
+    }
+    if (!empty($options['partage'])) {
+        // L'aperçu du lien dans WhatsApp, Instagram ou un SMS.
+        foreach ([
+            'og:type' => 'website', 'og:site_name' => 'Outsee', 'og:title' => $options['partage']['titre'],
+            'og:description' => $description, 'og:url' => $options['partage']['url'], 'og:image' => $options['partage']['image'],
+        ] as $propriete => $contenu) {
+            echo '<meta property="' . $propriete . '" content="' . htmlspecialchars((string) $contenu, ENT_QUOTES) . "\">\n";
+        }
+    }
     echo metaCsrf() . "\n" . metaBase() . "\n";
     echo '<link rel="preload" href="' . htmlspecialchars(baseUrl('/assets/fonts/Onest_400Regular.ttf'), ENT_QUOTES) . '" as="font" type="font/ttf" crossorigin>' . "\n";
     echo '<link rel="stylesheet" href="' . htmlspecialchars(asset('/assets/css/site.css'), ENT_QUOTES) . "\">\n";

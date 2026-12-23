@@ -69,6 +69,23 @@
       });
     });
 
+    // Copier un lien : <button data-copier="https://…">. Sans presse-papiers
+    // (page en http, vieux navigateur), le lien s'affiche pour être copié à la main.
+    document.querySelectorAll('[data-copier]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var lien = b.getAttribute('data-copier');
+        var libelle = b.querySelector('[data-copier-libelle]');
+        function repli() { window.prompt('Copiez ce lien :', lien); }
+        if (!navigator.clipboard) { repli(); return; }
+        navigator.clipboard.writeText(lien).then(function () {
+          if (!libelle) return;
+          var avant = libelle.textContent;
+          libelle.textContent = 'Lien copié';
+          setTimeout(function () { libelle.textContent = avant; }, 2000);
+        }, repli);
+      });
+    });
+
     // Afficher / masquer un mot de passe : <button data-voir="id-du-champ">.
     document.querySelectorAll('[data-voir]').forEach(function (b) {
       b.addEventListener('click', function () {
