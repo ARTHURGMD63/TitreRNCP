@@ -248,19 +248,16 @@ function entetesMail(array $config, string $sujet, ?string $frontiere = null): a
  */
 function corpsMultipart(string $texte, string $html, string $frontiere): string
 {
+    // « \r\n » écrits en toutes lettres : tapés dans la source, ces sauts
+    // de ligne étaient devenus « \r\r\n ». Des messageries ignoraient alors
+    // l'en-tête quoted-printable et ouvraient « ?token=3D… », un lien mort.
     $partie = static fn (string $type, string $contenu): string =>
-        "--$frontiere
-"
-        . "Content-Type: $type; charset=UTF-8
-"
-        . "Content-Transfer-Encoding: quoted-printable
-
-"
-        . encoderCorps($contenu) . "
-";
+        "--$frontiere\r\n"
+        . "Content-Type: $type; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: quoted-printable\r\n\r\n"
+        . encoderCorps($contenu) . "\r\n";
 
-    return $partie('text/plain', $texte) . $partie('text/html', $html) . "--$frontiere--
-";
+    return $partie('text/plain', $texte) . $partie('text/html', $html) . "--$frontiere--\r\n";
 }
 
 /**
