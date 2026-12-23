@@ -207,6 +207,91 @@ final class InscriptionPubliqueTest extends ApiHttpTestCase
         $this->assertNull(invitationProValide($this->pdo, $relance['token']), 'Le lien ne sert qu\'une fois.');
     }
 
+    /**
+     * Un envoi multipart, comme le navigateur.
+     *
+     * @param array<string, string> $champs
+     * @return array{0:int, 1:string}
+     */
+    private function envoyerImage(string $chemin, array $champs, string $image): array
+    {
+        [, $html] = $this->page($chemin);
+        $this->assertSame(1, preg_match('/name="csrf_token" value="([^"]+)"/', $html, $m));
+        $f     = 'f' . bin2hex(random_bytes(8));
+        $corps = '';
+        foreach ($champs + ['csrf_token' => $m[1]] as $nom => $valeur) {
+            $corps .= "--$f\r\nContent-Disposition: form-data; name=\"$nom\"\r\n\r\n$valeur\r\n";
+        }
+        $corps .= "--$f\r\nContent-Disposition: form-data; name=\"image\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n$image\r\n--$f--\r\n";
+        $rep = (string) file_get_contents('http://' . self::$adresse . $chemin, false, stream_context_create(['http' => [
+            'method' => 'POST', 'content' => $corps, 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 20,
+            'header' => "Content-Type: multipart/form-data; boundary=$f\r\nCookie: {$this->cookie}\r\nOrigin: http://" . self::$adresse,
+        ]]));
+        /** @var list<string> $http_response_header */
+        preg_match('#^HTTP/\S+\s+(\d{3})#', $http_response_header[0], $m);
+
+        return [(int) $m[1], $rep];
+    }
+
+    public function testLImageDUnEvenementSurvitAUneErreurPuisSAffichePartout(): void
+    {
+        if (!function_exists('imagecreatetruecolor')) {
+            $this->markTestSkipped('GD absente.');
+        }
+        require_once __DIR__ . '/../../includes/invitations_pro.php';
+        require_once __DIR__ . '/../../includes/uploads.php';
+        $email = 'pro-' . bin2hex(random_bytes(5)) . '@outsee.test';
+        $cree  = invitationProCreer($this->pdo, $this->creerCompte('admin'), [
+            'etablissement' => 'Bar Affiche', 'type' => 'boite', 'adresse' => '', 'prenom' => 'Paul', 'nom' => 'Pro',
+            'email' => $email, 'offert_jusqu_au' => date('Y-m-d', strtotime('+2 months')),
+        ]);
+        array_unshift($this->comptes, $cree['user_id']);
+        $this->envoyer('/auth/activation.php?token=' . $cree['token'], [
+            'token' => $cree['token'], 'password' => 'motdepasse1', 'password_confirm' => 'motdepasse1', 'date_naissance' => '1995-02-03', 'cgu' => '1',
+        ]);
+
+        ob_start();
+        imagepng(imagecreatetruecolor(400, 300));
+        $png    = (string) ob_get_clean();
+        $champs = ['titre' => '', 'date_heure' => date('Y-m-d\TH:i', strtotime('+3 days')), 'quota' => '20', 'age_minimum' => '18'];
+        $lire   = fn (): ?string => $this->valeur('SELECT image FROM evenements WHERE etablissement_id = ?', [$cree['etablissement_id']]) ?: null;
+
+        // Titre oublié : refusé, mais l'image reste proposée.
+        [$statut, $html] = $this->envoyerImage('/partenaire/create_event.php', $champs, $png);
+        $this->assertSame(200, $statut);
+        $this->assertSame(1, preg_match('#uploads/etablissements/([a-f0-9]{32}\.png)#', $html, $m), 'L\'image refusée avec le formulaire est perdue.');
+        $image = $m[1];
+        $this->assertSame(1, preg_match('/name="csrf_token" value="([^"]+)"/', $html, $m));
+
+        // Corrigé sans renvoyer le fichier : l'événement porte l'image.
+        [$statut] = $this->page('/partenaire/create_event.php', ['titre' => 'Avec affiche', 'csrf_token' => $m[1]] + $champs);
+        $this->assertSame(302, $statut);
+        $this->assertSame($image, $lire());
+        $ev = (int) $this->valeur('SELECT id FROM evenements WHERE etablissement_id = ?', [$cree['etablissement_id']]);
+
+        [, $html] = $this->page("/view_event.php?id=$ev");
+        $this->assertStringContainsString($image, $html);
+        $jeton = $this->jeton($this->creerCompte());
+        [, $fiche] = $this->appeler('GET', "evenement.php?id=$ev", $jeton);
+        $this->assertStringContainsString($image, (string) json_encode($fiche));
+        [, $fil] = $this->appeler('GET', 'evenements.php', $jeton);
+        $this->assertStringContainsString($image, (string) json_encode($fil));
+
+        // Un fichier qui n'est pas une image est refusé sans rien changer.
+        [$statut, $html] = $this->envoyerImage("/partenaire/edit_event.php?id=$ev", ['titre' => 'Avec affiche'] + $champs, '<?php echo 1;');
+        $this->assertSame(200, $statut);
+        $this->assertStringContainsString('Format non supporté', $html);
+        $this->assertSame($image, $lire());
+
+        // Modifier sans y toucher la garde, la retirer efface le fichier.
+        $this->envoyer("/partenaire/edit_event.php?id=$ev", ['titre' => 'Autre titre'] + $champs);
+        $this->assertSame($image, $lire());
+        $this->assertFileExists(venuePhotoDir() . '/' . $image);
+        $this->envoyer("/partenaire/edit_event.php?id=$ev", ['titre' => 'Autre titre', 'retirer_image' => '1'] + $champs);
+        $this->assertNull($lire());
+        $this->assertFileDoesNotExist(venuePhotoDir() . '/' . $image);
+    }
+
     public function testAnnulationParEmailSansAppareil(): void
     {
         require_once __DIR__ . '/../../includes/push.php';

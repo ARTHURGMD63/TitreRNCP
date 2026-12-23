@@ -150,6 +150,7 @@ siteDebut($titre . ' — Outsee', $e === null ? [] : [
       <h1 class="auth__titre">Événement <em>introuvable.</em></h1>
       <p class="auth__sous">Ce lien ne mène à aucun événement. Demande le bon lien à l'organisateur.</p>
     <?php else: ?>
+      <?php if ($photo !== null): ?><img class="evt__image" src="<?= htmlspecialchars($photo, ENT_QUOTES) ?>" alt=""><?php endif; ?>
       <p class="surtitre" style="color:var(--bleu);"><?= htmlspecialchars((string) $e['etablissement']) ?></p>
       <h1 class="auth__titre evt__titre"><?= htmlspecialchars($titre) ?></h1>
       <ul class="evt__infos">
@@ -219,8 +220,12 @@ siteDebut($titre . ' — Outsee', $e === null ? [] : [
     <?php endif; ?>
     </main>
   </div>
+  <?php if ($photo !== null && !empty($e['image'])): // L'affiche de l'événement : entière, sans voile ni texte par-dessus. ?>
+  <aside class="auth__visuel evt__visuel evt__visuel--affiche" aria-hidden="true"><img src="<?= htmlspecialchars($photo, ENT_QUOTES) ?>" alt=""></aside>
+  <?php else: ?>
   <aside class="auth__visuel evt__visuel" aria-hidden="true"<?= $photo !== null ? ' style="background-image:linear-gradient(rgba(17,17,22,.35),rgba(17,17,22,.75)),url(\'' . htmlspecialchars($photo, ENT_QUOTES) . '\')"' : '' ?>>
     <h2>Une place, <em>un billet.</em></h2>
   </aside>
+  <?php endif; ?>
 </div>
 <?php siteFin(); ?>

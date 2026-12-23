@@ -14,6 +14,9 @@ $erreurs = [];
 $valeurs = ['type' => 'bar', 'quota' => 50];
 // Paiement abandonné : le formulaire revient tel qu'il avait été rempli.
 $valeurs = traiterRetourPaiementEvenement($pdo, $etab) ?? $valeurs;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['paiement'])) {
+    evenementImageAbandonner($pdo, 0);
+}
 if (!$estClub && $_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfVerify();
     ['erreurs' => $erreurs, 'valeurs' => $valeurs] = traiterFormulaireEvenement($pdo, $etab, $capacites, null);

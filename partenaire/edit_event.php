@@ -22,6 +22,9 @@ if (!$event || ($event['type'] ?? '') === 'sport' || $event['annule_le'] !== nul
 
 $erreurs = [];
 $valeurs = traiterRetourPaiementEvenement($pdo, $etab) ?? $event;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['paiement'])) {
+    evenementImageAbandonner($pdo, (int) $event['id']);
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfVerify();
     ['erreurs' => $erreurs, 'valeurs' => $valeurs] = traiterFormulaireEvenement($pdo, $etab, $capacites, $event);

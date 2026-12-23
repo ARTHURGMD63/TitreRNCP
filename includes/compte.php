@@ -488,8 +488,12 @@ function compteSupprimerPartenaire(PDO $pdo, int $uid): array
             $stmt->execute([$etabId]);
             $photos = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 
-            $stmt = $pdo->prepare('SELECT fichier FROM etablissement_photos WHERE etablissement_id = ?');
-            $stmt->execute([$etabId]);
+            // Photos du lieu et images d'événement (v52) : même dossier.
+            $stmt = $pdo->prepare(
+                'SELECT fichier FROM etablissement_photos WHERE etablissement_id = ?
+                 UNION SELECT image FROM evenements WHERE etablissement_id = ? AND image IS NOT NULL'
+            );
+            $stmt->execute([$etabId, $etabId]);
             $photosLieu = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 
             $stmt = $pdo->prepare('SELECT id FROM evenements WHERE etablissement_id = ? AND date_heure > NOW()');

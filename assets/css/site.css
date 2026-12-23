@@ -423,3 +423,10 @@ h1, h2, h3, h4, p { margin: 0; }
 .billet__qr { width: max-content; margin: 24px auto 0; padding: 12px; background: #fff; }
 .billet__numero { margin-top: 6px; text-align: center; font-weight: 600; letter-spacing: .04em; }
 .billet__note { font-size: 14px; color: var(--gris); }
+/* Sur grand écran, l'image occupe déjà la moitié droite. */
+.evt__image { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: var(--r-carte); margin-bottom: 22px; }
+@media (min-width: 961px) { .evt__image { display: none; } }
+.evt__visuel--affiche { padding: 32px; overflow: clip; }
+.evt__visuel--affiche img { position: sticky; top: 32px; width: 100%; height: calc(100vh - 64px); object-fit: contain; margin-bottom: auto; }
+.evt-image__apercu { display: block; max-width: 100%; max-height: 260px; border-radius: var(--r-carte); margin-bottom: 10px; }
+.evt-image__apercu[hidden] { display: none; }

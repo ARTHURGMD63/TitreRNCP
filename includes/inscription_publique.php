@@ -24,9 +24,9 @@ function evenementPublic(PDO $pdo, int $id): ?array
     $stmt = $pdo->prepare(
         "SELECT e.*, et.nom AS etablissement, et.adresse AS etab_adresse, et.ville AS etab_ville, et.user_id AS etab_user_id,
                 (SELECT COUNT(*) FROM inscriptions i WHERE i.evenement_id = e.id AND i.statut <> 'annule') AS inscrits,
-                (SELECT p.fichier FROM etablissement_photos p
+                COALESCE(e.image, (SELECT p.fichier FROM etablissement_photos p
                   WHERE p.etablissement_id = et.id AND p.categorie = 'lieu'
-                  ORDER BY p.position ASC, p.id ASC LIMIT 1) AS photo
+                  ORDER BY p.position ASC, p.id ASC LIMIT 1)) AS photo
            FROM evenements e JOIN etablissements et ON et.id = e.etablissement_id
           WHERE e.id = ? AND " . sqlEtablissementVisible('et')
     );
