@@ -26,7 +26,7 @@ import { PressableAnime } from './Animations';
 import { BoutonAction, BoutonContour, CarteRefonte, Pastille, QuiYVa, useRubrique } from './Design';
 import { Jauge } from './Elements';
 import { LigneInscrits } from './Inscrits';
-import { Icone } from './Icone';
+import { Icone, type NomIcone } from './Icone';
 import { T } from './Texte';
 import { useToast } from './Toast';
 
@@ -235,18 +235,8 @@ function useInscription(ev: Evenement) {
 
 // ─── Carte d'événement ──────────────────────────────────────────────────────
 
-/**
- * Gabarit fin des cartes d'événement (2026-11-16) : sur téléphone, la
- * première version prenait la moitié de l'écran pour une seule soirée.
- * Partagé avec CarteCulture.
- */
-export const TITRE = 18;
-/** Le titre de la carte d'événement, plus grand depuis la refonte du 2026-11-19. */
-const TITRE_GRAND = 20;
-export const STYLE_CARTE = { padding: espace.carte, gap: espace.ecart, borderRadius: rayon.carte } as const;
-
-/** Le carré de catégorie des cartes, à gauche du titre (36 px, comme les chips du hub en plus grand). */
-export const CARRE_CATEGORIE = 36;
+/** Le titre des cartes d'événement (soirées et Culture). */
+const TITRE_CARTE = 20;
 
 /**
  * Hauteur de la photo du lieu en haut de la carte. 140 avant le 2026-12-09 :
@@ -289,7 +279,7 @@ function PastilleFlash({ expiry }: { expiry: number }) {
  * La pastille d'un statut (flash, en cours, à la une), à la couleur de son
  * halo : on reconnaît la carte avant d'avoir lu quoi que ce soit.
  */
-function PastilleStatut({ statut, libelle }: { statut: StatutCarte; libelle?: string }) {
+export function PastilleStatut({ statut, libelle }: { statut: StatutCarte; libelle?: string }) {
   const { couleur, encre, libelle: defaut } = STATUTS[statut];
   const texte = libelle ?? defaut;
   return (
@@ -303,6 +293,113 @@ function PastilleStatut({ statut, libelle }: { statut: StatutCarte; libelle?: st
       <Text numberOfLines={1} style={{ fontFamily: sans(700), fontSize: fs[2], color: encre }}>{texte}</Text>
     </View>
   );
+}
+
+/**
+ * Le gabarit commun aux cartes d'Explorer et de Culture : le halo du statut,
+ * la photo (ou l'aplat de la rubrique) avec ses pastilles, la date en tuile à
+ * cheval sur la photo, le titre, puis le contenu propre à chaque carte.
+ *
+ * Retour du 4 décembre 2026 : toute la carte ouvre la fiche, où qu'on appuie.
+ * Les boutons gardent leur propre action : le Pressable le plus profond
+ * l'emporte.
+ */
+export function GabaritCarte({ titre, onPress, halo, photo, teinte, gauche, droite, date, accentDate, children }: {
+  titre: string;
+  onPress: () => void;
+  /** Couleur du statut principal, ou null sans halo. */
+  halo: string | null;
+  photo: string | null;
+  /** L'aplat derrière la photo, visible quand il n'y en a pas. */
+  teinte: string;
+  gauche: React.ReactNode;
+  droite?: React.ReactNode;
+  /** Les trois lignes de la tuile (« SAM », « 15 », « nov. ») et sa lecture à voix haute. */
+  date: { haut: string; jour: string; mois: string; lecture: string };
+  accentDate: string;
+  children: React.ReactNode;
+}) {
+  const { c } = useTheme();
+  // L'adresse en échec, et non un simple booléen : une image remplacée
+  // depuis retente sa chance.
+  const [photoKo, setPhotoKo] = useState<string | null>(null);
+  return (
+    // Le halo est porté par une enveloppe : la carte coupe ce qui dépasse
+    // (overflow), et couperait aussi la lueur.
+    <View style={[{ borderRadius: rayon.carte, marginBottom: espace.entreCartes }, halo ? haloStatut(halo) : null]}>
+    <CarteRefonte style={{ padding: 0, gap: 0, borderRadius: halo ? rayon.carte - 2 : rayon.carte, overflow: 'hidden', marginBottom: 0 }}>
+      <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={titre} accessibilityHint="Ouvre la fiche de l'événement">
+      <View style={{ height: HAUTEUR_MEDIA, backgroundColor: teinte, overflow: 'hidden' }}>
+        {photo && photoKo !== photo ? (
+          <Photo uri={photo} onError={() => setPhotoKo(photo)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        ) : null}
+        <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+          {gauche}
+          {droite}
+        </View>
+      </View>
+
+      {/* La date en tuile, à cheval sur la photo. */}
+      <View
+        accessible accessibilityLabel={date.lecture}
+        style={{
+          position: 'absolute', left: espace.carte, top: HAUTEUR_MEDIA - TUILE_DATE.hauteur / 2,
+          width: TUILE_DATE.largeur, height: TUILE_DATE.hauteur, borderRadius: 14,
+          backgroundColor: c.blanc, borderWidth: 1, borderColor: c.line2,
+          alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <Text style={{ fontFamily: sans(700), fontSize: fs[1], color: accentDate, textTransform: 'uppercase', lineHeight: 13 }}>{date.haut}</Text>
+        <Text style={{ fontFamily: sans(700), fontSize: 22, color: c.noir, lineHeight: 25 }}>{date.jour}</Text>
+        <Text style={{ fontFamily: sans(500), fontSize: fs[1], color: c.gris, lineHeight: 13 }}>{date.mois}</Text>
+      </View>
+
+      <View style={{ paddingHorizontal: espace.carte, paddingBottom: espace.carte, paddingTop: TUILE_DATE.hauteur / 2 + 8, gap: 10 }}>
+        <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE_CARTE, lineHeight: TITRE_CARTE * 1.2, letterSpacing: -0.02 * TITRE_CARTE, color: c.noir }}>{titre}</Text>
+        {children}
+      </View>
+      </Pressable>
+    </CarteRefonte>
+    </View>
+  );
+}
+
+/** Les trois lignes de la tuile de date, pour un jour donné. */
+export function dateTuile(iso: string) {
+  return { haut: dateFr(iso, 'D'), jour: dateFr(iso, 'j'), mois: dateFr(iso, 'M'), lecture: dateFr(iso, 'l j F') };
+}
+
+/** Le lieu puis l'heure, en texte seul : le nom du lieu se coupe, pas l'heure. */
+export function LieuEtHeure({ lieu, detail }: { lieu: string; detail: string | null }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}>
+      <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 1 }}>{lieu}</T>
+      {detail ? <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 0 }}>{`, ${detail}`}</T> : null}
+    </View>
+  );
+}
+
+/** « Plus que N places » et sa jauge, passé SEUIL_RARETE et sans ami inscrit ; rien sinon. */
+export function RareteCarte({ places, amis }: { places: Evenement['places']; amis: boolean }) {
+  const { c } = useTheme();
+  const { quota, inscrits, restantes, complet } = places;
+  const pct = quota > 0 ? Math.round((inscrits / quota) * 100) : 0;
+  if (amis || quota <= 0 || complet || pct < SEUIL_RARETE || restantes === null || restantes <= 0) return null;
+  return (
+    <View style={{ gap: 6 }} accessible accessibilityLabel={`Plus que ${restantes} places`}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <T taille={fs[3]} poids={700} couleur={ORANGE_RARETE}>{`Plus que ${restantes} place${restantes > 1 ? 's' : ''}`}</T>
+        <T taille={fs[3]} couleur={c.gris} style={{ fontVariant: ['tabular-nums'] }}>{`${inscrits}/${quota}`}</T>
+      </View>
+      <Jauge pourcentage={pct} piste={c.surface2} remplissage={ORANGE_RARETE} />
+    </View>
+  );
+}
+
+/** La pastille sombre posée sur la photo, à droite (musique, catégorie). */
+export function PastilleMedia({ libelle, icone }: { libelle: string; icone?: NomIcone }) {
+  return <Pastille icone={icone} libelle={libelle} fond="rgba(17,17,22,0.45)" encre={fixe.blanc} filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />;
 }
 
 function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInviter: (ev: Evenement) => void }) {
@@ -332,88 +429,41 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
 
   // Sans photo du lieu, l'aplat de la rubrique : le même que la fiche.
   const teinte = useRubrique(rubriqueEvenement(ev)).accent;
-  const couverture = ev.etablissement.couverture ?? null;
-  const [photoKo, setPhotoKo] = useState(false);
   // L'heure de début seule : la plage complète est dans la fiche, et le nom
   // du lieu passe avant.
   const plage = heure(ev.date_heure);
 
-  const { quota, inscrits, restantes, complet } = ev.places;
-  const pct = quota > 0 ? Math.round((inscrits / quota) * 100) : 0;
+  const { inscrits, complet } = ev.places;
   const amis = ev.amis.nb > 0 && ev.amis.prenoms.length > 0;
-  const rare = !amis && quota > 0 && !complet && pct >= SEUIL_RARETE && restantes !== null && restantes > 0;
 
   return (
-    // Le halo est porté par une enveloppe : la carte coupe ce qui dépasse
-    // (overflow), et couperait aussi la lueur.
-    <View style={[{ borderRadius: rayon.carte, marginBottom: espace.entreCartes }, halo ? haloStatut(halo) : null]}>
-    <CarteRefonte style={{ padding: 0, gap: 0, borderRadius: halo ? rayon.carte - 2 : rayon.carte, overflow: 'hidden', marginBottom: 0 }}>
-      {/* Retour du 4 décembre 2026 : toute la carte ouvre la fiche, où
-          qu'on appuie. Les boutons (Suivre, Inviter, S'inscrire, inscrits)
-          gardent leur propre action : le Pressable le plus profond l'emporte. */}
-      <Pressable onPress={ouvrir} accessibilityRole="link" accessibilityLabel={ev.titre} accessibilityHint="Ouvre la fiche de l'événement">
-      {/* La photo du lieu, ou l'aplat de la rubrique. */}
-        <View style={{ height: HAUTEUR_MEDIA, backgroundColor: teinte, overflow: 'hidden' }}>
-          {couverture && !photoKo ? (
-            <Photo uri={couverture} onError={() => setPhotoKo(true)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          ) : null}
-          <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-            {statuts.length > 0 ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 1 }}>
-                {statuts.slice(0, 2).map((s) => (s === 'flash' && ev.flash_expiry
-                  ? <PastilleFlash key={s} expiry={ts(ev.flash_expiry)} />
-                  : <PastilleStatut key={s} statut={s} />))}
-              </View>
-            ) : <PastilleAVenir petite />}
-            {ev.style_musique ? (
-              <Pastille icone="musique" libelle={libelleStyle(ev.style_musique)} fond="rgba(17,17,22,0.45)" encre={fixe.blanc} filet={fixe.filetMedia} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 }} />
-            ) : null}
-          </View>
+    <GabaritCarte
+      titre={ev.titre}
+      onPress={ouvrir}
+      halo={halo}
+      photo={ev.etablissement.couverture ?? null}
+      teinte={teinte}
+      date={dateTuile(ev.date_heure)}
+      accentDate={bleu.accent}
+      gauche={statuts.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 1 }}>
+          {statuts.slice(0, 2).map((s) => (s === 'flash' && ev.flash_expiry
+            ? <PastilleFlash key={s} expiry={ts(ev.flash_expiry)} />
+            : <PastilleStatut key={s} statut={s} />))}
         </View>
-
-      {/* La date en tuile, à cheval sur la photo. */}
-      <View
-        accessible accessibilityLabel={dateFr(ev.date_heure, 'l j F')}
-        style={{
-          position: 'absolute', left: espace.carte, top: HAUTEUR_MEDIA - TUILE_DATE.hauteur / 2,
-          width: TUILE_DATE.largeur, height: TUILE_DATE.hauteur, borderRadius: 14,
-          backgroundColor: c.blanc, borderWidth: 1, borderColor: c.line2,
-          alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        <Text style={{ fontFamily: sans(700), fontSize: fs[1], color: bleu.accent, textTransform: 'uppercase', lineHeight: 13 }}>{dateFr(ev.date_heure, 'D')}</Text>
-        <Text style={{ fontFamily: sans(700), fontSize: 22, color: c.noir, lineHeight: 25 }}>{dateFr(ev.date_heure, 'j')}</Text>
-        <Text style={{ fontFamily: sans(500), fontSize: fs[1], color: c.gris, lineHeight: 13 }}>{dateFr(ev.date_heure, 'M')}</Text>
-      </View>
-
-      <View style={{ paddingHorizontal: espace.carte, paddingBottom: espace.carte, paddingTop: TUILE_DATE.hauteur / 2 + 8, gap: 10 }}>
-        <View style={{ gap: 6 }}>
-          <View>
-            <Text numberOfLines={2} style={{ fontFamily: sans(700), fontSize: TITRE_GRAND, lineHeight: TITRE_GRAND * 1.2, letterSpacing: -0.02 * TITRE_GRAND, color: c.noir }}>{ev.titre}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            {/* Le lieu et l'heure en texte seul : plus de pictogrammes. */}
-            <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}>
-              <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 1 }}>{ev.etablissement.nom}</T>
-              <T taille={fs[3]} couleur={c.gris} numberOfLines={1} style={{ flexShrink: 0 }}>{`, ${plage}`}</T>
-            </View>
-            <BoutonSuivreLieu etabId={ev.etablissement.id} suivi={ev.etablissement.suivi} />
-          </View>
+      ) : <PastilleAVenir petite />}
+      droite={ev.style_musique ? <PastilleMedia icone="musique" libelle={libelleStyle(ev.style_musique)} /> : null}
+    >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -4 }}>
+          <LieuEtHeure lieu={ev.etablissement.nom} detail={plage} />
+          <BoutonSuivreLieu etabId={ev.etablissement.id} suivi={ev.etablissement.suivi} />
         </View>
 
         {/* Les inscrits visibles (amis d'abord), cliquables ; un ancien
             serveur sans aperçu garde « Nathan et 3 potes y vont ». */}
         {ev.inscrits_apercu ? null : amis ? <QuiYVa prenoms={ev.amis.prenoms} nb={ev.amis.nb} personnes={ev.amis.personnes} fond={c.blanc} /> : null}
 
-        {rare ? (
-          <View style={{ gap: 6 }} accessible accessibilityLabel={`Plus que ${restantes} places`}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T taille={fs[3]} poids={700} couleur={ORANGE_RARETE}>{`Plus que ${restantes} place${(restantes ?? 0) > 1 ? 's' : ''}`}</T>
-              <T taille={fs[3]} couleur={c.gris} style={{ fontVariant: ['tabular-nums'] }}>{`${inscrits}/${quota}`}</T>
-            </View>
-            <Jauge pourcentage={pct} piste={c.surface2} remplissage={ORANGE_RARETE} />
-          </View>
-        ) : null}
+        <RareteCarte places={ev.places} amis={amis} />
 
         {/* Qui y va, en version courte (« Léa +41 »), sur la même ligne que
             les actions rangées à droite : une ligne de moins par carte. */}
@@ -434,10 +484,7 @@ function Carte({ ev, flash, onInviter }: { ev: Evenement; flash: boolean; onInvi
             confettis={fete}
           />
         </View>
-      </View>
-      </Pressable>
-    </CarteRefonte>
-    </View>
+    </GabaritCarte>
   );
 }
 

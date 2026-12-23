@@ -171,9 +171,12 @@ export type EvenementCulture = {
   amis: { prenoms: string[]; nb: number };
   /** Les premiers inscrits visibles (absent d'un serveur plus ancien). */
   inscrits_apercu?: ApercuInscrits;
+  /** L'image de l'événement, en miniature ; absente d'un serveur plus ancien. */
+  couverture?: string | null;
 };
 
-export type EvenementCultureDetail = EvenementCulture & { termine: boolean; amis_detail: Personne[] };
+/** `image` : la même image, entière, pour l'en-tête de la fiche. */
+export type EvenementCultureDetail = EvenementCulture & { termine: boolean; amis_detail: Personne[]; image?: string | null };
 
 export type CategorieCulture = { code: string; libelle: string };
 
