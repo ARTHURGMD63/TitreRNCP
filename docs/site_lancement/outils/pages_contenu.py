@@ -491,12 +491,12 @@ PAGES = [
                  "<strong>Des chiffres à montrer</strong> : inscrits, présents, taux de présence. Utile pour vos sponsors et pour l'école.")),
              ('La formule BDE', tableau(
                  ['Formule', 'Prix', 'Ce qui est inclus'],
-                 [['BDE', '25,99 € HT / mois', '4 événements par mois, scan des pass, liste des inscrits, statistiques']]) + '\n' +
+                 [['BDE', '24,99 € HT / mois', '4 événements par mois, scan des pass, liste des inscrits, statistiques']]) + '\n' +
                  p("Sans engagement de durée : vous pouvez l'activer pour les mois de soirées et l'arrêter pendant les examens. Voir <a href=\"/etablissements.html#tarifs\">toutes les formules</a>.")),
              ('Travailler avec les bars et les boîtes', p(
                  "Beaucoup de soirées de BDE se passent chez un établissement partenaire. Sur Outsee, l'événement est visible par tous, et l'établissement voit lui aussi la soirée se remplir : c'est un argument de plus pour négocier vos conditions.")),
          ],
-         faq=[("Combien coûte Outsee pour un BDE ?", "La formule BDE coûte 25,99 € HT par mois et comprend 4 événements, le scan des pass et les statistiques. Sans engagement de durée."),
+         faq=[("Combien coûte Outsee pour un BDE ?", "La formule BDE coûte 24,99 € HT par mois et comprend 4 événements, le scan des pass et les statistiques. Sans engagement de durée."),
               ("Les étudiants d'autres écoles verront-ils nos soirées ?", "Oui, vos événements apparaissent sur la carte de tous les étudiants de la ville, avec les amis de chacun qui y vont."),
               ("Peut-on limiter le nombre de places ?", "Oui, vous indiquez le nombre de places : les inscriptions s'arrêtent quand la soirée est complète."),
               ("Les associations qui ne sont pas des BDE peuvent-elles s'inscrire ?", "Oui, la formule est ouverte aux associations étudiantes.")],

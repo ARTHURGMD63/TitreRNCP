@@ -61,7 +61,7 @@ Ne pas s'inscrire dans des annuaires généralistes de liens : ils n'apportent r
 >
 > Avec Outsee, un étudiant voit en un coup d'œil où ça se passe, combien de personnes sont inscrites et lesquels de ses amis y vont. Il s'inscrit en un geste et présente un pass à QR code à l'entrée. L'application propose aussi un espace Sport, pour compléter une partie de padel ou de foot à 5 en partageant le prix du terrain, et un espace Culture.
 >
-> Côté établissements, bars, boîtes de nuit, clubs de sport, lieux culturels et BDE publient leurs événements depuis leur téléphone, suivent les inscriptions en direct, scannent les pass à l'entrée et connaissent le nombre réel de présents. Outsee est gratuite pour les étudiants ; les établissements paient un abonnement mensuel sans engagement, à partir de 25,99 € HT pour les associations étudiantes.
+> Côté établissements, bars, boîtes de nuit, clubs de sport, lieux culturels et BDE publient leurs événements depuis leur téléphone, suivent les inscriptions en direct, scannent les pass à l'entrée et connaissent le nombre réel de présents. Outsee est gratuite pour les étudiants ; les établissements paient un abonnement mensuel sans engagement, à partir de 24,99 € HT pour les associations étudiantes.
 >
 > « [Citation d'Arthur ou d'Étienne : pourquoi Clermont, ce qui les a décidés.] »
 >

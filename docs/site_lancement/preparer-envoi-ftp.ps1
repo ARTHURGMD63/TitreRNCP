@@ -48,6 +48,14 @@ if ($equipe) {
     $equipe | ForEach-Object { Copy-Item $_.FullName (Join-Path $cible 'equipe') }
 }
 
+# Logos des partenaires (page d'accueil).
+$partenaires = Get-ChildItem (Join-Path $source 'partenaires') -File -Filter *.webp -ErrorAction SilentlyContinue |
+    Where-Object { $html.Contains("partenaires/$($_.Name)") }
+if ($partenaires) {
+    New-Item -ItemType Directory -Force (Join-Path $cible 'partenaires') | Out-Null
+    $partenaires | ForEach-Object { Copy-Item $_.FullName (Join-Path $cible 'partenaires') }
+}
+
 $fichiers = Get-ChildItem $cible -Recurse -File -Force
 $taille = [math]::Round(($fichiers | Measure-Object Length -Sum).Sum / 1MB, 2)
 Write-Output "Prêt : $($fichiers.Count) fichiers, $taille Mo dans $cible"
