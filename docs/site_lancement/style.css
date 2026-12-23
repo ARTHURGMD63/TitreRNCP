@@ -254,6 +254,8 @@ a { color: inherit; }
 .boite .tuile__coeur .icone { width: 19px; height: 19px; }
 
 .tableau { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-top: 26px; }
+/* « .tableau » sert aussi aux tableaux comparatifs (fond blanc, ombre) : on les neutralise ici, sinon le texte blanc disparaît. */
+.boite--stats .tableau { overflow: visible; margin: 26px 0 0; border-radius: 0; box-shadow: none; background: none; }
 .tuile-stat { background: rgba(255,255,255,.06); border-radius: 20px; padding: 18px; box-shadow: 0 0 0 1px rgba(255,255,255,.07) inset; }
 .tuile-stat small { color: #A3A3AE; font-size: 12.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
 .tuile-stat .chiffre { font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; margin-top: 4px; }
@@ -679,3 +681,43 @@ select.champ { padding-right: 44px; background: #fff url("data:image/svg+xml,%3C
 .membre p { margin: 4px 0 0; font-size: 15px; color: var(--gris); }
 .membre .membre__role { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--bleu); text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 700px) { .equipe { grid-template-columns: 1fr; } .membre__photo { width: 72px; height: 72px; } }
+
+/* ─── Partenaires ──────────────────────────────────────────────────────── */
+.partenaires { padding-bottom: 40px; }
+.partenaires__grille { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
+/* Deux rangées de trois. */
+.partenaires__grille > li { display: block; grid-column: span 2; }
+/* Une rangée incomplète de deux logos reste centrée (bureau seulement : le mobile a sa propre grille). */
+@media (min-width: 701px) {
+  .partenaires__grille > li:nth-child(3n+1):nth-last-child(2) { grid-column: 2 / span 2; }
+}
+.partenaire {
+  position: relative; overflow: hidden; display: grid; place-items: center;
+  height: 220px; padding: 28px; border-radius: 26px;
+  background: #fff; box-shadow: var(--ombre-douce);
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
+}
+/* Un halo à la couleur de la rubrique monte du bas au survol. */
+.partenaire::before {
+  content: ""; position: absolute; inset: auto -20% -60% -20%; height: 100%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 30%, transparent), transparent);
+  opacity: 0; transform: translateY(20%); transition: opacity .4s, transform .5s cubic-bezier(.2,.8,.2,1);
+}
+.partenaire::after { content: ""; position: absolute; left: 50%; bottom: 14px; width: 28px; height: 4px; margin-left: -14px; border-radius: 4px; background: var(--c); opacity: .9; transition: width .35s, margin .35s; }
+.partenaire img { position: relative; width: auto; max-width: 72%; max-height: 128px; object-fit: contain; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.partenaire:hover { transform: translateY(-8px) rotate(-1.2deg); box-shadow: var(--ombre-flotte); }
+.partenaire:hover::before { opacity: 1; transform: none; }
+.partenaire:hover::after { width: 56px; margin-left: -28px; }
+.partenaire:hover img { transform: scale(1.06); }
+@media (max-width: 1080px) {
+  .partenaire img { max-height: 96px; }
+}
+@media (max-width: 700px) {
+  .partenaires { padding-bottom: 20px; }
+  /* Deux logos par rangée ; un logo seul en dernière rangée reste centré. */
+  .partenaires__grille { grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 36px; }
+  .partenaires__grille > li:nth-child(odd):last-child { grid-column: 2 / span 2; }
+  .partenaire { padding: 18px; border-radius: 22px; }
+  .partenaire { height: auto; aspect-ratio: 4 / 3; }
+  .partenaire img { max-width: 80%; max-height: 72px; }
+}

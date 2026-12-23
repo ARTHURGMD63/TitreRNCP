@@ -16,7 +16,7 @@
 - Publication d'un événement depuis le téléphone, en environ deux minutes.
 - Suivi en direct des inscrits, scan des pass à l'entrée, statistiques de présence.
 - Offres flash et mises en avant.
-- Abonnement mensuel sans engagement de durée, payé sur le site : Essentiel 49,99 € HT (6 événements), Premium 69,99 € HT (15 événements, 1 offre flash, 1 mise en avant), Club 49,99 € HT (12 événements, créneaux illimités), BDE 25,99 € HT (4 événements) par mois. Événement au-delà du quota : 9 € HT.
+- Abonnement mensuel sans engagement de durée, payé sur le site : Essentiel 49,99 € HT (6 événements), Premium 69,99 € HT (15 événements, 1 offre flash, 1 mise en avant), Club 49,99 € HT (12 événements, créneaux illimités), BDE 24,99 € HT (4 événements) par mois. Événement au-delà du quota : 9 € HT.
 
 ## Pages
 

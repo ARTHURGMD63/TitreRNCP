@@ -53,7 +53,7 @@ final class CrmTest extends TestCase
         $this->assertSame(39, $offres['fondateur']['tarif']);
         $this->assertSame(49.99, $offres['essentiel']['tarif']);
         $this->assertSame(69.99, $offres['premium']['tarif']);
-        $this->assertSame(25.99, $offres['bde']['tarif']);
+        $this->assertSame(24.99, $offres['bde']['tarif']);
     }
 
     public function testUnCodeInconnuSeRabatSurLuiMeme(): void
