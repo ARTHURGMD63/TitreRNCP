@@ -115,9 +115,9 @@ final class TelephoneTest extends TestCase
 
         $this->assertStringContainsString('numéro de téléphone', $tout('cgu'));
         $this->assertStringContainsString('30 jours', $tout('cgu'));
-        $this->assertStringContainsString('numéro de téléphone', $tout('cgv'));
+        $this->assertStringContainsString('de ne pas transmettre ton numéro', $tout('cgu'));
         $this->assertStringContainsString('prospection', $tout('cgv'));
-        $this->assertStringContainsString('Téléphone (étudiants)', $tout('confidentialite'));
+        $this->assertStringContainsString('visible de l\'établissement 30 jours', $tout('confidentialite'));
         $this->assertStringContainsString('SMS de vérification', $tout('confidentialite'));
     }
 }

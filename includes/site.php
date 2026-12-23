@@ -187,6 +187,7 @@ function piedSite(): string
     $liens = [
         '/mentions-legales.php' => 'Mentions légales',
         '/confidentialite.php'  => 'Confidentialité',
+        '/cookies.php'          => 'Cookies',
         '/cgu.php'              => 'Conditions d\'utilisation',
         '/cgv.php'              => 'Conditions de vente',
         '/auth/login.php'       => 'Espace établissement',
